@@ -264,6 +264,76 @@ body.inspecting #inspectBar{display:flex}
 .bar i{display:block;height:100%;width:40%;background:linear-gradient(90deg,transparent,var(--teal),transparent);animation:scan 1.2s linear infinite}
 @keyframes scan{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
 
+/* ---------- command entry / lobby ---------- */
+#help.open,#settings.open{z-index:76}   /* readable from the lobby, which sits at 70 */
+#lobby{z-index:70;background:radial-gradient(130% 90% at 50% 0%,rgba(22,28,60,.70),rgba(3,7,16,.86) 58%,rgba(2,4,10,.95));backdrop-filter:blur(5px)}
+#lobby .card{width:min(520px,100%);padding:22px 24px 20px;border-color:rgba(62,230,210,.32);
+  box-shadow:0 30px 90px rgba(0,0,0,.72),0 0 0 1px rgba(62,230,210,.07),inset 0 1px 0 rgba(255,255,255,.05)}
+.lb-head{display:flex;align-items:center;gap:12px}
+.lb-head svg{width:38px;height:44px;flex:0 0 auto;filter:drop-shadow(0 0 8px rgba(62,230,210,.4))}
+.lb-title{font-weight:900;font-size:19px;letter-spacing:.26em;line-height:1;background:linear-gradient(180deg,#fff 10%,#b9f7ef 55%,#3ee6d2 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.lb-sub{font-size:9px;letter-spacing:.24em;color:var(--amber);text-transform:uppercase;margin-top:5px}
+.lb-view{display:none}
+.lb-view.on{display:block}
+.lb-paths{display:flex;flex-direction:column;gap:9px;margin:16px 0 4px}
+.lb-path{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:12px;text-align:left;padding:12px 13px;border-radius:12px;
+  border:1px solid var(--line2);background:linear-gradient(100deg,rgba(14,38,62,.9),rgba(9,24,42,.72));color:var(--text);cursor:pointer;
+  transition:border-color .15s,transform .08s,box-shadow .18s,background .15s}
+.lb-path:hover:not([disabled]){border-color:rgba(62,230,210,.65);box-shadow:0 0 22px rgba(62,230,210,.16);background:linear-gradient(100deg,rgba(20,52,84,.95),rgba(11,30,52,.8))}
+.lb-path:active:not([disabled]){transform:translateY(1px)}
+.lb-path[disabled]{opacity:.42;cursor:not-allowed;filter:saturate(.25)}
+.lb-path .ic{font-size:19px;text-align:center;color:var(--teal);filter:drop-shadow(0 0 6px rgba(62,230,210,.5))}
+.lb-path.amber .ic{color:var(--amber);filter:drop-shadow(0 0 6px rgba(255,179,64,.5))}
+.lb-path .t{display:block;font-weight:800;font-size:13px;letter-spacing:.06em}
+.lb-path .d{display:block;font-size:11px;color:var(--mute);margin-top:3px;line-height:1.4}
+.lb-path .ar{color:var(--mute);font-size:15px}
+.pin-show{display:flex;justify-content:center;margin:16px 0 2px}
+.pin-show b{font-family:var(--mono);font-size:clamp(34px,9vw,50px);font-weight:900;line-height:1;padding:12px 18px;border-radius:14px;
+  background:rgba(62,230,210,.08);border:1px solid rgba(62,230,210,.5);color:#c9fff8;text-shadow:0 0 22px rgba(62,230,210,.55);letter-spacing:.18em}
+.pin-cap{text-align:center;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);margin:10px 0 0}
+.pin-in{display:flex;justify-content:center;margin:16px 0 2px}
+.pin-in input{width:200px;text-align:center;font-family:var(--mono);font-weight:900;font-size:30px;letter-spacing:.3em;
+  background:#071526;border:1px solid var(--line2);border-radius:12px;padding:11px 4px 11px 18px;color:#c9fff8}
+.pin-in input:focus{border-color:var(--teal);outline:none;box-shadow:0 0 18px rgba(62,230,210,.22)}
+.lb-msg{min-height:1.4em;font-family:var(--mono);font-size:11.5px;letter-spacing:.03em;text-align:center;color:var(--mute);margin:10px 0 0;line-height:1.45}
+.lb-msg.bad{color:#ffb0a4}
+.lb-msg.ok{color:#9ff3ea}
+.lb-wait{display:flex;align-items:center;justify-content:center;gap:9px;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin-top:14px}
+.lb-wait i{width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber);animation:pulseDot 1.1s ease-in-out infinite}
+@keyframes pulseDot{0%,100%{opacity:.25;transform:scale(.78)}50%{opacity:1;transform:scale(1.15)}}
+.lb-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.lb-row .btn{flex:1 1 auto}
+.lb-note{font-size:10.5px;color:var(--mute);line-height:1.5;margin:14px 0 0;border-top:1px dashed rgba(120,200,230,.14);padding-top:11px}
+.lb-note b{color:#9fb6c8}
+.lb-note code{font-family:var(--mono);font-size:10px;color:#ffd79a}
+body.lobby .panel,body.lobby #stats,body.lobby #status,body.lobby #inspectBar,body.lobby #pvpBar{display:none!important}
+body.lobby #topbar{background:linear-gradient(180deg,rgba(3,8,18,.72),rgba(3,8,18,0))}
+
+/* ---------- PvP room info (deployment panel) ---------- */
+#roomInfo{display:none;margin:8px 0 10px;padding:9px 10px;border-radius:10px;border:1px solid var(--line2);background:rgba(62,230,210,.05)}
+body.pvp #roomInfo{display:block}
+body.pvp #aiField{display:none}
+body.pvp #btnAgain{display:none}
+body:not(.pvp) #pvpResultRow{display:none}
+.ri-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ri-pin{font-family:var(--mono);font-weight:900;font-size:17px;letter-spacing:.16em;color:#c9fff8;background:rgba(62,230,210,.12);
+  border:1px solid rgba(62,230,210,.5);border-radius:7px;padding:2px 9px}
+.ri-role{font-size:8.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#ffd79a;border:1px solid rgba(255,179,64,.5);
+  background:rgba(255,179,64,.08);border-radius:5px;padding:3px 6px}
+.ri-line{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--mute);margin-top:7px;font-family:var(--mono)}
+.dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:#6b8398}
+.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.dot.off{background:var(--red);box-shadow:0 0 8px var(--red)}
+.dot.wait{background:var(--amber);box-shadow:0 0 8px var(--amber);animation:pulseDot 1.2s ease-in-out infinite}
+
+/* ---------- PvP disconnect bar ---------- */
+#pvpBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:26;display:none;gap:8px;align-items:center;
+  padding:8px 10px 8px 14px;border-radius:999px;background:rgba(40,8,5,.92);border:1px solid rgba(255,90,74,.7);
+  box-shadow:0 10px 30px rgba(0,0,0,.5);backdrop-filter:blur(8px);max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
+body.oppgone #pvpBar{display:flex}
+#pvpBarMsg{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;color:#ffd2cc}
+
 @media (max-width:820px){
   .wm-sub{display:none} .wm{font-size:17px;letter-spacing:.22em}
   #fleetPanel{width:224px;top:118px} #radarPanel{width:164px;top:118px} #radar{width:140px;height:140px}
@@ -353,7 +423,15 @@ body.inspecting #inspectBar{display:flex}
         <button class="btn" id="btnRandom" aria-label="Randomize fleet">⚄ Randomize</button>
         <button class="btn" id="btnClear" aria-label="Clear fleet">✕ Clear</button>
       </div>
-      <label class="field">Enemy doctrine
+      <div id="roomInfo" aria-label="PvP room status">
+        <div class="ri-top">
+          <span class="ri-pin" id="riPin">----</span>
+          <span class="ri-role" id="riRole">Host</span>
+        </div>
+        <div class="ri-line"><span class="dot" id="riConnDot"></span><span id="riConn">Connecting…</span></div>
+        <div class="ri-line"><span class="dot" id="riOppDot"></span><span id="riOpp">Waiting for opponent…</span></div>
+      </div>
+      <label class="field" id="aiField">Enemy doctrine
         <select id="aiSelect" aria-label="Enemy AI strategy">
           <option value="random">Random Each Match</option>
           <option value="probability">Probability Hunter</option>
@@ -450,6 +528,14 @@ body.inspecting #inspectBar{display:flex}
       <li>Drag: orbit · Right-drag or Shift-drag: pan · Wheel / pinch: zoom · Click a cell: fire or place.</li>
       <li><span class="kbd">R</span> rotate ship · <span class="kbd">Esc</span>/<span class="kbd">Space</span> reset view · <span class="kbd">H</span> help · <span class="kbd">M</span> mute.</li>
     </ul>
+    <h3>Two-player matches</h3>
+    <ul>
+      <li>Choose <b>Create PvP Room</b> at Command Entry to get a 4-digit PIN, then share the PIN or the invite link. Your opponent picks <b>Join PvP Room</b> and types it in.</li>
+      <li>Both commanders deploy at the same time and press <b>Lock Fleet &amp; Ready</b>. The battle opens the moment both fleets are committed; the host fires first.</li>
+      <li>You always see your own fleet on the port board and your opponent's waters to starboard, whichever player you are.</li>
+      <li>Your ship positions are never sent to your opponent's browser — each shot is ruled on by the player being fired upon.</li>
+      <li>Refreshing the page rejoins the same room and restores the match. If your opponent drops out you can wait for them, or claim victory after the grace period.</li>
+    </ul>
     <h3>Enemy doctrines</h3>
     <ul>
       <li><b>Probability Hunter</b> — weighs every plausible remaining placement.</li>
@@ -490,7 +576,87 @@ body.inspecting #inspectBar{display:flex}
       <div><b id="rTurns">0</b><span>Enemy shots fired</span></div>
     </div>
     <div class="row"><button class="btn primary" id="btnAgain">Play Again</button><button class="btn" id="btnInspect">Inspect Battlefield</button></div>
+    <div class="row" id="pvpResultRow"><button class="btn primary" id="btnRematch">⟳ Request Rematch</button><button class="btn" id="btnLeaveRoom">⇤ Leave Room</button></div>
+    <p class="hint" id="rematchMsg" style="margin:0;text-align:center" aria-live="polite"></p>
   </div>
+</div>
+
+<!-- ===================== COMMAND ENTRY / LOBBY =====================
+     Rendered over the live ocean: the 3D/2D stage keeps animating behind it. -->
+<div class="modal" id="lobby" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+  <div class="card">
+    <div class="lb-head">
+      <svg id="lobbyCrest" viewBox="0 0 64 74" aria-hidden="true"></svg>
+      <div>
+        <div class="lb-title" id="lbTitle">BATTLESHIP</div>
+        <div class="lb-sub">Command Entry <span style="color:var(--mute)">/</span> Operation Nightfall</div>
+      </div>
+    </div>
+
+    <!-- view: pick an engagement -->
+    <div class="lb-view on" id="lbHome">
+      <p class="hint" style="margin:15px 0 0">Select an engagement. Two-player matches are relayed in real time through Firebase using a 4-digit room PIN.</p>
+      <div class="lb-paths">
+        <button class="lb-path" id="lbCreate" type="button">
+          <span class="ic" aria-hidden="true">⊕</span>
+          <span><span class="t">Create PvP Room</span><span class="d">Generate a 4-digit PIN and invite a commander.</span></span>
+          <span class="ar" aria-hidden="true">›</span>
+        </button>
+        <button class="lb-path" id="lbJoin" type="button">
+          <span class="ic" aria-hidden="true">⇥</span>
+          <span><span class="t">Join PvP Room</span><span class="d">Enter a host's PIN and deploy against them.</span></span>
+          <span class="ar" aria-hidden="true">›</span>
+        </button>
+        <button class="lb-path amber" id="lbSolo" type="button">
+          <span class="ic" aria-hidden="true">◈</span>
+          <span><span class="t">Play Solo vs. AI</span><span class="d">Six enemy doctrines. No connection required.</span></span>
+          <span class="ar" aria-hidden="true">›</span>
+        </button>
+      </div>
+      <p class="lb-msg" id="lbHomeMsg" aria-live="polite"></p>
+      <p class="lb-note" id="lbNote">Checking relay status…</p>
+    </div>
+
+    <!-- view: host waiting room -->
+    <div class="lb-view" id="lbWait">
+      <p class="pin-cap">Room PIN — share it with your opponent</p>
+      <div class="pin-show"><b id="lbPin" aria-live="polite">----</b></div>
+      <div class="lb-row">
+        <button class="btn" id="lbCopyPin">⧉ Copy PIN</button>
+        <button class="btn" id="lbCopyLink">🔗 Copy Invite Link</button>
+      </div>
+      <div class="lb-wait"><i aria-hidden="true"></i><span id="lbWaitTxt">Waiting for opponent to join…</span></div>
+      <p class="lb-msg" id="lbWaitMsg" aria-live="polite"></p>
+      <div class="lb-row"><button class="btn ghost" id="lbCancel">✕ Cancel &amp; close room</button></div>
+    </div>
+
+    <!-- view: join by PIN -->
+    <div class="lb-view" id="lbJoinView">
+      <p class="pin-cap">Enter the host's 4-digit room PIN</p>
+      <form class="pin-in" id="lbJoinForm" autocomplete="off">
+        <label for="lbPinIn" class="sr">Room PIN, four digits</label>
+        <input id="lbPinIn" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" aria-describedby="lbJoinMsg">
+      </form>
+      <p class="lb-msg" id="lbJoinMsg" aria-live="polite"></p>
+      <div class="lb-row">
+        <button class="btn primary" id="lbJoinGo">Join Room</button>
+        <button class="btn ghost" id="lbJoinBack">‹ Back</button>
+      </div>
+    </div>
+
+    <!-- view: busy / reconnecting -->
+    <div class="lb-view" id="lbBusy">
+      <div class="lb-wait" style="margin-top:22px"><i aria-hidden="true"></i><span id="lbBusyTxt">Opening secure relay…</span></div>
+      <p class="lb-msg" id="lbBusyMsg" aria-live="polite"></p>
+      <div class="lb-row"><button class="btn ghost" id="lbBusyBack">✕ Cancel</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="pvpBar">
+  <span id="pvpBarMsg">Opponent disconnected.</span>
+  <button class="btn warn sm" id="btnClaim" disabled>Claim Victory</button>
+  <button class="btn sm" id="btnLeaveMatch">Leave Room</button>
 </div>
 
 <div id="loading" role="dialog" aria-label="Loading">
@@ -506,14 +672,58 @@ body.inspecting #inspectBar{display:flex}
 /* =====================================================================
    BATTLESHIP — Fleet Command / Operation Nightfall
    Single-file build. Sections:
-   1. State and grid logic      6. HUD and controls
-   2. Placement                 7. Three.js scene and ship builders
-   3. AI strategies             8. Projectiles, particles, sinking, nuclear finale
-   4. Audio                     9. Offline fallback (Canvas 2D)
-   5. Game loop                10. Boot and error handling
+   0. Firebase config           6. HUD and controls
+   1. State and grid logic      7. Three.js scene and ship builders
+   2. Placement                 8. Projectiles, particles, sinking, finale
+   3. AI strategies             9. Offline fallback (Canvas 2D)
+   4. Audio                    10. Boot and error handling
+   4b. Network relay (PvP)
+   5. Game loop  ·  5b. PvP match flow  ·  5c. Lobby
    ===================================================================== */
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const CDN_TIMEOUT_MS = 9000;
+
+/* =====================================================================
+   0. FIREBASE CONFIGURATION — real-time 2-player relay
+   ---------------------------------------------------------------------
+   Everything below runs on the FREE Firebase "Spark" plan and this file
+   stays a static asset you can drop straight onto GitHub Pages.
+
+   SETUP (5 minutes) — see FIREBASE-SETUP.md for the long version:
+     1. console.firebase.google.com → "Add project" (no billing needed).
+     2. Build → Realtime Database → "Create Database".
+          Pick a region, then start in LOCKED mode (we paste rules next).
+     3. Realtime Database → Rules tab → paste the contents of
+          firebase-rules.json  → Publish.
+     4. Build → Authentication → "Get started" → Sign-in method →
+          enable **Anonymous**.  (Each player gets a throw-away uid; the
+          security rules use it to stop anyone editing the other board.)
+     5. Project settings (⚙) → "Your apps" → Web (</>) → register an app
+          → copy the generated `firebaseConfig` values into the object
+          below, replacing every YOUR_… placeholder.
+     6. Project settings → Authorized domains: add your Pages host, e.g.
+          your-user.github.io   (localhost is allowed by default).
+
+   Leave the placeholders in place and the game still works perfectly —
+   the lobby simply reports that PvP is unavailable and offers Solo.
+   ===================================================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyDGxUKNmtNs8dA93wZ1rJeRqeX42P14npA",
+  authDomain: "battleship-nightfall.firebaseapp.com",
+  databaseURL: "https://battleship-nightfall-default-rtdb.firebaseio.com",
+  projectId: "battleship-nightfall",
+  storageBucket: "battleship-nightfall.firebasestorage.app",
+  messagingSenderId: "484824599399",
+  appId: "1:484824599399:web:a4997c81746c3ac9e37dc2"
+};
+/** Firebase JS SDK (v10+ modular, loaded as ES modules from the CDN). */
+const FB_VERSION = '10.12.5';
+/** A room PIN may be recycled once its room is this old. */
+const ROOM_TTL_MS = 6 * 60 * 60 * 1000;
+/** How long a disconnected opponent has to come back before victory can be claimed. */
+const GRACE_MS = 45000;
+/** sessionStorage key holding { pin, role, uid } so a refresh rejoins the match. */
+const PVP_SESSION_KEY = 'bs_nightfall_pvp';
 
 /* =====================================================================
    1. STATE AND GRID LOGIC
@@ -861,10 +1071,253 @@ const Sound = (() => {
 })();
 
 /* =====================================================================
+   4b. NETWORK RELAY — Firebase Realtime Database transport for PvP
+   ---------------------------------------------------------------------
+   Nothing here knows the rules of Battleship; it moves JSON and raises
+   callbacks. The match flow lives in section 5b.
+
+   DATA MODEL (see firebase-rules.json for the matching rules)
+
+     rooms/<pin>/
+       lobby/            PUBLIC to any signed-in user — carries no board data,
+                         so a prospective joiner can validate a PIN:
+         status          'waiting'|'deploying'|'battle'|'over'|'closed'
+         hostUid         uid of player 1          (set once, at creation)
+         guestUid        uid of player 2          (claimed atomically)
+         createdAt       ms — drives PIN recycling after ROOM_TTL_MS
+         round           rematch counter; ready/rematch flags are tagged with it
+         turn            'host'|'guest' — whose shot is next
+         seq             number of shots recorded so far
+         pending         key of a shot awaiting its result, else null
+         winner          'host'|'guest' once decided
+       players/<role>/   readable by the two players only
+         uid, online, lastSeen, readyRound, rematchRound
+       fleets/<role>/    readable by ITS OWNER ONLY — the opponent can never
+                         read your ship positions, so the board cannot be
+                         scraped out of the network tab. Stored so a refresh
+                         can restore your own fleet.
+       moves/<nnnn>/     readable by the two players
+         by, n, r, c, at
+         result/         written by the DEFENDER, who alone can resolve a shot
+           outcome ('miss'|'hit'|'sunk'), shipId, shipName, len, cells[], gameOver
+       reveal/<role>/    the winner's fleet, published only once the match ends
+                         so the loser can see what sank them.
+
+   Shots are resolved by the player being fired upon ("defender authority"):
+   the shooter publishes only a coordinate, so neither client ever needs a
+   copy of the other's fleet.
+   ===================================================================== */
+const Net = (() => {
+  let fb = null, app = null, db = null, uid = null;
+  let pin = null, role = null;
+  let unsubs = [], myRef = null, beat = 0, connWatch = false;
+  const H = {};                                     // handlers installed by section 5b
+
+  const otherRole = r => (r === 'host' ? 'guest' : 'host');
+  const moveKey = n => String(n).padStart(4, '0');
+  const isPlaceholder = v => typeof v !== 'string' || !v || /YOUR_[A-Z_]+/.test(v);
+  const configured = () => ['apiKey', 'authDomain', 'databaseURL', 'projectId', 'appId'].every(k => !isPlaceholder(firebaseConfig[k]));
+  const expired = l => !l || typeof l.createdAt !== 'number' || (Date.now() - l.createdAt) > ROOM_TTL_MS;
+  const err = (code, detail) => { const e = new Error(code); e.code = code; e.detail = detail; return e; };
+
+  /** Load the three modular SDK entry points in parallel, once. */
+  async function load() {
+    if (fb) return fb;
+    const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}/firebase-`;
+    const mods = await Promise.all([import(`${base}app.js`), import(`${base}auth.js`), import(`${base}database.js`)]);
+    fb = Object.assign({}, ...mods);
+    return fb;
+  }
+  /** Initialise the app, sign in anonymously, start watching connectivity. */
+  async function connect() {
+    if (uid) return uid;
+    if (!configured()) throw err('unconfigured');
+    try { await load(); } catch (e) { throw err('sdk-unavailable', e && e.message); }
+    try {
+      app = app || fb.initializeApp(firebaseConfig);
+      db = db || fb.getDatabase(app);
+    } catch (e) { throw err('init-failed', e && e.message); }
+    const auth = fb.getAuth(app);
+    if (!auth.currentUser) {
+      try { await fb.signInAnonymously(auth); }
+      catch (e) {
+        const c = (e && e.code) || '';
+        throw err(/operation-not-allowed|admin-restricted/.test(c) ? 'auth-disabled' : 'auth-failed', c || (e && e.message));
+      }
+    }
+    uid = auth.currentUser.uid;
+    if (!connWatch) {
+      connWatch = true;
+      fb.onValue(fb.ref(db, '.info/connected'), s => { H.conn && H.conn(!!s.val()); });
+    }
+    return uid;
+  }
+
+  const roomPath = p => `rooms/${p}`;
+  const lobbyRef = p => fb.ref(db, `${roomPath(p)}/lobby`);
+
+  /** Create a room on a free 4-digit PIN. Leading zeros are preserved (string key). */
+  async function createRoom() {
+    await connect();
+    for (let attempt = 0; attempt < 16; attempt++) {
+      const p = String(rint(10000)).padStart(4, '0');
+      let res;
+      try {
+        res = await fb.runTransaction(lobbyRef(p), cur => {
+          if (cur && !expired(cur) && cur.status !== 'closed') return;     // undefined aborts: PIN taken
+          return { status: 'waiting', hostUid: uid, guestUid: null, createdAt: Date.now(), round: 0, turn: 'host', seq: 0, pending: null, winner: null };
+        });
+      } catch (e) { throw err('permission', e && e.message); }
+      if (!res.committed) continue;
+      // The PIN is ours: clear anything a long-dead room left under it.
+      try { await fb.set(fb.ref(db, roomPath(p)), { lobby: res.snapshot.val() }); } catch (e) { /* stale subtree is harmless */ }
+      pin = p; role = 'host';
+      return p;
+    }
+    throw err('no-pin-free');
+  }
+
+  /** Read the public lobby summary for a PIN without joining. */
+  async function peek(p) {
+    await connect();
+    const snap = await fb.get(lobbyRef(p));
+    return snap.exists() ? snap.val() : null;
+  }
+
+  /** Claim the guest seat atomically; rejects a full, closed, stale or own room. */
+  async function joinRoom(p) {
+    await connect();
+    const lob = await peek(p);
+    if (!lob) throw err('not-found');
+    if (expired(lob) || lob.status === 'closed') throw err('expired');
+    if (lob.hostUid === uid) throw err('own-room');
+    if (lob.guestUid && lob.guestUid !== uid) throw err('full');
+    if (lob.status !== 'waiting' && lob.guestUid !== uid) throw err('in-progress');
+    const res = await fb.runTransaction(lobbyRef(p), cur => {
+      if (!cur || cur.status === 'closed' || expired(cur)) return;
+      if (cur.guestUid && cur.guestUid !== uid) return;                    // someone beat us to it
+      if (cur.status !== 'waiting' && cur.guestUid !== uid) return;
+      return Object.assign({}, cur, { guestUid: uid, status: cur.status === 'waiting' ? 'deploying' : cur.status });
+    });
+    if (!res.committed) throw err('full');
+    pin = p; role = 'guest';
+    return p;
+  }
+
+  /** Re-enter a room we already hold a seat in (page refresh). */
+  async function resume(p, r) {
+    await connect();
+    const lob = await peek(p);
+    if (!lob) throw err('not-found');
+    if (lob.status === 'closed') throw err('closed');
+    const seat = r === 'host' ? lob.hostUid : lob.guestUid;
+    if (seat !== uid) throw err('seat-lost');
+    pin = p; role = r;
+    return lob;
+  }
+
+  /** Everything under the room this player is allowed to read. */
+  async function loadRoom() {
+    const out = {};
+    for (const key of ['lobby', 'players', 'moves', `fleets/${role}`, 'reveal']) {
+      try { const s = await fb.get(fb.ref(db, `${roomPath(pin)}/${key}`)); out[key] = s.exists() ? s.val() : null; }
+      catch (e) { out[key] = null; }
+    }
+    out.fleet = out[`fleets/${role}`];
+    return out;
+  }
+
+  /** Presence + live subscriptions. `fresh` is false when resuming after a refresh. */
+  async function attach(fresh) {
+    myRef = fb.ref(db, `${roomPath(pin)}/players/${role}`);
+    const seat = { uid, online: true, lastSeen: fb.serverTimestamp() };
+    if (fresh) { seat.readyRound = -1; seat.rematchRound = -1; }
+    await fb.update(myRef, seat);
+    // onDisconnect fires server-side when the tab closes or the socket drops.
+    fb.onDisconnect(myRef).update({ online: false, lastSeen: fb.serverTimestamp() });
+    clearInterval(beat);
+    beat = setInterval(() => { fb.update(myRef, { online: true, lastSeen: fb.serverTimestamp() }).catch(() => {}); }, 20000);
+
+    const base = roomPath(pin);
+    unsubs.push(fb.onValue(fb.ref(db, `${base}/lobby`), s => { if (s.exists()) H.lobby && H.lobby(s.val()); }));
+    unsubs.push(fb.onValue(fb.ref(db, `${base}/players`), s => { H.players && H.players(s.val() || {}); }));
+    const moves = fb.ref(db, `${base}/moves`);
+    unsubs.push(fb.onChildAdded(moves, s => { H.move && H.move(s.key, s.val()); }));
+    unsubs.push(fb.onChildChanged(moves, s => { H.move && H.move(s.key, s.val()); }));
+    unsubs.push(fb.onValue(fb.ref(db, `${base}/reveal`), s => { if (s.exists()) H.reveal && H.reveal(s.val()); }));
+  }
+
+  function detach() {
+    clearInterval(beat); beat = 0;
+    for (const u of unsubs) { try { u(); } catch (e) { /* already gone */ } }
+    unsubs = [];
+    if (myRef) { try { fb.onDisconnect(myRef).cancel(); } catch (e) { /* ignore */ } }
+    myRef = null;
+  }
+
+  /* ---------- writes ---------- */
+  const upd = (path, value) => fb.update(fb.ref(db, `${roomPath(pin)}${path}`), value);
+
+  const uploadFleet = ships => fb.set(fb.ref(db, `${roomPath(pin)}/fleets/${role}/ships`), ships);
+  const setReady = round => fb.update(myRef, { readyRound: round });
+  const setRematch = round => fb.update(myRef, { rematchRound: round });
+  const setStatus = status => upd('/lobby', { status });
+
+  /** Atomic shot: append the move, bump seq, mark it pending and pass the turn.
+      A single multi-path update, so the rules see a consistent picture. */
+  function sendShot(n, r, c) {
+    const key = moveKey(n), u = {};
+    u[`moves/${key}`] = { by: role, n, r, c, at: fb.serverTimestamp() };
+    u['lobby/seq'] = n + 1;
+    u['lobby/pending'] = key;
+    u['lobby/turn'] = otherRole(role);
+    return fb.update(fb.ref(db, roomPath(pin)), u).then(() => key);
+  }
+  /** Only the defender may write a result; the same update clears `pending`. */
+  function sendResult(key, result, gameOver) {
+    const u = {};
+    u[`moves/${key}/result`] = result;
+    u['lobby/pending'] = null;
+    if (gameOver) { u['lobby/status'] = 'over'; u['lobby/winner'] = otherRole(role); }
+    return fb.update(fb.ref(db, roomPath(pin)), u);
+  }
+  const setReveal = ships => fb.set(fb.ref(db, `${roomPath(pin)}/reveal/${role}/ships`), ships);
+  /** Winner-by-forfeit when an opponent abandons the match. */
+  const claimWin = () => upd('/lobby', { status: 'over', winner: role, pending: null });
+  /** Host-side rematch reset: new round, empty move log, both boards unlocked. */
+  const resetRoom = round => {
+    const u = { moves: null, reveal: null };
+    u['lobby/round'] = round; u['lobby/seq'] = 0; u['lobby/pending'] = null;
+    u['lobby/turn'] = 'host'; u['lobby/status'] = 'deploying'; u['lobby/winner'] = null;
+    return fb.update(fb.ref(db, roomPath(pin)), u);
+  };
+  /** Leave for good: host tears the room down, guest just frees the seat. */
+  async function leave() {
+    if (!pin) return;
+    const p = pin, r = role;
+    detach();
+    try {
+      if (r === 'host') await fb.update(fb.ref(db, `rooms/${p}/lobby`), { status: 'closed', createdAt: 0 });
+      else await fb.update(fb.ref(db, `rooms/${p}/players/guest`), { online: false, lastSeen: Date.now() });
+    } catch (e) { /* best effort */ }
+    pin = null; role = null;
+  }
+
+  return {
+    H, connect, configured, createRoom, joinRoom, resume, peek, loadRoom, attach, detach, leave,
+    uploadFleet, setReady, setRematch, setStatus, sendShot, sendResult, setReveal, claimWin, resetRoom,
+    moveKey, otherRole,
+    get pin() { return pin; }, get role() { return role; }, get uid() { return uid; },
+  };
+})();
+
+/* =====================================================================
    5. GAME LOOP — match state, turn flow, timing tokens
    ===================================================================== */
 const G = {
   phase: 'boot', turn: 'player', busy: false, token: 0,
+  mode: 'solo',         // 'solo' vs the AI, or 'pvp' against another browser
+  locked: false,        // PvP: fleet committed, board edits refused
   player: makeBoard(), enemy: makeBoard(), selected: 'carrier', horiz: true, hoverCell: null,
   aiChoice: 'random', profile: null, ai: null,
   stats: { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0 },
@@ -877,26 +1330,54 @@ const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(res => setTimeout(res, ms));
 const nextFrame = () => new Promise(res => requestAnimationFrame(() => res()));
 
-function newGame() {
+/**
+ * Start a fresh deployment phase.
+ * @param {'solo'|'pvp'} [mode] switches game type; omitted keeps the current one.
+ */
+function newGame(mode) {
   G.token++;
-  Object.assign(G, { phase: 'deploy', turn: 'player', busy: false, pending: null, destroyed: null, result: null, ai: null, profile: null, hoverCell: null });
+  if (mode) G.mode = mode;
+  Object.assign(G, { phase: 'deploy', turn: 'player', busy: false, locked: false, pending: null, destroyed: null, result: null, ai: null, profile: null, hoverCell: null });
   G.player = makeBoard(); G.enemy = makeBoard(); randomizeBoard(G.player);
   G.selected = 'carrier'; G.horiz = true;
   G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0 };
-  closeModal('result'); document.body.classList.remove('inspecting', 'tracking'); cineOff();
-  hideBanner(); hideTip();
+  closeModal('result'); closeModal('lobby');
+  document.body.classList.remove('inspecting', 'tracking', 'lobby', 'oppgone');
+  document.body.classList.toggle('pvp', G.mode === 'pvp');
+  cineOff(); hideBanner(); hideTip();
   setPanelCollapsed('fleetPanel', false);
   if (R) { R.rebuild(G); R.cam.preset('overview'); }
   renderRoster(); updateHUD();
-  deployMsg('Fleet auto-deployed. Adjust positions or start the battle.');
-  log('New operation. Fleet deployed in a randomized formation.', 'sys');
+  if (G.mode === 'pvp') {
+    renderRoomInfo();
+    deployMsg('Fleet auto-deployed. Adjust positions, then lock in.');
+    log(`PvP room ${Net.pin} — you are ${PVP.role === 'host' ? 'Player 1 (Host)' : 'Player 2 (Guest)'}. Deploy and lock your fleet.`, 'sys');
+  } else {
+    deployMsg('Fleet auto-deployed. Adjust positions or start the battle.');
+    log('New operation. Fleet deployed in a randomized formation.', 'sys');
+  }
+}
+/** Park the renderer on the empty ocean while the lobby is open. */
+function enterLobbyState() {
+  G.token++;
+  Object.assign(G, { phase: 'lobby', turn: 'player', busy: false, locked: false, pending: null, destroyed: null, result: null, ai: null, profile: null, hoverCell: null });
+  G.player = makeBoard(); G.enemy = makeBoard();
+  G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0 };
+  closeModal('result'); cineOff(); hideBanner(); hideTip();
+  document.body.classList.remove('inspecting', 'tracking', 'oppgone', 'pvp');
+  document.body.classList.add('lobby');
+  if (R) { R.rebuild(G); R.cam.preset('overview'); }
+  setStatus('Awaiting orders', 'player');
+  openModal('lobby', '#lbCreate');
 }
 
 /* ---------- deployment ---------- */
 function selShip() { return G.player.ships.find(s => s.id === G.selected); }
-function selectShip(id) { if (G.phase !== 'deploy') return; G.selected = id; Sound.play('click'); renderRoster(); refreshGhost(); }
+/** True while the board may be edited (deployment, and not yet committed in PvP). */
+function canEditFleet() { return G.phase === 'deploy' && !G.locked; }
+function selectShip(id) { if (!canEditFleet()) return; G.selected = id; Sound.play('click'); renderRoster(); refreshGhost(); }
 function onFriendlyCell(r, c) {
-  if (G.phase !== 'deploy') return;
+  if (!canEditFleet()) { if (G.locked) deployMsg('Fleet is locked in — waiting for the opposing commander.'); return; }
   const s = selShip(); if (!s) return;
   const chk = placementCheck(G.player, s.id, r, c, G.horiz);
   if (chk.valid) {
@@ -914,7 +1395,7 @@ function onFriendlyCell(r, c) {
   }
 }
 function rotate() {
-  if (G.phase !== 'deploy') return;
+  if (!canEditFleet()) return;
   G.horiz = !G.horiz; Sound.play('click');
   const s = selShip();
   if (s && s.placed && !G.hoverCell) {
@@ -925,15 +1406,17 @@ function rotate() {
 }
 function refreshGhost() {
   if (!R) return;
-  if (G.phase !== 'deploy' || !G.hoverCell) { R.clearGhost(); return; }
+  if (!canEditFleet() || !G.hoverCell) { R.clearGhost(); return; }
   const s = selShip(); const { r, c } = G.hoverCell;
   const chk = placementCheck(G.player, s.id, r, c, G.horiz);
   R.setGhost({ id: s.id, len: s.len, r, c, horiz: G.horiz, valid: chk.valid });
 }
 
 /* ---------- battle ---------- */
+/** The deployment button: starts the AI match, or commits the fleet in PvP. */
 function startBattle() {
-  if (G.phase !== 'deploy' || !fleetLegal(G.player)) return;
+  if (G.phase !== 'deploy' || !fleetLegal(G.player) || G.locked) return;
+  if (G.mode === 'pvp') return lockFleet();
   Sound.unlock();
   G.player.occ = occupancy(G.player);
   randomizeBoard(G.enemy); G.enemy.occ = occupancy(G.enemy);
@@ -950,7 +1433,9 @@ function startBattle() {
   log(`Battle stations! ${doctrine}.`, 'sys');
   Sound.play('place');
 }
-async function playerFire(r, c) {
+/** Single entry point for "the local commander fires at Enemy Waters". */
+function playerFire(r, c) { return G.mode === 'pvp' ? pvpFire(r, c) : soloFire(r, c); }
+async function soloFire(r, c) {
   if (G.phase !== 'battle' || G.turn !== 'player' || G.busy || !inB(r, c)) return false;
   const cn = coordName(r, c);
   if (G.enemy.shots[idx(r, c)]) { Sound.play('error'); log(`${cn} already targeted — choose fresh water.`, 'sys'); return false; }
@@ -1052,10 +1537,778 @@ async function finale(defeated, r, c, res, tok) {
 }
 function endGame(win) {
   G.phase = 'over'; G.busy = true; G.result = win ? 'win' : 'lose';
+  if (G.mode === 'pvp') { PVP.finished = true; clearTimeout(PVP.graceTimer); document.body.classList.remove('oppgone'); }
   if (!win) R.revealShips('enemy', G.enemy);
   setStatus(win ? 'Victory — enemy fleet destroyed' : 'Defeat — friendly fleet destroyed', win ? 'player' : 'alert');
   log(win ? 'Operation Nightfall: VICTORY.' : 'Operation Nightfall: DEFEAT. Remaining enemy positions revealed.', 's');
   updateHUD(); showResult();
+}
+
+/* =====================================================================
+   5b. PVP MATCH FLOW
+   ---------------------------------------------------------------------
+   Perspective: each client is always its own `G.player` (left / Friendly
+   Fleet) and the opponent is always `G.enemy` (right / Enemy Waters), so
+   host and guest need no mirroring at all.
+
+   `G.enemy` here is a SHADOW board: the ships exist with their lengths but
+   no coordinates, because this client is never told where they are. Shots
+   at it are resolved by the opponent and the answer folded back in by
+   applyRemoteResult(). A ship only gains coordinates at the moment it is
+   publicly sunk, which is exactly when the rules allow it to be shown.
+
+   Every remote event runs through `enqueue()`, a strictly serial queue, so
+   an incoming shot can never start while a local missile, sinking or
+   finale animation still owns `G.busy` / `G.token`.
+   ===================================================================== */
+const PVP = {
+  pin: null, role: null, round: 0,
+  turnRole: 'host', seq: 0, status: 'waiting',
+  myReady: false, oppReady: false, myRematch: false, oppRematch: false,
+  oppOnline: null,         // null = not yet reported, so the first reading always registers
+  oppSeen: false,          // true once the opponent has been seen online at least once
+  connected: false,
+  waiters: new Map(),      // move key -> resolve fn for the result of my own shot
+  seen: new Set(),         // move keys already acted on
+  queue: [], pumping: false,
+  graceTimer: 0, graceEnds: 0, claimable: false,
+  started: false,          // battle phase entered for this round
+  finished: false,         // endGame already run for this round
+};
+const oppRole = () => (PVP.role === 'host' ? 'guest' : 'host');
+
+/** Serial job queue: remote events wait for whatever is on screen to finish. */
+function enqueue(job) {
+  return new Promise(resolve => {
+    PVP.queue.push(async () => { try { await job(); } catch (e) { console.error('PvP job failed:', e); } resolve(); });
+    pumpQueue();
+  });
+}
+async function pumpQueue() {
+  if (PVP.pumping) return;
+  PVP.pumping = true;
+  while (PVP.queue.length) { const job = PVP.queue.shift(); await job(); }
+  PVP.pumping = false;
+}
+function clearQueue() { PVP.queue.length = 0; PVP.waiters.forEach(w => { try { w.reject(); } catch (e) { /* ignore */ } }); PVP.waiters.clear(); PVP.seen.clear(); }
+
+/* ---------- deployment lock-in ---------- */
+async function lockFleet() {
+  if (G.mode !== 'pvp' || G.phase !== 'deploy' || G.locked || !fleetLegal(G.player)) return;
+  Sound.unlock();
+  G.locked = true; updateHUD(); renderRoster(); R.clearGhost(); hideTip();
+  deployMsg('Committing fleet to the relay…');
+  try {
+    await Net.uploadFleet(G.player.ships.map(s => ({ id: s.id, r: s.r, c: s.c, horiz: !!s.horiz })));
+    await Net.setReady(PVP.round);
+  } catch (e) {
+    G.locked = false; updateHUD();
+    Sound.play('error');
+    deployMsg('Relay refused the fleet — check your connection and try again.');
+    log(`Could not commit the fleet: ${e.code || e.message}.`, 'sys');
+    return;
+  }
+  PVP.myReady = true;
+  Sound.play('place');
+  log('Fleet locked in and committed.', 'p');
+  deployMsg(PVP.oppReady ? 'Both fleets locked — commencing battle.' : 'Fleet locked. Waiting for the opposing commander…');
+  renderRoomInfo(); updateHUD();
+  maybeStartPvpBattle();
+}
+function maybeStartPvpBattle() {
+  if (G.mode !== 'pvp' || G.phase !== 'deploy' || PVP.started) return;
+  if (!PVP.myReady || !PVP.oppReady) return;
+  PVP.started = true;
+  if (PVP.role === 'host') Net.setStatus('battle').catch(() => {});
+  beginPvpBattle();
+}
+function beginPvpBattle() {
+  G.player.occ = occupancy(G.player);
+  G.enemy = makeBoard();                        // shadow board — positions unknown to us
+  Object.assign(G, { phase: 'battle', busy: false, locked: true, hoverCell: null, turn: PVP.role === 'host' ? 'player' : 'ai' });
+  R.clearGhost(); R.setupEnemy(G.enemy);
+  if (SET.autoCollapse) setPanelCollapsed('fleetPanel', true);
+  renderRoster(); updateHUD();
+  const first = PVP.role === 'host' ? 'You have the first shot.' : 'The host fires first.';
+  banner('Battle Stations', `Room ${PVP.pin} · ${PVP.role === 'host' ? 'Player 1' : 'Player 2'}`, 'player');
+  log(`Battle stations! PvP room ${PVP.pin}. ${first}`, 'sys');
+  Sound.play('place');
+  if (G.turn !== 'player') setStatus('Opponent’s turn — brace for incoming fire', 'enemy');
+}
+
+/* ---------- my shot: publish a coordinate, await the opponent's ruling ---------- */
+async function pvpFire(r, c) {
+  if (G.phase !== 'battle' || G.turn !== 'player' || G.busy || !inB(r, c)) return false;
+  const cn = coordName(r, c);
+  if (G.enemy.shots[idx(r, c)]) { Sound.play('error'); log(`${cn} already targeted — choose fresh water.`, 'sys'); return false; }
+  if (!PVP.connected) { Sound.play('error'); log('Relay offline — hold fire until the uplink returns.', 'sys'); setStatus('Relay offline — reconnecting', 'alert'); return false; }
+  const tok = G.token;
+  G.busy = true; R.clearHover(); hideTip();
+  const n = PVP.seq;
+  setStatus(`Fire mission transmitted → ${cn}`, 'player');
+  log(`Fire mission: ${cn}.`, 'p');
+  let payload;
+  try {
+    // Register the waiter *before* the write, so a very fast reply cannot be missed.
+    const TIMED_OUT = {};
+    const wait = new Promise(resolve => PVP.waiters.set(Net.moveKey(n), { resolve, reject: () => resolve(TIMED_OUT) }));
+    await Net.sendShot(n, r, c);
+    PVP.seq = n + 1; PVP.turnRole = oppRole();
+    payload = await Promise.race([wait, sleep(25000).then(() => TIMED_OUT)]);
+    if (payload === TIMED_OUT) throw Object.assign(new Error('timeout'), { code: 'timeout' });
+  } catch (e) {
+    PVP.waiters.delete(Net.moveKey(n));
+    if (tok !== G.token) return false;
+    G.busy = false;
+    Sound.play('error');
+    const why = e.code === 'timeout' ? 'no reply from the opposing commander' : (e.code || e.message);
+    setStatus('Shot not acknowledged — retry', 'alert');
+    log(`Fire mission to ${cn} failed: ${why}.`, 'sys');
+    updateHUD();
+    return false;
+  }
+  if (tok !== G.token) return false;
+  await enqueue(() => playOutgoing(r, c, payload, tok));
+  return true;
+}
+/** Fold the opponent's ruling into the shadow board and run the local cinematics. */
+async function playOutgoing(r, c, ruling, tok) {
+  if (tok !== G.token || G.phase !== 'battle') return;
+  const cn = coordName(r, c);
+  const res = applyRemoteResult(G.enemy, r, c, ruling);
+  const hit = res.result !== 'miss';
+  G.stats.shots++; if (hit) G.stats.hits++;
+  G.pending = { side: 'enemy', i: idx(r, c), sunkId: res.result === 'sunk' ? res.ship.id : null };
+  if (res.gameOver) { publishReveal(); return finale('enemy', r, c, res, tok); }
+  setStatus(`Missile away → ${cn}`, 'player');
+  updateStatsOnly();
+  Sound.play('launch', { big: res.result === 'sunk' });
+  if (res.result === 'sunk') cineOn('Finishing Strike', '必殺', 'player');
+  await R.fire({ target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', label: cn });
+  if (tok !== G.token) return;
+  G.pending = null; R.mark('enemy', r, c, hit ? 'hit' : 'miss');
+  if (!hit) { Sound.play('miss'); callout('Miss', 'miss'); log(`${cn}: splash — no contact.`, 'p'); announce(`Miss at ${cn}`); }
+  else { Sound.play('hit', { big: res.result === 'sunk' }); callout('Direct Hit', 'hit'); log(`${cn}: DIRECT HIT!`, 'h'); announce(`Direct hit at ${cn}`); }
+  setStatus(hit ? `Direct hit at ${cn}` : `Splash at ${cn} — no contact`, 'player'); updateStatsOnly();
+  if (res.result === 'sunk') {
+    await sleep(650); if (tok !== G.token) return;
+    setStatus(`Enemy ${res.ship.name} sinking`, 'player');
+    G.stats.sunk++; Sound.play('sink'); shockDOM(false);
+    banner(`Enemy ${res.ship.name} Sunk`, `Enemy Waters · ${res.ship.len}-cell vessel destroyed`, 'sunk');
+    log(`Enemy ${res.ship.name} destroyed!`, 's'); announce(`Enemy ${res.ship.name} sunk`);
+    updateHUD();
+    await R.sink('enemy', res.ship);
+    if (tok !== G.token) return;
+    cineOff(); renderRoster();
+  }
+  await sleep(hit ? 600 : 420); if (tok !== G.token) return;
+  G.turn = 'ai'; G.busy = false; updateHUD();
+  setStatus('Opponent’s turn — brace for incoming fire', 'enemy');
+}
+
+/* ---------- their shot: we are the only client that can resolve it ---------- */
+async function pvpDefend(key, move) {
+  // The host can fire the instant it sees us lock in, which may land a hair
+  // before our own readiness echo starts the battle locally. Wait out the handover
+  // rather than dropping the shot (which would strand the shooter).
+  for (let i = 0; i < 60 && G.phase === 'deploy'; i++) { maybeStartPvpBattle(); await sleep(50); }
+  const tok = G.token;
+  if (G.phase !== 'battle') return;
+  const { r, c } = move;
+  if (!inB(r, c)) return;
+  let res = fireAt(G.player, r, c);
+  // A duplicate or replayed coordinate: answer "miss" so the shooter is never stranded.
+  if (!res) res = { result: 'miss' };
+  const ruling = { outcome: res.result, at: Date.now() };
+  if (res.ship) { ruling.shipId = res.ship.id; ruling.shipName = res.ship.name; ruling.len = res.ship.len; }
+  if (res.cells) ruling.cells = res.cells.map(([rr, cc]) => rr * SIZE + cc);
+  if (res.gameOver) ruling.gameOver = true;
+  try { await Net.sendResult(key, ruling, !!res.gameOver); }
+  catch (e) { log(`Could not acknowledge the incoming shot: ${e.code || e.message}.`, 'sys'); }
+  await playIncoming(r, c, res, tok);
+}
+async function playIncoming(r, c, res, tok) {
+  if (tok !== G.token || G.phase !== 'battle') return;
+  const cn = coordName(r, c);
+  const hit = res.result !== 'miss';
+  G.busy = true; G.turn = 'ai';
+  G.stats.aiShots++; if (hit) G.stats.aiHits++;
+  G.pending = { side: 'player', i: idx(r, c), sunkId: res.result === 'sunk' ? res.ship.id : null };
+  if (res.gameOver) return finale('player', r, c, res, tok);
+  setStatus(`Incoming missile → ${cn}`, 'enemy'); log(`Opponent launch detected — inbound ${cn}.`, 'e');
+  Sound.play('launch', { big: res.result === 'sunk' });
+  if (res.result === 'sunk') cineOn('Enemy Finishing Strike', '必殺', 'enemy');
+  await R.fire({ target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', label: cn });
+  if (tok !== G.token) return;
+  G.pending = null; R.mark('player', r, c, hit ? 'hit' : 'miss');
+  if (!hit) { Sound.play('miss'); callout('Enemy Missed', 'miss'); log(`${cn}: enemy round splashed harmlessly.`, 'e'); announce(`Opponent missed at ${cn}`); }
+  else { Sound.play('hit', { big: res.result === 'sunk' }); callout('Direct Hit', 'hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Opponent hit our ${res.ship.name} at ${cn}`); }
+  renderRoster(); updateStatsOnly();
+  setStatus(hit ? `Our ${res.ship.name} hit at ${cn}` : `Enemy round splashed at ${cn}`, 'enemy');
+  if (res.result === 'sunk') {
+    await sleep(650); if (tok !== G.token) return;
+    setStatus(`Our ${res.ship.name} is going down`, 'alert');
+    Sound.play('sink'); shockDOM(false);
+    banner(`Our ${res.ship.name} Has Been Sunk`, `Friendly Fleet · ${res.ship.len}-cell vessel lost`, 'sunk');
+    log(`Friendly ${res.ship.name} lost.`, 's'); announce(`Our ${res.ship.name} has been sunk`);
+    await R.sink('player', res.ship);
+    if (tok !== G.token) return;
+    cineOff(); renderRoster();
+  }
+  await sleep(380); if (tok !== G.token) return;
+  G.turn = 'player'; G.busy = false; updateHUD();
+}
+
+/**
+ * Apply an opponent's ruling to our shadow board.
+ * On a sinking the ruling carries the ship's cells — which is public knowledge
+ * at that instant — so the hull can finally be positioned and shown.
+ * @returns the same shape `fireAt` returns, for the shared animation code.
+ */
+function applyRemoteResult(board, r, c, ruling) {
+  const i = idx(r, c);
+  const outcome = ruling && ruling.outcome === 'hit' ? 'hit' : ruling && ruling.outcome === 'sunk' ? 'sunk' : 'miss';
+  board.shots[i] = outcome === 'miss' ? 1 : 2;
+  const out = { result: outcome, gameOver: !!(ruling && ruling.gameOver) };
+  if (outcome === 'miss') return out;
+  const s = board.ships.find(x => x.id === ruling.shipId) || board.ships.find(x => !x.sunk);
+  if (!s) { out.result = 'hit'; return out; }
+  out.ship = s;
+  s.hits = Math.min(s.len, s.hits + 1);
+  if (outcome === 'sunk') {
+    const cells = (ruling.cells || []).map(v => [Math.floor(v / SIZE), v % SIZE]);
+    if (cells.length === s.len) {
+      const horiz = cells.length < 2 ? true : cells[0][0] === cells[1][0];
+      Object.assign(s, { r: Math.min(...cells.map(x => x[0])), c: Math.min(...cells.map(x => x[1])), horiz, placed: true });
+      for (const [rr, cc] of cells) board.shots[idx(rr, cc)] = 2;   // every cell of a sunk hull is a known hit
+      out.cells = cells;
+      if (R && R.placeEnemyShip) R.placeEnemyShip(s);               // reposition the hidden hull before it is shown
+    }
+    s.hits = s.len; s.sunk = true;
+  }
+  return out;
+}
+
+/** Publish our own fleet once we have won, so the loser's board can be revealed. */
+function publishReveal() {
+  if (G.mode !== 'pvp') return Promise.resolve();
+  return Net.setReveal(G.player.ships.filter(s => s.placed).map(s => ({ id: s.id, r: s.r, c: s.c, horiz: !!s.horiz }))).catch(() => {});
+}
+/** Place the winner's ships on our shadow board (we lost; the match is over). */
+function applyReveal(ships) {
+  if (!Array.isArray(ships)) return;
+  let any = false;
+  for (const d of ships) {
+    const s = G.enemy.ships.find(x => x.id === d.id);
+    if (!s || s.sunk || s.placed) continue;
+    Object.assign(s, { r: d.r, c: d.c, horiz: !!d.horiz, placed: true });
+    if (R && R.placeEnemyShip) R.placeEnemyShip(s);
+    any = true;
+  }
+  if (any && G.phase === 'over' && G.result === 'lose' && R) R.revealShips('enemy', G.enemy);
+}
+
+/* ---------- presence, forfeits, rematch ---------- */
+function renderRoomInfo() {
+  if (!PVP.pin) return;
+  $('#riPin').textContent = PVP.pin;
+  $('#riRole').textContent = PVP.role === 'host' ? 'Player 1 · Host' : 'Player 2 · Guest';
+  const cd = $('#riConnDot'), cl = $('#riConn');
+  cd.className = 'dot ' + (PVP.connected ? 'on' : 'off');
+  cl.textContent = PVP.connected ? 'Relay online' : 'Relay offline — reconnecting';
+  const od = $('#riOppDot'), ol = $('#riOpp');
+  if (!PVP.oppOnline) { od.className = 'dot off'; ol.textContent = 'Opponent offline'; }
+  else if (PVP.oppReady) { od.className = 'dot on'; ol.textContent = 'Opponent ready'; }
+  else { od.className = 'dot wait'; ol.textContent = 'Opponent deploying…'; }
+}
+function onOpponentPresence(online) {
+  if (online === PVP.oppOnline) return;
+  const firstSighting = online && !PVP.oppSeen;
+  PVP.oppOnline = online;
+  if (online) PVP.oppSeen = true;
+  renderRoomInfo();
+  clearTimeout(PVP.graceTimer);
+  if (online) {
+    document.body.classList.remove('oppgone');
+    PVP.claimable = false; $('#btnClaim').disabled = true;
+    if (!firstSighting) log('Opponent is back on the relay.', 'sys');
+    if (G.phase === 'battle') updateHUD();
+    return;
+  }
+  // Their seat exists but their presence node hasn't been written yet: not a disconnect.
+  if (!PVP.oppSeen || G.phase === 'over' || G.phase === 'lobby') return;
+  document.body.classList.add('oppgone');
+  PVP.claimable = false;
+  PVP.graceEnds = Date.now() + GRACE_MS;
+  $('#btnClaim').disabled = true;
+  log(`Opponent lost connection. Holding the line for ${Math.round(GRACE_MS / 1000)} seconds…`, 'sys');
+  setStatus('Opponent disconnected — awaiting reconnection', 'alert');
+  announce('Opponent disconnected');
+  const tick = () => {
+    if (PVP.oppOnline || G.phase === 'over') return;
+    const left = Math.max(0, Math.ceil((PVP.graceEnds - Date.now()) / 1000));
+    if (left > 0) {
+      $('#pvpBarMsg').textContent = `Opponent disconnected — waiting ${left}s for a reconnect…`;
+      PVP.graceTimer = setTimeout(tick, 500);
+    } else {
+      PVP.claimable = true; $('#btnClaim').disabled = false;
+      $('#pvpBarMsg').textContent = 'Opponent did not return.';
+      log('Grace period elapsed — you may claim victory or leave the room.', 'sys');
+    }
+  };
+  tick();
+}
+async function claimVictory() {
+  if (!PVP.claimable || G.phase === 'over') return;
+  try { await Net.claimWin(); } catch (e) { /* the room may already be gone */ }
+  document.body.classList.remove('oppgone');
+  G.token++; clearQueue();
+  G.phase = 'battle'; G.busy = false;
+  log('Victory claimed by forfeit — opponent abandoned the engagement.', 's');
+  banner('Victory by Forfeit', 'Opponent abandoned the engagement', 'player');
+  PVP.finished = true;
+  endGame(true);
+}
+async function requestRematch() {
+  if (G.mode !== 'pvp') return;
+  PVP.myRematch = true;
+  $('#btnRematch').disabled = true;
+  $('#rematchMsg').textContent = 'Rematch requested — waiting for your opponent…';
+  try { await Net.setRematch(PVP.round); } catch (e) { $('#rematchMsg').textContent = 'Could not reach the relay.'; $('#btnRematch').disabled = false; return; }
+  maybeRematch();
+}
+function maybeRematch() {
+  if (!PVP.myRematch || !PVP.oppRematch || G.phase !== 'over') return;
+  $('#rematchMsg').textContent = 'Rematch agreed — resetting the theatre…';
+  if (PVP.role === 'host') Net.resetRoom(PVP.round + 1).catch(e => { $('#rematchMsg').textContent = 'Reset failed: ' + (e.code || e.message); });
+  // Both clients react to the new round number arriving on lobby/round.
+}
+/** A new round has been published: wipe local state and deploy again. */
+function enterPvpRound(round) {
+  PVP.round = round;
+  PVP.myReady = PVP.oppReady = PVP.myRematch = PVP.oppRematch = false;
+  PVP.seq = 0; PVP.turnRole = 'host'; PVP.started = false; PVP.finished = false;
+  clearQueue();
+  $('#btnRematch').disabled = false; $('#btnRematch').textContent = '⟳ Request Rematch'; $('#rematchMsg').textContent = '';
+  newGame('pvp');
+  banner('Rematch', `Room ${PVP.pin} · round ${round + 1}`, 'player');
+  log(`Rematch agreed — round ${round + 1}. Redeploy your fleet.`, 'sys');
+}
+async function leaveRoom() {
+  clearTimeout(PVP.graceTimer);
+  G.token++; clearQueue();
+  try { await Net.leave(); } catch (e) { /* best effort */ }
+  try { sessionStorage.removeItem(PVP_SESSION_KEY); } catch (e) { /* ignore */ }
+  PVP.pin = null; PVP.role = null; PVP.started = false; PVP.finished = false;
+  G.mode = 'solo';
+  document.body.classList.remove('oppgone', 'pvp');
+  log('Left the room.', 'sys');
+  enterLobbyState();
+  lobbyView('lbHome');
+}
+
+/* ---------- relay event handlers ---------- */
+Net.H.conn = up => {
+  PVP.connected = up;
+  if (!PVP.pin) return;
+  renderRoomInfo();
+  if (!up) { setStatus('Relay offline — reconnecting', 'alert'); log('Uplink lost — reconnecting to the relay…', 'sys'); }
+  else if (G.phase === 'battle') updateHUD();
+};
+Net.H.lobby = lob => {
+  if (!PVP.pin) return;
+  PVP.status = lob.status;
+  PVP.turnRole = lob.turn || 'host';
+  if (typeof lob.seq === 'number' && lob.seq > PVP.seq) PVP.seq = lob.seq;
+  const round = lob.round || 0;
+  if (round > PVP.round) { enterPvpRound(round); return; }
+  // The guest has arrived: both clients move into deployment together.
+  if (G.phase === 'lobby' && lob.guestUid && (lob.status === 'deploying' || lob.status === 'battle')) {
+    lobbyMsg('lbWaitMsg', 'Opponent joined — deploying.', 'ok');
+    log('Opponent joined the room.', 'sys');
+    newGame('pvp');
+    return;
+  }
+  // Forfeit / abandonment decided by the other side.
+  if (lob.status === 'over' && lob.winner && G.phase !== 'over' && !PVP.finished && G.phase !== 'lobby') {
+    const iWon = lob.winner === PVP.role;
+    if (!iWon && G.phase === 'battle' && !G.busy) {
+      PVP.finished = true;
+      G.token++; clearQueue(); document.body.classList.remove('oppgone');
+      log('Opponent claimed victory after our uplink dropped.', 's');
+      endGame(false);
+    }
+  }
+  if (lob.status === 'closed' && G.phase !== 'lobby' && G.phase !== 'over') {
+    log('The host closed the room.', 'sys');
+    setStatus('Room closed by host', 'alert');
+    document.body.classList.add('oppgone');
+    $('#pvpBarMsg').textContent = 'The host closed this room.';
+    $('#btnClaim').disabled = true;
+  }
+};
+Net.H.players = players => {
+  if (!PVP.pin) return;
+  const me = players[PVP.role] || {}, opp = players[oppRole()] || {};
+  PVP.myReady = me.readyRound === PVP.round;
+  PVP.oppReady = opp.readyRound === PVP.round;
+  PVP.myRematch = me.rematchRound === PVP.round;
+  PVP.oppRematch = opp.rematchRound === PVP.round;
+  renderRoomInfo();
+  if (G.phase === 'deploy') {
+    if (PVP.oppReady && !PVP.myReady) deployMsg('Opponent has locked their fleet — lock yours to begin.');
+    maybeStartPvpBattle();
+  }
+  if (G.phase === 'over' && PVP.oppRematch && !PVP.myRematch) $('#rematchMsg').textContent = 'Your opponent wants a rematch.';
+  if (G.phase === 'over') maybeRematch();
+  onOpponentPresence(!!opp.online && !!opp.uid);
+};
+Net.H.move = (key, move) => {
+  if (!PVP.pin || !move) return;
+  if (move.by === PVP.role) {
+    // Our own shot coming back with the opponent's ruling.
+    if (!move.result) return;
+    const w = PVP.waiters.get(key);
+    if (w) { PVP.waiters.delete(key); w.resolve(move.result); return; }
+    if (PVP.seen.has(key)) return;
+    PVP.seen.add(key);
+    // No waiter: a shot we fired before a refresh. Apply it quietly.
+    enqueue(async () => {
+      if (G.phase !== 'battle') return;
+      await playOutgoing(move.r, move.c, move.result, G.token);
+    });
+    return;
+  }
+  if (PVP.seen.has(key) || move.result) { PVP.seen.add(key); return; }   // already resolved
+  PVP.seen.add(key);
+  enqueue(() => pvpDefend(key, move));
+};
+Net.H.reveal = rev => {
+  const mine = rev && rev[oppRole()];
+  if (mine && mine.ships) applyReveal(mine.ships);
+};
+
+/* ---------- reconnection: rebuild the whole match from the move log ---------- */
+/**
+ * Replay a stored match into the local boards without animation.
+ * Our own moves are folded in through their rulings; the opponent's moves are
+ * resolved locally against our real fleet, exactly as they were the first time.
+ */
+function replayMoves(moves) {
+  const keys = Object.keys(moves || {}).sort();
+  let toResolve = null;
+  for (const key of keys) {
+    const m = moves[key];
+    if (!m || !inB(m.r, m.c)) continue;
+    PVP.seen.add(key);
+    if (m.by === PVP.role) {
+      if (!m.result) { PVP.seen.delete(key); continue; }               // still awaiting a ruling
+      const res = applyRemoteResult(G.enemy, m.r, m.c, m.result);
+      G.stats.shots++;
+      if (res.result !== 'miss') G.stats.hits++;
+      if (res.result === 'sunk') G.stats.sunk++;
+    } else {
+      // Resolve it exactly as we did the first time round.
+      const res = fireAt(G.player, m.r, m.c);
+      if (!res) continue;
+      if (m.result) { G.stats.aiShots++; if (res.result !== 'miss') G.stats.aiHits++; }
+      // A shot we never ruled on is handed to playIncoming, which counts it itself.
+      else { toResolve = { key, r: m.r, c: m.c, res }; PVP.seen.add(key); }
+    }
+  }
+  return toResolve;
+}
+/** Restore a saved fleet (our own, read back from the relay) onto the board. */
+function restoreFleet(ships) {
+  if (!Array.isArray(ships)) return false;
+  clearBoard(G.player);
+  for (const d of ships) {
+    const s = G.player.ships.find(x => x.id === d.id);
+    if (!s) continue;
+    Object.assign(s, { r: d.r, c: d.c, horiz: !!d.horiz, placed: true });
+  }
+  G.player.occ = null;
+  return fleetLegal(G.player);
+}
+
+window.__PVP = PVP;
+
+/* =====================================================================
+   5c. LOBBY — command entry, room creation / joining, session resume
+   ===================================================================== */
+const LOBBY_VIEWS = ['lbHome', 'lbWait', 'lbJoinView', 'lbBusy'];
+function lobbyView(id, focusSel) {
+  for (const v of LOBBY_VIEWS) document.getElementById(v).classList.toggle('on', v === id);
+  const f = focusSel && document.querySelector(focusSel);
+  if (f) setTimeout(() => f.focus(), 40);
+}
+function lobbyMsg(id, text, cls) { const el = document.getElementById(id); if (!el) return; el.textContent = text || ''; el.className = 'lb-msg' + (cls ? ' ' + cls : ''); }
+
+/** Human wording for every relay failure the lobby can hit. */
+const NET_ERRORS = {
+  unconfigured: 'PvP is not configured on this build — fill in firebaseConfig to enable it.',
+  'sdk-unavailable': 'Could not load the Firebase SDK. Check your connection or any content blocker.',
+  'init-failed': 'Firebase rejected the configuration. Check the values in firebaseConfig.',
+  'auth-disabled': 'Anonymous sign-in is turned off for this Firebase project. Enable it under Authentication → Sign-in method.',
+  'auth-failed': 'Sign-in failed. Confirm this domain is listed under Authentication → Settings → Authorized domains.',
+  permission: 'The database rules rejected the request — publish firebase-rules.json to this project.',
+  'no-pin-free': 'Every PIN is busy right now. Try again in a moment.',
+  'not-found': 'No room with that PIN. Check the digits and try again.',
+  expired: 'That room has expired. Ask the host to create a new one.',
+  closed: 'That room has been closed.',
+  full: 'That room already has two commanders.',
+  'in-progress': 'That match is already under way.',
+  'own-room': 'That is your own room — open the invite link in another browser.',
+  'seat-lost': 'Your seat in that room was taken. Returning to command entry.',
+};
+const netError = e => NET_ERRORS[e && e.code] || `Relay error${e && e.code ? ' (' + e.code + ')' : ''}. Please try again.`;
+
+function saveSession() {
+  try { sessionStorage.setItem(PVP_SESSION_KEY, JSON.stringify({ pin: PVP.pin, role: PVP.role, playerId: Net.uid })); } catch (e) { /* private mode */ }
+}
+function readSession() {
+  try { const v = JSON.parse(sessionStorage.getItem(PVP_SESSION_KEY) || 'null'); return v && v.pin && v.role ? v : null; } catch (e) { return null; }
+}
+
+/**
+ * Shared tail for "we now hold a seat in room <pin>": subscribe and sync.
+ * @param {boolean} fresh  false when resuming, so readiness flags survive.
+ * @param {string[]} [seenKeys] move keys already folded into the boards — seeded
+ *   before the listeners attach, because onChildAdded replays the whole log and
+ *   would otherwise re-animate the entire match.
+ */
+async function enterRoom(fresh, seenKeys) {
+  PVP.pin = Net.pin; PVP.role = Net.role;
+  PVP.oppOnline = null; PVP.oppSeen = false; PVP.claimable = false;
+  PVP.seen.clear(); PVP.queue.length = 0; PVP.waiters.clear();
+  if (seenKeys) for (const k of seenKeys) PVP.seen.add(k);
+  await Net.attach(fresh);
+  saveSession();
+  renderRoomInfo();
+}
+
+async function createRoom() {
+  lobbyView('lbBusy'); $('#lbBusyTxt').textContent = 'Opening secure relay…'; lobbyMsg('lbBusyMsg', '');
+  try {
+    const p = await Net.createRoom();
+    PVP.round = 0; PVP.started = false; PVP.finished = false;
+    await enterRoom(true);
+    G.mode = 'pvp';
+    $('#lbPin').textContent = p;
+    $('#lbWaitTxt').textContent = 'Waiting for opponent to join…';
+    lobbyMsg('lbWaitMsg', '');
+    lobbyView('lbWait', '#lbCopyPin');
+    log(`Room ${p} opened. Waiting for a second commander.`, 'sys');
+  } catch (e) {
+    console.warn('createRoom', e);
+    lobbyView('lbHome'); lobbyMsg('lbHomeMsg', netError(e), 'bad');
+  }
+}
+async function joinRoomByPin(raw) {
+  const p = String(raw || '').replace(/\D/g, '');
+  if (p.length !== 4) { lobbyMsg('lbJoinMsg', 'Enter all four digits of the room PIN.', 'bad'); Sound.play('error'); return; }
+  $('#lbJoinGo').disabled = true;
+  lobbyMsg('lbJoinMsg', `Contacting room ${p}…`);
+  try {
+    await Net.joinRoom(p);
+    PVP.round = 0; PVP.started = false; PVP.finished = false;
+    await enterRoom(true);
+    G.mode = 'pvp';
+    lobbyMsg('lbJoinMsg', 'Joined — deploying.', 'ok');
+    log(`Joined room ${p} as Player 2.`, 'sys');
+    if (G.phase === 'lobby') newGame('pvp');     // the lobby listener may already have done this
+  } catch (e) {
+    console.warn('joinRoom', e);
+    lobbyMsg('lbJoinMsg', netError(e), 'bad');
+    Sound.play('error');
+  } finally { $('#lbJoinGo').disabled = false; }
+}
+
+/**
+ * Rejoin after an accidental refresh: restore our fleet from the relay, replay
+ * the move log into both boards, then drop back into whatever phase the room is in.
+ */
+async function resumeSession(sess) {
+  lobbyView('lbBusy'); $('#lbBusyTxt').textContent = `Rejoining room ${sess.pin}…`; lobbyMsg('lbBusyMsg', '');
+  let lob;
+  try { lob = await Net.resume(sess.pin, sess.role); }
+  catch (e) {
+    try { sessionStorage.removeItem(PVP_SESSION_KEY); } catch (e2) { /* ignore */ }
+    lobbyView('lbHome'); lobbyMsg('lbHomeMsg', netError(e), 'bad');
+    return;
+  }
+  PVP.round = lob.round || 0;
+  PVP.seq = lob.seq || 0;
+  PVP.turnRole = lob.turn || 'host';
+  PVP.status = lob.status;
+  PVP.started = false; PVP.finished = false;
+  const room = await Net.loadRoom();
+  // Seed the de-dupe set from the stored log, then replay it below without
+  // awaiting anything — so no listener callback can slip in between.
+  await enterRoom(false, Object.keys(room.moves || {}));
+  G.mode = 'pvp';
+
+  // Still in the waiting room: nothing to restore.
+  if (lob.status === 'waiting' && PVP.role === 'host') {
+    $('#lbPin').textContent = PVP.pin;
+    lobbyView('lbWait', '#lbCopyPin');
+    log(`Rejoined room ${PVP.pin}. Waiting for an opponent.`, 'sys');
+    return;
+  }
+
+  const seat = (room.players || {})[PVP.role] || {};
+  const committed = seat.readyRound === PVP.round && room.fleet && room.fleet.ships;
+
+  // Deployment phase, or our fleet was never committed: start deployment afresh.
+  if (lob.status === 'deploying' && !committed) {
+    newGame('pvp');
+    lobbyMsg('lbBusyMsg', '');
+    log(`Rejoined room ${PVP.pin}. Deploy your fleet.`, 'sys');
+    return;
+  }
+
+  if (!committed) {   // battle already running but our fleet is gone — cannot continue
+    lobbyView('lbHome');
+    lobbyMsg('lbHomeMsg', 'That match could not be restored (fleet data missing).', 'bad');
+    try { sessionStorage.removeItem(PVP_SESSION_KEY); } catch (e) { /* ignore */ }
+    return;
+  }
+
+  // Rebuild the match.
+  G.token++;
+  Object.assign(G, { mode: 'pvp', phase: 'battle', busy: false, locked: true, pending: null, destroyed: null, result: null, ai: null, profile: null, hoverCell: null });
+  G.player = makeBoard(); G.enemy = makeBoard();
+  G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0 };
+  PVP.myReady = true;
+  if (!restoreFleet(room.fleet.ships)) {
+    lobbyView('lbHome'); lobbyMsg('lbHomeMsg', 'That match could not be restored (invalid fleet data).', 'bad');
+    return;
+  }
+  G.player.occ = occupancy(G.player);
+  const toResolve = replayMoves(room.moves);
+  PVP.started = true;
+  G.turn = PVP.turnRole === PVP.role ? 'player' : 'ai';
+
+  closeModal('lobby');
+  document.body.classList.remove('lobby', 'inspecting', 'tracking', 'oppgone');
+  document.body.classList.add('pvp');
+  cineOff(); hideBanner(); hideTip();
+  if (SET.autoCollapse) setPanelCollapsed('fleetPanel', true);
+  if (R) { R.rebuild(G); R.cam.preset('overview'); }
+  renderRoster(); renderRoomInfo(); updateHUD();
+  log(`Reconnected to room ${PVP.pin} — ${G.stats.shots + G.stats.aiShots} shots replayed.`, 'sys');
+  banner('Reconnected', `Room ${PVP.pin} · battle resumed`, 'player');
+
+  // The match was already decided while we were away.
+  if (lob.status === 'over' && lob.winner) {
+    const rev = room.reveal && room.reveal[oppRole()];
+    if (rev && rev.ships) applyReveal(rev.ships);
+    PVP.finished = true;
+    endGame(lob.winner === PVP.role);
+    return;
+  }
+  // We owe the opponent a ruling on their last shot.
+  if (toResolve) {
+    enqueue(async () => {
+      const ruling = { outcome: toResolve.res.result, at: Date.now() };
+      if (toResolve.res.ship) Object.assign(ruling, { shipId: toResolve.res.ship.id, shipName: toResolve.res.ship.name, len: toResolve.res.ship.len });
+      if (toResolve.res.cells) ruling.cells = toResolve.res.cells.map(([rr, cc]) => rr * SIZE + cc);
+      if (toResolve.res.gameOver) ruling.gameOver = true;
+      try { await Net.sendResult(toResolve.key, ruling, !!toResolve.res.gameOver); } catch (e) { /* retried by the opponent's timeout */ }
+      await playIncoming(toResolve.r, toResolve.c, toResolve.res, G.token);
+    });
+  }
+}
+
+/** Probe the relay once so the lobby can say up front whether PvP is usable. */
+async function probeRelay() {
+  const note = $('#lbNote');
+  const disable = text => {
+    $('#lbCreate').disabled = true; $('#lbJoin').disabled = true;
+    note.innerHTML = text;
+  };
+  if (!Net.configured()) {
+    disable('<b>PvP is not configured.</b> Paste your Firebase keys into <code>firebaseConfig</code> at the top of this file and publish <code>firebase-rules.json</code>. Solo vs. AI works right now.');
+    return false;
+  }
+  note.textContent = 'Contacting the match relay…';
+  try {
+    await Net.connect();
+    note.innerHTML = 'Relay online. Rooms expire after 6 hours of inactivity. A refresh mid-match rejoins automatically.';
+    return true;
+  } catch (e) {
+    disable(`<b>PvP unavailable.</b> ${netError(e)}`);
+    return false;
+  }
+}
+
+function initLobby() {
+  // Reuse the header insignia inside the lobby card.
+  const crest = document.querySelector('.brand svg').innerHTML;
+  $('#lobbyCrest').innerHTML = crest.replace(/id="(\w+)"/g, 'id="B$1"').replace(/url\(#(\w+)\)/g, 'url(#B$1)');
+
+  $('#lbSolo').addEventListener('click', () => { Sound.unlock(); Sound.play('click'); newGame('solo'); });
+  $('#lbCreate').addEventListener('click', () => { Sound.unlock(); Sound.play('click'); createRoom(); });
+  $('#lbJoin').addEventListener('click', () => {
+    Sound.unlock(); Sound.play('click');
+    lobbyMsg('lbJoinMsg', ''); lobbyView('lbJoinView', '#lbPinIn');
+  });
+  $('#lbJoinBack').addEventListener('click', () => { lobbyMsg('lbHomeMsg', ''); lobbyView('lbHome', '#lbCreate'); });
+  $('#lbBusyBack').addEventListener('click', () => { lobbyMsg('lbHomeMsg', ''); lobbyView('lbHome', '#lbCreate'); });
+  $('#lbJoinGo').addEventListener('click', () => joinRoomByPin($('#lbPinIn').value));
+  $('#lbJoinForm').addEventListener('submit', e => { e.preventDefault(); joinRoomByPin($('#lbPinIn').value); });
+  $('#lbPinIn').addEventListener('input', e => {
+    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+    if (e.target.value.length === 4) lobbyMsg('lbJoinMsg', '');
+  });
+  $('#lbCancel').addEventListener('click', async () => {
+    await Net.leave();
+    try { sessionStorage.removeItem(PVP_SESSION_KEY); } catch (e) { /* ignore */ }
+    PVP.pin = null; PVP.role = null; G.mode = 'solo';
+    log('Room closed.', 'sys');
+    lobbyMsg('lbHomeMsg', 'Room closed.', '');
+    lobbyView('lbHome', '#lbCreate');
+  });
+
+  const copy = async (text, btn, okLabel) => {
+    const original = btn.textContent;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
+      else {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      }
+      btn.textContent = okLabel;
+    } catch (e) { btn.textContent = '⚠ Copy failed'; }
+    setTimeout(() => { btn.textContent = original; }, 1600);
+  };
+  $('#lbCopyPin').addEventListener('click', e => copy(PVP.pin || '', e.currentTarget, '✓ PIN copied'));
+  $('#lbCopyLink').addEventListener('click', e => {
+    const u = new URL(location.href); u.searchParams.set('room', PVP.pin || ''); u.hash = '';
+    copy(u.toString(), e.currentTarget, '✓ Link copied');
+  });
+
+  $('#btnRematch').addEventListener('click', requestRematch);
+  $('#btnLeaveRoom').addEventListener('click', () => { closeModal('result'); leaveRoom(); });
+  $('#btnLeaveMatch').addEventListener('click', leaveRoom);
+  $('#btnClaim').addEventListener('click', claimVictory);
+}
+
+/** Decide what the player sees first: a resumed match, a prefilled PIN, or the menu. */
+async function openCommandEntry() {
+  enterLobbyState();
+  lobbyView('lbHome');
+  const ok = await probeRelay();
+  const sess = readSession();
+  if (ok && sess) { await resumeSession(sess); return; }
+  const qp = new URLSearchParams(location.search).get('room');
+  const pin = qp ? qp.replace(/\D/g, '').slice(0, 4) : '';
+  if (ok && pin.length === 4) {
+    $('#lbPinIn').value = pin;
+    lobbyMsg('lbJoinMsg', `Invite detected for room ${pin}.`, 'ok');
+    lobbyView('lbJoinView', '#lbJoinGo');
+  }
 }
 
 /* =====================================================================
@@ -1079,17 +2332,25 @@ function updateStatsOnly() {
 }
 function updateHUD() {
   updateStatsOnly();
-  const deploy = G.phase === 'deploy';
+  const deploy = G.phase === 'deploy', pvp = G.mode === 'pvp';
   $('#deployUI').hidden = !deploy; $('#statusUI').hidden = deploy;
   $('#fleetTitleTxt').textContent = deploy ? 'Fleet Deployment' : 'Fleet Status';
-  $('#btnStart').disabled = !(deploy && fleetLegal(G.player));
+  $('#btnStart').disabled = !(deploy && fleetLegal(G.player) && !G.locked);
+  $('#btnStart').textContent = pvp ? (G.locked ? 'Fleet Locked — Waiting…' : 'Lock Fleet & Ready') : 'Start Battle';
+  for (const id of ['#btnRotate', '#btnRandom', '#btnClear']) $(id).disabled = !canEditFleet();
   $('#orientTxt').textContent = G.horiz ? 'H' : 'V';
   $('#coordBtn').textContent = deploy ? 'Place' : 'Fire';
-  if (deploy) setStatus(fleetLegal(G.player) ? 'Deployment — fleet ready · start battle' : 'Deployment — position your fleet', 'player');
-  else if (G.phase === 'battle' && !G.busy && G.turn === 'player') setStatus('Your turn — target Enemy Waters', 'player');
-  else if (G.phase === 'battle' && G.turn === 'ai' && !G.pending) setStatus('Enemy turn — brace for incoming fire', 'enemy');
+  if (deploy) {
+    if (pvp && G.locked) setStatus(PVP.oppReady ? 'Fleets locked — commencing battle' : 'Fleet locked — awaiting opposing commander', 'player');
+    else setStatus(fleetLegal(G.player) ? (pvp ? 'Deployment — fleet ready · lock in' : 'Deployment — fleet ready · start battle') : 'Deployment — position your fleet', 'player');
+  } else if (G.phase === 'battle' && !G.busy && G.turn === 'player') {
+    setStatus(pvp && !PVP.connected ? 'Relay offline — reconnecting' : 'Your turn — target Enemy Waters', pvp && !PVP.connected ? 'alert' : 'player');
+  } else if (G.phase === 'battle' && G.turn === 'ai' && !G.pending) {
+    setStatus(pvp ? 'Opponent’s turn — brace for incoming fire' : 'Enemy turn — brace for incoming fire', 'enemy');
+  }
   const dt = $('#doctrineTxt');
-  if (G.profile) dt.textContent = (G.phase === 'over' || G.aiChoice !== 'random') ? `Enemy doctrine: ${AI_PROFILES[G.profile]}` : 'Enemy doctrine: classified (random)';
+  if (pvp) dt.textContent = PVP.pin ? `PvP room ${PVP.pin} · ${PVP.role === 'host' ? 'Player 1 (host)' : 'Player 2 (guest)'}` : '';
+  else if (G.profile) dt.textContent = (G.phase === 'over' || G.aiChoice !== 'random') ? `Enemy doctrine: ${AI_PROFILES[G.profile]}` : 'Enemy doctrine: classified (random)';
 }
 function pipsHTML(s, deploy) {
   let h = '';
@@ -1212,7 +2473,14 @@ const isOpen = id => document.getElementById(id).classList.contains('open');
 function showResult() {
   const win = G.result === 'win';
   const t = $('#resTitle'); t.textContent = win ? 'VICTORY' : 'DEFEAT'; t.className = win ? 'win' : 'lose';
-  $('#resDoctrine').textContent = `Enemy doctrine: ${AI_PROFILES[G.profile] || '—'}`;
+  $('#resDoctrine').textContent = G.mode === 'pvp'
+    ? `PvP room ${PVP.pin || '—'} · you were ${PVP.role === 'host' ? 'Player 1' : 'Player 2'}`
+    : `Enemy doctrine: ${AI_PROFILES[G.profile] || '—'}`;
+  if (G.mode === 'pvp') {
+    $('#btnRematch').disabled = PVP.myRematch;
+    $('#rematchMsg').textContent = PVP.myRematch ? 'Rematch requested — waiting for your opponent…'
+      : PVP.oppRematch ? 'Your opponent wants a rematch.' : '';
+  }
   $('#rShots').textContent = G.stats.shots;
   $('#rAcc').textContent = G.stats.shots ? Math.round(100 * G.stats.hits / G.stats.shots) + '%' : '0%';
   $('#rSurv').textContent = aliveCount(G.player);
@@ -1385,8 +2653,8 @@ function initHUD() {
   $('#helpClose').addEventListener('click', () => closeModal('help'));
   $('#help').addEventListener('click', e => { if (e.target.id === 'help') closeModal('help'); });
   $('#btnRotate').addEventListener('click', rotate);
-  $('#btnRandom').addEventListener('click', () => { if (G.phase !== 'deploy') return; randomizeBoard(G.player); Sound.play('place'); R.syncFleet(G.player); deployMsg('Fleet randomized.'); log('Fleet randomized.', 'p'); renderRoster(); refreshGhost(); updateHUD(); });
-  $('#btnClear').addEventListener('click', () => { if (G.phase !== 'deploy') return; clearBoard(G.player); G.selected = 'carrier'; Sound.play('click'); R.syncFleet(G.player); deployMsg('Fleet cleared. Select a ship and click a Friendly Fleet cell.'); renderRoster(); refreshGhost(); updateHUD(); });
+  $('#btnRandom').addEventListener('click', () => { if (!canEditFleet()) return; randomizeBoard(G.player); Sound.play('place'); R.syncFleet(G.player); deployMsg('Fleet randomized.'); log('Fleet randomized.', 'p'); renderRoster(); refreshGhost(); updateHUD(); });
+  $('#btnClear').addEventListener('click', () => { if (!canEditFleet()) return; clearBoard(G.player); G.selected = 'carrier'; Sound.play('click'); R.syncFleet(G.player); deployMsg('Fleet cleared. Select a ship and click a Friendly Fleet cell.'); renderRoster(); refreshGhost(); updateHUD(); });
   $('#btnStart').addEventListener('click', startBattle);
   $('#aiSelect').addEventListener('change', e => { G.aiChoice = e.target.value; });
   document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => {
@@ -1406,7 +2674,9 @@ function initHUD() {
     $('#coordIn').select();
   });
   $('#btnAgain').addEventListener('click', () => newGame());
-  $('#btnNewGame2').addEventListener('click', () => newGame());
+  // In PvP a local restart is meaningless: go back to command entry instead.
+  $('#btnNewGame2').addEventListener('click', () => { if (G.mode === 'pvp') { closeModal('result'); leaveRoom(); } else newGame(); });
+  initLobby();
   $('#btnInspect').addEventListener('click', () => { closeModal('result'); document.body.classList.add('inspecting'); R.cam.preset('overview'); });
   $('#btnShowResult').addEventListener('click', showResult);
   $('#btnOffline2').addEventListener('click', () => { closeModal('help'); switchToFallback('manual switch'); });
@@ -1440,7 +2710,7 @@ const RCB = {
   },
   onCellHover(cell, x, y) {
     if (G.phase === 'deploy') {
-      if (cell && cell.side === 'player') {
+      if (cell && cell.side === 'player' && canEditFleet()) {
         G.hoverCell = { r: cell.r, c: cell.c }; refreshGhost();
         const s = selShip(), chk = placementCheck(G.player, s.id, cell.r, cell.c, G.horiz);
         showTip(x, y, `${coordName(cell.r, cell.c)} · ${s.name} ${G.horiz ? 'H' : 'V'}${chk.valid ? '' : (chk.inBounds ? ' · overlap' : ' · out of bounds')}`, chk.valid ? 'friendly' : 'bad');
@@ -1973,6 +3243,8 @@ function createThreeRenderer(THREE, host, cb) {
     shipObjs.enemy = {};
     for (const s of board.ships) { const o = buildShipObj('enemy', s); o.root.visible = false; }   // hidden until sunk
   }
+  /** PvP: an enemy hull only learns its coordinates when it is sunk or revealed. */
+  function placeEnemyShip(s) { const o = shipObjs.enemy[s.id]; if (o && s.placed) placeObj(o.root, s); }
   function wreckify(o) {
     o.root.traverse(m => {
       if (!m.isMesh || m.userData.wreck) return;
@@ -1986,7 +3258,8 @@ function createThreeRenderer(THREE, host, cb) {
     o.tilt.rotation.set(0.4, 0, 0.18); o.tilt.position.y = -0.75; wreckify(o); markSunk(side, s);
   }
   function revealShips(side, board) {
-    for (const s of board.ships) { const o = shipObjs[side][s.id]; if (o && !s.sunk && !(boards[side] && boards[side].destroyed)) o.root.visible = true; }
+    // s.placed matters in PvP: an enemy hull has no coordinates until it is revealed.
+    for (const s of board.ships) { const o = shipObjs[side][s.id]; if (o && s.placed && !s.sunk && !(boards[side] && boards[side].destroyed)) { placeObj(o.root, s); o.root.visible = true; } }
   }
 
   /* ---- ghost preview & reticle ---- */
@@ -2543,7 +3816,7 @@ function createThreeRenderer(THREE, host, cb) {
     epoch++; cancelAll(); clearGhost(); clearHover(); fires.length = 0;
     for (const side of ['player', 'enemy']) { if (boards[side]) disposeBoard(boards[side]); boards[side] = buildBoard(side); shipObjs[side] = {}; }
     syncFleet(S.player);
-    if (S.phase !== 'deploy' && S.phase !== 'boot') setupEnemy(S.enemy);
+    if (S.phase !== 'deploy' && S.phase !== 'boot' && S.phase !== 'lobby') setupEnemy(S.enemy);
     for (const side of ['player', 'enemy']) {
       const bd = S[side];
       for (let i = 0; i < 100; i++) { const v = bd.shots[i]; if (!v || (S.pending && S.pending.side === side && S.pending.i === i)) continue; const [r, c] = rc(i); mark(side, r, c, v === 2 ? 'hit' : 'miss'); }
@@ -2616,7 +3889,7 @@ function createThreeRenderer(THREE, host, cb) {
 
   resize(); camApi.preset('overview', true);
   return {
-    kind: '3d', applySettings, rebuild, syncFleet, setupEnemy, setGhost, clearGhost, setHover, clearHover, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
+    kind: '3d', applySettings, rebuild, syncFleet, setupEnemy, placeEnemyShip, setGhost, clearGhost, setHover, clearHover, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
     cam: camApi, update, resize, dispose,
     _debug: { boards, shipObjs, camera, cam, anims, fires, A, N, renderer, scene },
   };
@@ -2922,7 +4195,7 @@ function createCanvasRenderer(host, cb) {
   function rebuild(S) {
     epoch++; cancelAll(); bs = { player: mkB(), enemy: mkB() }; ghost = null; hover = null;
     syncFleet(S.player);
-    if (S.phase !== 'deploy' && S.phase !== 'boot') setupEnemy(S.enemy);
+    if (S.phase !== 'deploy' && S.phase !== 'boot' && S.phase !== 'lobby') setupEnemy(S.enemy);
     for (const side of ['player', 'enemy']) {
       const bd = S[side];
       for (let i = 0; i < 100; i++) { const v = bd.shots[i]; if (!v || (S.pending && S.pending.side === side && S.pending.i === i)) continue; const [r, c] = rc(i); mark(side, r, c, v === 2 ? 'hit' : 'miss'); }
@@ -2933,8 +4206,10 @@ function createCanvasRenderer(host, cb) {
   }
   function syncFleet(board) { for (const s of board.ships) { const e = bs.player.ships[s.id] || (bs.player.ships[s.id] = { s, visible: false }); e.s = s; e.visible = s.placed; } }
   function setupEnemy(board) { bs.enemy.ships = {}; for (const s of board.ships) bs.enemy.ships[s.id] = { s, visible: false }; }
+  /** PvP: entries hold a live reference to the ship record, so repositioning is implicit. */
+  function placeEnemyShip(s) { const e = bs.enemy.ships[s.id]; if (e) e.s = s; }
   function mark(side, r, c, type) { const B = bs[side]; const i = idx(r, c); if (!B.marks.has(i)) B.marks.set(i, { type }); }
-  function revealShips(side, board) { if (bs[side].destroyed) return; for (const s of board.ships) { const e = bs[side].ships[s.id]; if (e && !s.sunk) e.visible = true; } }
+  function revealShips(side, board) { if (bs[side].destroyed) return; for (const s of board.ships) { const e = bs[side].ships[s.id]; if (e && s.placed && !s.sunk) { e.s = s; e.visible = true; } } }
   function ensureDestroyed(side) { const B = bs[side]; B.destroyed = true; B.gone = true; B.fade = 0; }
   function launchPoint(target) {
     if (target === 'enemy') { const alive = Object.values(bs.player.ships).filter(e => e.visible && !e.s.sunk); if (alive.length) { const s = alive[rint(alive.length)].s; return cellC('player', s.horiz ? s.r : s.r + (s.len - 1) / 2, s.horiz ? s.c + (s.len - 1) / 2 : s.c); } return { x: O.player.x, y: O.player.y }; }
@@ -3070,7 +4345,7 @@ function createCanvasRenderer(host, cb) {
 
   resize(); camApi.preset('overview', true);
   return {
-    kind: '2d', applySettings() { /* 2D reads settings live */ }, rebuild, syncFleet, setupEnemy, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
+    kind: '2d', applySettings() { /* 2D reads settings live */ }, rebuild, syncFleet, setupEnemy, placeEnemyShip, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
     setGhost(gs) { ghost = Object.assign({}, gs); }, clearGhost() { ghost = null; }, setHover(side, r, c) { hover = { side, r, c }; }, clearHover() { hover = null; },
     cam: camApi, update, resize, dispose,
   };
@@ -3092,7 +4367,9 @@ function loop(now) {
 function hideLoading() { $('#loading').classList.add('gone'); }
 function hasWebGL() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 function startGame() {
-  hideLoading(); R.applySettings && R.applySettings(SET); newGame(); R.cam.preset('overview', true);
+  hideLoading(); R.applySettings && R.applySettings(SET);
+  // The ocean renders behind the Command Entry overlay; no match starts until a path is chosen.
+  openCommandEntry(); R.cam.preset('overview', true);
   if (!loopStarted) { loopStarted = true; lastT = performance.now(); requestAnimationFrame(loop); }
 }
 function startOffline(reason) {
@@ -3136,7 +4413,12 @@ async function boot() {
   log('Uplink established. Three.js tactical display online.', 'sys');
 }
 addEventListener('unhandledrejection', e => console.warn('Unhandled:', e.reason));
-window.__BS = { G, get R() { return R; }, FleetAI, fireAt, placementCheck, randomizeBoard, fleetLegal, makeBoard, occupancy, playerFire, newGame, startBattle, switchToFallback };
+window.__BS = {
+  G, get R() { return R; }, FleetAI, fireAt, placementCheck, randomizeBoard, fleetLegal, makeBoard, occupancy,
+  playerFire, newGame, startBattle, switchToFallback,
+  // PvP surface, for diagnostics and for driving the relay from the console
+  Net, PVP, pvpFire, lockFleet, beginPvpBattle, applyRemoteResult, enterLobbyState, openCommandEntry, leaveRoom,
+};
 boot();
 </script>
 </body>
