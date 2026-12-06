@@ -1156,18 +1156,57 @@ const Net = (() => {
   const roomPath = p => `rooms/${p}`;
   const lobbyRef = p => fb.ref(db, `${roomPath(p)}/lobby`);
 
+  /**
+   * Attach a listener and resolve once the first value lands, keeping it alive
+   * until the caller invokes `off()`.
+   *
+   * This exists because of a sharp edge in the Realtime Database: `get()` does
+   * NOT keep its result in the sync cache, so a `runTransaction` that follows one
+   * is handed `null` on its first call. A handler that returns undefined for null
+   * aborts the transaction then and there — the server is never consulted — and
+   * the caller sees a bogus "someone beat us to it". Holding a live listener over
+   * the transaction means its first call sees the real data.
+   *
+   * @returns {Promise<{val: object|null, denied: boolean, timeout: boolean, off: function}>}
+   */
+  function prime(ref, ms = 12000) {
+    const holder = {};
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = res => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(holder.t);
+        resolve({
+          val: res.val, denied: !!res.denied, timeout: !!res.timeout,
+          off: () => { try { holder.off && holder.off(); } catch (e) { /* already gone */ } },
+        });
+      };
+      holder.t = setTimeout(() => finish({ val: null, timeout: true }), ms);
+      holder.off = fb.onValue(ref,
+        snap => finish({ val: snap.exists() ? snap.val() : null }),
+        () => finish({ val: null, denied: true }));
+    });
+  }
+
   /** Create a room on a free 4-digit PIN. Leading zeros are preserved (string key). */
   async function createRoom() {
     await connect();
     for (let attempt = 0; attempt < 16; attempt++) {
       const p = String(rint(10000)).padStart(4, '0');
+      // Prime first, so the transaction's first call sees whether the PIN is really
+      // free instead of a cache-miss null (which would waste the attempt).
+      const { val: existing, denied, off } = await prime(lobbyRef(p), 8000);
       let res;
       try {
+        if (denied) throw err('permission');
+        if (existing && !expired(existing) && existing.status !== 'closed') continue;   // PIN in use
         res = await fb.runTransaction(lobbyRef(p), cur => {
           if (cur && !expired(cur) && cur.status !== 'closed') return;     // undefined aborts: PIN taken
           return { status: 'waiting', hostUid: uid, guestUid: null, createdAt: Date.now(), round: 0, turn: 'host', seq: 0, pending: null, winner: null };
         });
       } catch (e) { throw err('permission', e && e.message); }
+      finally { off(); }
       if (!res.committed) continue;
       // The PIN is ours: clear anything a long-dead room left under it.
       try { await fb.set(fb.ref(db, roomPath(p)), { lobby: res.snapshot.val() }); } catch (e) { /* stale subtree is harmless */ }
@@ -1187,19 +1226,44 @@ const Net = (() => {
   /** Claim the guest seat atomically; rejects a full, closed, stale or own room. */
   async function joinRoom(p) {
     await connect();
-    const lob = await peek(p);
-    if (!lob) throw err('not-found');
-    if (expired(lob) || lob.status === 'closed') throw err('expired');
-    if (lob.hostUid === uid) throw err('own-room');
-    if (lob.guestUid && lob.guestUid !== uid) throw err('full');
-    if (lob.status !== 'waiting' && lob.guestUid !== uid) throw err('in-progress');
-    const res = await fb.runTransaction(lobbyRef(p), cur => {
-      if (!cur || cur.status === 'closed' || expired(cur)) return;
-      if (cur.guestUid && cur.guestUid !== uid) return;                    // someone beat us to it
-      if (cur.status !== 'waiting' && cur.guestUid !== uid) return;
-      return Object.assign({}, cur, { guestUid: uid, status: cur.status === 'waiting' ? 'deploying' : cur.status });
-    });
-    if (!res.committed) throw err('full');
+    // Hold a live listener over the whole claim, so the transaction below never
+    // sees a spurious null for the seat. See prime() for why this matters.
+    const { val: lob, denied, timeout, off } = await prime(lobbyRef(p));
+    try {
+      if (denied) throw err('permission');
+      if (timeout) throw err('relay-timeout');
+      if (!lob) throw err('not-found');
+      if (expired(lob) || lob.status === 'closed') throw err('expired');
+      if (lob.hostUid === uid) throw err('own-room');
+      const mine = lob.guestUid === uid;
+      // 'waiting' means nobody ever finished joining, so the seat is up for grabs
+      // even if a previous attempt left a uid behind. Past that, only our own seat lets us back in.
+      if (lob.status !== 'waiting' && !mine) throw err(lob.guestUid ? 'full' : 'in-progress');
+      const reclaimable = lob.status === 'waiting';
+
+      // Transact on the guestUid leaf, where null is a meaningful "seat is free"
+      // rather than the ambiguous "not loaded yet" of the whole lobby object.
+      let res;
+      try {
+        res = await fb.runTransaction(fb.ref(db, `${roomPath(p)}/lobby/guestUid`), cur => {
+          if (cur === null || cur === undefined) return uid;   // free — take it
+          if (cur === uid) return cur;                         // already ours (retry / reconnect)
+          if (reclaimable) return uid;                         // stale half-finished join
+          return;                                              // genuinely taken
+        });
+      } catch (e) { throw err('claim-failed', e && e.message); }
+      if (!res.committed || res.snapshot.val() !== uid) {
+        // Distinguish "somebody is really sitting there" from "the write was refused",
+        // so a rules problem can never masquerade as a full room again.
+        const seat = res.snapshot ? res.snapshot.val() : null;
+        throw (seat && seat !== uid)
+          ? err('full', 'seat held by another uid')
+          : err('claim-failed', `transaction not committed (seat=${JSON.stringify(seat)})`);
+      }
+
+      // Seat won: move the room into deployment so the seat stops being reclaimable.
+      if (reclaimable) await fb.update(lobbyRef(p), { status: 'deploying' });
+    } finally { off(); }
     pin = p; role = 'guest';
     return p;
   }
@@ -2053,6 +2117,8 @@ const NET_ERRORS = {
   'auth-failed': 'Sign-in failed. Confirm this domain is listed under Authentication → Settings → Authorized domains.',
   permission: 'The database rules rejected the request — publish firebase-rules.json to this project.',
   'no-pin-free': 'Every PIN is busy right now. Try again in a moment.',
+  'claim-failed': 'The relay refused the seat claim. Re-publish firebase-rules.json, then try again.',
+  'relay-timeout': 'The relay did not respond. Check your connection and try again.',
   'not-found': 'No room with that PIN. Check the digits and try again.',
   expired: 'That room has expired. Ask the host to create a new one.',
   closed: 'That room has been closed.',
@@ -2118,7 +2184,8 @@ async function joinRoomByPin(raw) {
     log(`Joined room ${p} as Player 2.`, 'sys');
     if (G.phase === 'lobby') newGame('pvp');     // the lobby listener may already have done this
   } catch (e) {
-    console.warn('joinRoom', e);
+    // Log the raw cause too: the friendly text alone is not enough to diagnose a relay problem.
+    console.warn(`joinRoom(${p}) failed — code="${e && e.code}" detail="${e && e.detail}"`, e);
     lobbyMsg('lbJoinMsg', netError(e), 'bad');
     Sound.play('error');
   } finally { $('#lbJoinGo').disabled = false; }
