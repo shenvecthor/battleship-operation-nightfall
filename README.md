@@ -50,6 +50,7 @@ The core is untouched: the classic five-ship fleet, one shot per turn, and the t
 - Real rocket models with a nose cone, fins, a nozzle and an animated flame, angled along a smooth arc.
 - **Anime-style flames** in flat, hard-edged colour bands.
 - **Every successful shot starts with an orange flame that turns blue mid-flight.** Misses burn orange all the way.
+- **Hit cam:** the moment a rocket's flame turns blue, the camera swings out to a side-on shot showing the whole rocket in flight, inside a "TRACKING" frame. **Bullet-time** slows the last stretch before impact, then the camera hands back the exact view you had.
 - **Finishing strike cinematic:** the shot that sinks a ship gets its own scene:
   - letterbox bars, speed lines and a "FINISHING STRIKE 必殺" title card;
   - a chase camera behind a large gold missile;
@@ -60,7 +61,7 @@ The core is untouched: the classic five-ship fleet, one shot per turn, and the t
 ### Clear damage reporting
 - **Hits:** layered fireballs, sparks, debris, smoke, shockwave rings, local lighting, camera shake and a **DIRECT HIT** callout.
 - **Damaged but afloat:** hit cells keep burning and their markers pulse.
-- **Sunk:** fires go out, leaving smoke. A crimson striped plate with a glowing red border reading **SUNK · [SHIP NAME]** covers the wreck, and the announcement carries a red SUNK stamp.
+- **Sunk:** fires go out, leaving smoke. A muted crimson striped plate with a thin red border reading **SUNK · [SHIP NAME]** covers the wreck, and the announcement carries a SUNK stamp.
 - **Misses:** water splashes, ripples, a shaded cell and a bright crossed-circle marker.
 - **Fleet panel:** each ship shows a READY, DAMAGED or SUNK label.
 - **Radar panel:** shows only what you legitimately know. Sunk enemy ships appear as red squares, and a roster strikes them out.
@@ -93,7 +94,17 @@ Every doctrine plays fair. It uses only shot results and announced sinkings, nev
 - **Esc / Space** reset the view · **R** rotates · **H** opens help · **M** mutes.
 - Click-versus-drag protection: dragging, wiggling back to the start or using two fingers never fires a shot.
 
+### Settings (⚙ cog)
+Every choice is saved on your device:
+- **Cinematics:** hit cam, bullet-time, the finishing-strike cinematic, and anime overlays (letterbox bars, speed lines, title cards, tracking frame).
+- **Effects:** camera shake, screen flashes and impact frames, reduced motion, and particle detail (low / medium / high).
+- **Graphics:** soft shadows, performance mode (lower resolution) and ship idle motion.
+- **Interface:** coordinate tooltip, DIRECT HIT / MISS callouts, radar sweep, collapsing the fleet panel when battle starts, and locking panel positions.
+- **Audio:** sound on/off and volume.
+- Buttons to reset the panel layout, restore the defaults, or switch to the 2D offline mode.
+
 ### HUD and accessibility
+- **Draggable panels:** move the Fleet, Radar, Camera and Comms Log panels by their headers. Positions are remembered, can be locked in Settings and can be reset.
 - Turn status, shots, accuracy, enemy ships sunk and friendly fleet count are always visible.
 - Collapsible Fleet, Radar, Camera and Comms Log panels, plus a global Hide Panels button.
 - Keyboard targeting: type a coordinate such as **B7** in the Help panel.
