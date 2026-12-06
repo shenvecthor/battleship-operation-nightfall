@@ -4,7 +4,9 @@
 
 A cinematic 3D take on the classic naval guessing game, built as a single self-contained HTML file. Deploy your fleet, hunt the enemy across a 10×10 grid at dusk, and finish the war with a nuclear strike that wipes the losing side's board off the sea.
 
-No install, no build step and no asset files. Open `index.html` in a modern browser and play.
+Play **solo against six AI commanders**, or **challenge a friend online** with a 4-digit room PIN.
+
+No install, no build step and no asset files. Open the page in a modern browser and play.
 
 ---
 
@@ -23,6 +25,8 @@ Operation Nightfall is a love letter to that game: rainy afternoons, a folding p
 
 The core is untouched: the classic five-ship fleet, one shot per turn, and the tension of calling a coordinate and waiting for the answer. Everything around it is new: a dusk ocean, detailed warships, missiles you can follow across the sky and a cinematic finishing strike for every ship you sink. It aims to feel the way the game felt in your imagination as a kid.
 
+And just like the original, it's best played against another person. Share a room PIN and your friend can sit across the table from you, wherever they are.
+
 ---
 
 ## Features
@@ -32,6 +36,21 @@ The core is untouched: the classic five-ship fleet, one shot per turn, and the t
 - The classic fleet: **Carrier 5 · Battleship 4 · Cruiser 3 · Submarine 3 · Destroyer 2**.
 - Strict alternating turns: one missile each, and hits do not earn extra shots.
 - Enemy ships stay hidden until they are sunk.
+
+### Command Entry: solo or two-player
+The game opens on a **Command Entry** screen over the live ocean, with three choices:
+- **Create PvP Room:** get a 4-digit PIN to share, plus a one-click invite link.
+- **Join PvP Room:** type in a host's PIN, or just open their invite link and the PIN fills itself in.
+- **Play Solo vs. AI:** pick one of six enemy doctrines. No connection needed.
+
+### Two-player online (PvP)
+- **Real-time matches** relayed through Firebase. Players don't need accounts, logins or installs.
+- **Both commanders deploy at the same time**, then press **Lock Fleet & Ready**. The battle opens once both fleets are locked in, and the host fires first.
+- **Your view is always yours:** your fleet sits on the port board and your opponent's waters to starboard, whichever side you're on.
+- **No peeking:** your ship positions are never sent to your opponent's browser. Each shot is ruled on by the player being fired upon.
+- **Everything plays on both screens:** missile flights, the hit cam, finishing strikes, sinkings and the nuclear finale.
+- **Drop-outs are handled.** Refreshing the page rejoins the same room and restores the match. If your opponent disconnects, you can wait for them, or **Claim Victory** after a 45-second grace period.
+- **Rematch or leave** straight from the after-action report.
 
 ### Deployment
 - Your fleet starts in a random legal layout, so you can play immediately.
@@ -74,8 +93,8 @@ Sinking the last ship on either side launches a **terminal payload**:
 
 The victory or defeat report appears only after the destruction has fully played out.
 
-### Six enemy doctrines
-Choose one before battle:
+### Six enemy doctrines (solo)
+Choose one before a solo battle:
 
 | Doctrine | Behaviour |
 |---|---|
@@ -117,16 +136,39 @@ All audio is generated live with the Web Audio API: launches, hits, splashes, si
 ### Works offline
 If the Three.js CDN cannot be reached, WebGL is unavailable or the graphics context is lost, the game switches to a **fully playable Canvas 2D tactical mode**. It keeps the same rules, AI, counters, flame colours, finishing-strike cinematic, SUNK markers and nuclear finale. You can also choose offline mode from the loading screen.
 
+Solo play needs no connection at all. Two-player matches need both players online.
+
 ---
 
 ## Running it
 
 - **Online:** visit the GitHub Pages link at the top.
-- **Locally:** download `index.html` and open it in Chrome, Edge, Firefox or Safari. The 3D mode loads Three.js r160 from a pinned CDN link. Without internet the game falls back to the 2D mode.
+- **With a friend:** choose **Create PvP Room**, then send them the PIN or the invite link. They choose **Join PvP Room** on their own device. Two tabs in the same browser count as the same player, so test with a second browser or a private window.
+- **Locally:** download `index.html` and open it in Chrome, Edge, Firefox or Safari. The 3D mode loads Three.js r160 from a pinned CDN link. Without internet the game falls back to the 2D mode, and solo play still works.
+
+### Hosting your own copy with PvP
+This repository is already connected to its own Firebase project. If you fork it, PvP needs a Firebase project of your own. It fits on the free Spark plan and takes about 10 minutes:
+1. Create a Firebase project and a **Realtime Database**, starting in locked mode.
+2. Publish the game's security rules in the database's **Rules** tab.
+3. Turn on **Anonymous** sign-in under Authentication.
+4. Register a web app and paste its config into the `firebaseConfig` block near the top of `index.html`.
+5. Add your Pages domain (for example `your-username.github.io`) under Authentication → Settings → **Authorized domains**.
+
+If `firebaseConfig` still has its `YOUR_…` placeholders, the game works normally: the lobby reports that PvP is unavailable and offers solo play.
+
+The Firebase web config in `index.html` is public by design. It identifies the project, and what protects the data is the database security rules plus the authorized-domain list.
+
+### Fair play and known limits
+The security rules stop players from reading each other's fleets, moving ships after locking in, firing out of turn, firing twice at one cell, or ruling on their own shots. Two limits remain:
+- A 4-digit PIN can be guessed while a room is waiting for its second player.
+- Because each player rules on the shots fired at them, a modified copy of the game could lie about its own hits.
+
+That's fine for friendly matches, but not for anything competitive.
 
 ## Tech
 - One HTML file containing the HTML, CSS and JavaScript (ES module).
 - [Three.js](https://threejs.org/) r160, loaded from the jsDelivr CDN with a time limit and a fallback.
+- [Firebase](https://firebase.google.com/) Realtime Database and Anonymous Authentication (JS SDK 10.12.5) for the two-player relay. Rooms expire after 6 hours.
 - Procedural textures, ship models, shaders and particles, with no image files.
 - Web Audio API synthesis, with no audio files.
 
