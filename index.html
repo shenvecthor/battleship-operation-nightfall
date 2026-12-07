@@ -356,7 +356,15 @@ body.inspecting #inspectBar{display:flex}
 .lb-path .d{display:block;font-size:11px;color:var(--mute);margin-top:3px;line-height:1.45}
 .lb-path .tag{display:inline-block;margin-top:7px;font:800 8px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;
   color:var(--ac,var(--teal));border:1px solid var(--acb,rgba(62,230,210,.35));border-radius:4px;padding:3px 5px;background:rgba(0,0,0,.25)}
-.lb-path .ar{color:var(--mute);font-size:17px;transition:transform .18s,color .18s}
+/* Both the badge and the chevron are drawn rather than typed. A glyph sits on
+   a baseline and carries its own side bearings, so it lands off-centre in a
+   square cell no matter what the grid does; an SVG block has neither. */
+.lb-path .ic svg,.lb-path .ar svg{pointer-events:none}
+.lb-path .ic svg{width:22px;height:22px;display:block;
+  fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lb-path .ar{display:grid;place-items:center;width:18px;height:18px;color:var(--mute);transition:transform .18s,color .18s}
+.lb-path .ar svg{width:18px;height:18px;display:block;
+  fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lb-path:hover:not([disabled]) .ar{transform:translateX(3px);color:var(--ac,var(--teal))}
 .lb-path.teal{--ac:#3ee6d2;--acb:rgba(62,230,210,.4);--acg:rgba(62,230,210,.22)}
 .lb-path.blue{--ac:#6fc3ff;--acb:rgba(111,195,255,.4);--acg:rgba(111,195,255,.22)}
@@ -479,7 +487,30 @@ body.reduced .lb-path::after{display:none}
   .lb-rail{padding:10px 15px 12px}
   .lb-path{grid-template-columns:38px 1fr auto;gap:11px;padding:11px 12px}
   .lb-path .ic{width:38px;height:38px;font-size:17px;border-radius:10px}
+  .lb-path .ic svg{width:19px;height:19px}
   .pin-plates,.pin-slots{gap:7px}
+}
+/* ---------- Command Entry across a desktop screen ----------
+   Stacked, the home view runs lede, three cards, identity, message, register —
+   which overshoots the bottom of a 1366×768-class screen and puts the whole
+   card into a scroll. Split in two, the taller column sets the height and the
+   only thing that still scrolls is the register's own list. */
+@media (min-width:880px){
+  #lobby .card{width:min(960px,100%)}
+  /* The cards carry three lines of description each, so they get the wider
+     share; the register only ever needs room for a code and a status. */
+  #lbHome.on{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:24px;align-items:start}
+  #lbHome>.lb-lede{grid-column:1;grid-row:1}
+  #lbHome>.lb-paths{grid-column:1;grid-row:2}
+  #lbHome>.lb-msg{grid-column:1;grid-row:3;margin-top:12px}
+  #lbHome>.lb-side{grid-column:2;grid-row:1/span 3;align-self:stretch;
+    padding-left:24px;border-left:1px solid rgba(120,160,190,.16)}
+  #lbHome .lb-ident{margin-top:0}
+  #lbHome .lb-rooms{margin-top:15px}
+  /* Height no longer spent on the stack goes to the register. */
+  #lbHome .lb-room-list{max-height:min(44vh,330px)}
+  /* The short views would be lost strung across a card this wide. */
+  #lbWait,#lbJoinView,#lbBusy{max-width:520px;margin:0 auto}
 }
 
 /* ---------- PvP room info (deployment panel) ---------- */
@@ -841,61 +872,68 @@ body.oppgone #pvpBar{display:flex}
           Sink all five enemy hulls and the <b>terminal payload</b> is yours to authorize.</p>
         <div class="lb-paths">
           <button class="lb-path teal" id="lbCreate" type="button">
-            <span class="ic" aria-hidden="true">⊕</span>
+            <!-- a mast putting a code on the air -->
+            <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20.6V11"/><circle cx="12" cy="8.6" r="2.1"/><path d="M7.4 13.4a6.5 6.5 0 0 1 0-9.6"/><path d="M16.6 3.8a6.5 6.5 0 0 1 0 9.6"/><path d="M8.6 20.6h6.8"/></svg></span>
             <span>
               <span class="t">Create Battle Room</span>
               <span class="d">Open a room, get a 4-digit code and signal a second commander.</span>
               <span class="tag">2 Players · Live</span>
             </span>
-            <span class="ar" aria-hidden="true">›</span>
+            <span class="ar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></span>
           </button>
           <button class="lb-path blue" id="lbJoin" type="button">
-            <span class="ic" aria-hidden="true">⇥</span>
+            <!-- stepping through the hatch of somebody else's room -->
+            <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.4 3.8h3.3a1.9 1.9 0 0 1 1.9 1.9v12.6a1.9 1.9 0 0 1-1.9 1.9h-3.3"/><path d="M4.4 12h8.8"/><path d="M9.6 8.2 13.4 12l-3.8 3.8"/></svg></span>
             <span>
               <span class="t">Join Battle Room</span>
               <span class="d">Enter a commander's code and deploy against their fleet.</span>
               <span class="tag">2 Players · By Code</span>
             </span>
-            <span class="ar" aria-hidden="true">›</span>
+            <span class="ar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></span>
           </button>
           <button class="lb-path amber" id="lbSolo" type="button">
-            <span class="ic" aria-hidden="true">◈</span>
+            <!-- a fire-control reticle: one commander, one solution -->
+            <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="2.1"/><path d="M12 1.9v3.1M12 19v3.1M1.9 12h3.1M19 12h3.1"/></svg></span>
             <span>
               <span class="t">Solo vs. Admiral AI</span>
               <span class="d">Six enemy doctrines, from checkerboard sweeps to an adaptive commander.</span>
               <span class="tag">1 Player · No Signal Needed</span>
             </span>
-            <span class="ar" aria-hidden="true">›</span>
+            <span class="ar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></span>
           </button>
         </div>
-        <!-- Who you are, and whether the net gets to know you are out there.
-             Both are remembered between visits. -->
-        <div class="lb-ident">
-          <label class="lb-name" for="lbName">
-            <span class="k">Commander</span>
-            <input id="lbName" maxlength="16" spellcheck="false" autocomplete="nickname"
-                   placeholder="Optional — your opponent sees this">
-          </label>
-          <button class="lb-toggle" id="lbListed" type="button" role="switch" aria-checked="true">
-            <span class="track" aria-hidden="true"><i></i></span>
-            <span class="txt"><b>List my room publicly</b><em id="lbListedNote">Anyone can find it in the register below and join.</em></span>
-          </button>
-        </div>
-
         <p class="lb-msg" id="lbHomeMsg" aria-live="polite"></p>
 
-        <!-- Rooms other commanders have open right now. Live, so a room that
-             opens while you are reading this appears without a refresh. -->
-        <section class="lb-rooms" id="lbRooms" hidden aria-labelledby="lbRoomsCap">
-          <div class="lb-rooms-h">
-            <span class="t" id="lbRoomsCap">Fleet register</span>
-            <span class="lb-count" id="lbRoomCount">—</span>
-            <span class="sp"></span>
-            <button class="btn ghost sm" id="lbRoomsRefresh" type="button">↻ Refresh</button>
+        <!-- The second column on a desktop screen, and simply what comes next
+             on a narrow one: who you are, and who else is out there. -->
+        <div class="lb-side">
+          <!-- Who you are, and whether the net gets to know you are out there.
+               Both are remembered between visits. -->
+          <div class="lb-ident">
+            <label class="lb-name" for="lbName">
+              <span class="k">Commander</span>
+              <input id="lbName" maxlength="16" spellcheck="false" autocomplete="nickname"
+                     placeholder="Optional — your opponent sees this">
+            </label>
+            <button class="lb-toggle" id="lbListed" type="button" role="switch" aria-checked="true">
+              <span class="track" aria-hidden="true"><i></i></span>
+              <span class="txt"><b>List my room publicly</b><em id="lbListedNote">Anyone can find it in the fleet register and join.</em></span>
+            </button>
           </div>
-          <ul class="lb-room-list" id="lbRoomList"></ul>
-          <p class="lb-msg" id="lbRoomsMsg" aria-live="polite"></p>
-        </section>
+
+          <!-- Rooms other commanders have open right now. Live, so a room that
+               opens while you are reading this appears without a refresh. -->
+          <section class="lb-rooms" id="lbRooms" hidden aria-labelledby="lbRoomsCap">
+            <div class="lb-rooms-h">
+              <span class="t" id="lbRoomsCap">Fleet register</span>
+              <span class="lb-count" id="lbRoomCount">—</span>
+              <span class="sp"></span>
+              <button class="btn ghost sm" id="lbRoomsRefresh" type="button">↻ Refresh</button>
+            </div>
+            <ul class="lb-room-list" id="lbRoomList"></ul>
+            <p class="lb-msg" id="lbRoomsMsg" aria-live="polite"></p>
+          </section>
+        </div>
       </div>
 
       <!-- view: host waiting room -->
@@ -905,8 +943,10 @@ body.oppgone #pvpBar{display:flex}
           <b>-</b><b>-</b><b>-</b><b>-</b>
         </div>
         <div class="lb-row">
-          <button class="btn" id="lbCopyPin">⧉ Copy Code</button>
-          <button class="btn" id="lbCopyLink">🔗 Copy Invite Link</button>
+          <!-- The glyph lives in its own span so the copy feedback can swap the
+               words without taking the icon with them. -->
+          <button class="btn" id="lbCopyPin"><span class="ic" aria-hidden="true">⧉</span><span class="lbl">Copy Code</span></button>
+          <button class="btn" id="lbCopyLink"><span class="ic" aria-hidden="true">↗</span><span class="lbl">Copy Invite Link</span></button>
         </div>
         <div class="lb-wait"><i aria-hidden="true"></i><span id="lbWaitTxt">Listening for an inbound commander…</span></div>
         <!-- The listing decision is still the host's while they wait. -->
@@ -2817,7 +2857,7 @@ function renderListing() {
   if (!t) return;
   t.setAttribute('aria-checked', wantListed ? 'true' : 'false');
   $('#lbListedNote').textContent = wantListed
-    ? 'Anyone can find it in the register below and join.'
+    ? 'Anyone can find it in the fleet register and join.'
     : 'Only a commander you send the code to can join.';
   // The waiting room reports the register itself, not the preference: the two
   // can disagree, and what a host needs to know is which of them is true now.
@@ -3674,7 +3714,9 @@ function initLobby() {
   renderListing();
 
   const copy = async (text, btn, okLabel) => {
-    const original = btn.textContent;
+    // Swap only the words, so a button with an icon keeps it.
+    const lbl = btn.querySelector('.lbl') || btn;
+    const original = lbl.textContent;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
       else {
@@ -3682,14 +3724,14 @@ function initLobby() {
         ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
       }
-      btn.textContent = okLabel; Sound.play('click');
-    } catch (e) { btn.textContent = '⚠ Copy failed'; Sound.play('error'); }
-    setTimeout(() => { btn.textContent = original; }, 1600);
+      lbl.textContent = okLabel; Sound.play('click');
+    } catch (e) { lbl.textContent = 'Copy failed'; Sound.play('error'); }
+    setTimeout(() => { lbl.textContent = original; }, 1600);
   };
-  $('#lbCopyPin').addEventListener('click', e => copy(PVP.pin || '', e.currentTarget, '✓ Code copied'));
+  $('#lbCopyPin').addEventListener('click', e => copy(PVP.pin || '', e.currentTarget, 'Code copied'));
   $('#lbCopyLink').addEventListener('click', e => {
     const u = new URL(location.href); u.searchParams.set('room', PVP.pin || ''); u.hash = '';
-    copy(u.toString(), e.currentTarget, '✓ Link copied');
+    copy(u.toString(), e.currentTarget, 'Link copied');
   });
 
   $('#btnRematch').addEventListener('click', requestRematch);
