@@ -118,6 +118,19 @@ Sinking the last ship on either side launches a **terminal payload**:
 
 The victory or defeat report appears only after the destruction has fully played out.
 
+### Mods: optional extra ordnance
+Off by default. Turn them on at Command Entry, beside your commander name. The switch covers both battle rooms and solo matches against the Admiral AI. Arm a mod from the bar at the bottom of the screen (or keys **1–9**), and the pointer shows every cell the shot will cover before you commit.
+
+| Mod | Uses per match | What it does |
+|---|---|---|
+| ☢ **Recon Nuke** | 1 | A canister straight down onto one cell. The centre is a live strike that can hit, sink and end the match. The eight cells around it come back marked (open water or contact) without being spent. |
+| ◉ **Sonar Sweep** | 2 | A towed array down one row or column (**R** swings it). It reports **how many** of those ten cells hold hull, never which ones, and fires nothing. |
+
+- **Every mod costs your turn,** whether or not it fires anything. Information is never free.
+- **Fair loadouts:** in a room, mods are the host's choice when creating it, and both commanders carry the same loadout. The setting is locked once the room exists. Against the Admiral AI, the Admiral gets the same loadout as you.
+- **The defender still decides:** every mod is resolved on the machine that owns the water, like an ordinary shot. A Sonar Sweep's count is worked out there and only the number is sent, so positions never travel over the network. Uses are enforced on both ends, so a tampered copy of the game gets a plain miss.
+- **Make your own:** a mod is a single small JavaScript file in the [`mods/`](mods/) folder, describing which cells its shot covers and what the shooter learns. See [`mods/README.md`](mods/README.md) for how to add one.
+
 ### Six enemy doctrines (solo)
 Choose one before a solo battle:
 
@@ -136,6 +149,7 @@ Every doctrine plays fair. It uses only shot results and announced sinkings, nev
 - **Drag** to orbit · **right-drag / Shift-drag** to pan · **wheel / pinch** to zoom.
 - Presets: Overview, Player Fleet, Enemy Waters, Tactical Top-Down, Zoom In/Out, **Fit to Screen** (keeps clear of the HUD) and Reset View.
 - **Esc / Space** reset the view · **R** rotates · **H** opens help · **M** mutes · **N** toggles moonlight.
+- With mods on: **1–9** arm a mod · **R** swings a Sonar Sweep between a row and a column · **Esc** stands it down.
 - Click-versus-drag protection: dragging, wiggling back to the start or using two fingers never fires a shot.
 
 ### Settings (⚙ cog)
@@ -188,6 +202,7 @@ Solo play needs no connection at all. Two-player matches need both players onlin
 - **Online:** visit the GitHub Pages link at the top.
 - **With a friend:** choose **Create Battle Room**, then send them the code or the invite link. They choose **Join Battle Room** on their own device. If your room is public, they can also find it on the Fleet register and **Ask to battle**, and you accept them. Two tabs in the same browser count as the same player, so test with a second browser or a private window.
 - **Locally:** download `index.html` and open it in Chrome, Edge, Firefox or Safari. The 3D mode loads Three.js r160 from a pinned CDN link. Without internet the game falls back to the 2D mode, and solo play still works.
+- **Locally with mods:** browsers won't load the `mods/` folder from a page opened straight from disk (`file://`). Opened that way, the game says the mod package couldn't be loaded, greys out the switch and plays without mods. To test mods, download the repository and serve the folder over HTTP, for example with `python -m http.server 8080`, then open <http://localhost:8080/>. GitHub Pages already serves it this way.
 
 ### Hosting your own copy with PvP
 This repository is already connected to its own Firebase project. If you fork it, PvP needs a Firebase project of your own. It fits on the free Spark plan and takes about 10 minutes:
@@ -218,6 +233,7 @@ That's fine for friendly matches, but not for anything competitive.
 - One HTML file containing the HTML, CSS and JavaScript (ES module).
 - [Three.js](https://threejs.org/) r160, loaded from the jsDelivr CDN with a time limit and a fallback.
 - [Firebase](https://firebase.google.com/) Realtime Database and Anonymous Authentication (JS SDK 10.12.5) for the two-player relay. Rooms expire after 6 hours.
+- An optional `mods/` folder of ES modules, loaded at start-up. The game runs without it.
 - Procedural textures, ship models, shaders and particles, with no image files.
 - Web Audio API synthesis, with no audio files.
 
