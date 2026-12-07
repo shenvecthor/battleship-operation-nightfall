@@ -323,7 +323,7 @@ body.inspecting #inspectBar{display:flex}
   background:rgba(90,16,10,.32);box-shadow:0 0 12px rgba(255,90,74,.16)}
 
 /* ---------- body & view transitions ---------- */
-.lb-body{position:relative;z-index:2;overflow:auto;min-height:0;padding:16px 20px 6px}
+.lb-body{position:relative;z-index:2;overflow:auto;min-height:0;padding:16px 20px 14px}
 .lb-view{display:none}
 .lb-view.on{display:block;animation:lbIn .32s cubic-bezier(.2,.8,.2,1) both}
 @keyframes lbIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
@@ -356,6 +356,29 @@ body.inspecting #inspectBar{display:flex}
 .lb-path.teal{--ac:#3ee6d2;--acb:rgba(62,230,210,.4);--acg:rgba(62,230,210,.22)}
 .lb-path.blue{--ac:#6fc3ff;--acb:rgba(111,195,255,.4);--acg:rgba(111,195,255,.22)}
 .lb-path.amber{--ac:#ffb340;--acb:rgba(255,179,64,.42);--acg:rgba(255,179,64,.22)}
+/* --- who you are, and whether the net knows you are out there --- */
+.lb-ident{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.lb-name{display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:10px;
+  border:1px solid rgba(120,160,190,.22);background:rgba(8,16,25,.6)}
+.lb-name .k{font:800 8.5px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:#9fc0d6;flex:0 0 auto}
+.lb-name input{flex:1;min-width:0;background:none;border:0;outline:none;color:#e4f1fa;
+  font:650 13px/1.3 var(--ui);letter-spacing:.02em}
+.lb-name input::placeholder{color:#5f7589;font-weight:500}
+.lb-name:focus-within{border-color:rgba(62,230,210,.5);box-shadow:0 0 0 3px rgba(62,230,210,.12)}
+.lb-toggle{display:flex;align-items:flex-start;gap:11px;text-align:left;cursor:pointer;
+  padding:9px 11px;border-radius:10px;border:1px solid rgba(120,160,190,.22);
+  background:rgba(8,16,25,.6);color:inherit;font:inherit}
+.lb-toggle:hover{border-color:rgba(120,160,190,.4)}
+.lb-toggle .track{flex:0 0 auto;margin-top:2px;width:34px;height:19px;border-radius:999px;position:relative;
+  background:#24323f;border:1px solid rgba(120,160,190,.3);transition:background .18s,border-color .18s}
+.lb-toggle .track i{position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;
+  background:#8aa0b4;transition:transform .18s,background .18s}
+.lb-toggle[aria-checked="true"] .track{background:rgba(62,230,210,.3);border-color:rgba(62,230,210,.6)}
+.lb-toggle[aria-checked="true"] .track i{transform:translateX(15px);background:#3ee6d2}
+.lb-toggle .txt b{display:block;font-size:12px;font-weight:700;color:#cfe3f1}
+.lb-toggle .txt em{display:block;font-style:normal;font-size:10.5px;line-height:1.5;color:var(--mute);margin-top:2px}
+.lb-listing{display:flex;align-items:center;justify-content:center;gap:9px;margin:11px 0 0;
+  font:600 10.5px/1.5 var(--mono);letter-spacing:.05em;color:var(--mute)}
 /* --- the fleet register: rooms other commanders have open right now --- */
 .lb-rooms{margin-top:16px;border-top:1px solid rgba(120,160,190,.16);padding-top:13px}
 .lb-rooms-h{display:flex;align-items:center;gap:9px;margin-bottom:9px}
@@ -363,15 +386,10 @@ body.inspecting #inspectBar{display:flex}
 .lb-rooms-h .lb-count{font:700 9px/1 var(--mono);letter-spacing:.1em;color:var(--mute);
   border:1px solid rgba(120,160,190,.24);border-radius:999px;padding:4px 7px}
 .lb-rooms-h .sp{flex:1}
-.lb-room-list{list-style:none;margin:0;padding:0 2px 0 0;display:flex;flex-direction:column;gap:7px;
-  max-height:232px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(120,160,190,.4) transparent;
-  /* fade the last row out rather than slicing it: it reads as "more below"
-     instead of as a layout fault, and costs nothing when the list is short */
-  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 26px),transparent 100%);
-  mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 26px),transparent 100%)}
-.lb-room-list:not(.over){-webkit-mask-image:none;mask-image:none}
-.lb-room-list::-webkit-scrollbar{width:6px}
-.lb-room-list::-webkit-scrollbar-thumb{background:rgba(120,160,190,.38);border-radius:999px}
+/* No scroller of its own: .lb-body already scrolls, and a list inside a
+   scrolling panel inside a card gives you two scrollbars fighting over one
+   wheel. The list is capped at 24 entries instead. */
+.lb-room-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
 .lb-room{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:11px;
   padding:9px 11px;border:1px solid rgba(120,160,190,.2);border-radius:10px;
   background:linear-gradient(180deg,rgba(18,32,46,.72),rgba(12,22,33,.72))}
@@ -838,6 +856,20 @@ body.oppgone #pvpBar{display:flex}
             <span class="ar" aria-hidden="true">›</span>
           </button>
         </div>
+        <!-- Who you are, and whether the net gets to know you are out there.
+             Both are remembered between visits. -->
+        <div class="lb-ident">
+          <label class="lb-name" for="lbName">
+            <span class="k">Commander</span>
+            <input id="lbName" maxlength="16" spellcheck="false" autocomplete="nickname"
+                   placeholder="Optional — your opponent sees this">
+          </label>
+          <button class="lb-toggle" id="lbListed" type="button" role="switch" aria-checked="true">
+            <span class="track" aria-hidden="true"><i></i></span>
+            <span class="txt"><b>List my room publicly</b><em id="lbListedNote">Anyone can find it in the register below and join.</em></span>
+          </button>
+        </div>
+
         <p class="lb-msg" id="lbHomeMsg" aria-live="polite"></p>
 
         <!-- Rooms other commanders have open right now. Live, so a room that
@@ -865,6 +897,9 @@ body.oppgone #pvpBar{display:flex}
           <button class="btn" id="lbCopyLink">🔗 Copy Invite Link</button>
         </div>
         <div class="lb-wait"><i aria-hidden="true"></i><span id="lbWaitTxt">Listening for an inbound commander…</span></div>
+        <!-- The listing decision is still the host's while they wait. -->
+        <p class="lb-listing" id="lbListing"><span id="lbListingTxt">On the register</span>
+          <button class="btn ghost sm" id="lbListingGo" type="button">Make it code-only</button></p>
         <p class="lb-msg" id="lbWaitMsg" aria-live="polite"></p>
         <div class="lb-row"><button class="btn ghost" id="lbCancel">✕ Stand down &amp; close room</button></div>
       </div>
@@ -1721,11 +1756,34 @@ const Net = (() => {
      itself in public — its code, how far along it is, and how many seats are
      taken. Nothing tactical ever goes in here. */
   const regRef = p => fb.ref(db, `register/${p}`);
+  /* Listing is the host's call and nobody else's: a guest never writes the
+     register, so it can never put a room back on the list that its owner
+     chose to keep private. The rules say the same thing independently. */
+  let listed = true;
   /** Best effort, always: a register that will not update is a cosmetic fault
       and must never take a working room down with it. */
   function announce(patch) {
-    if (!pin || !db) return Promise.resolve();
+    if (!pin || !db || role !== 'host' || !listed) return Promise.resolve();
     return fb.update(regRef(pin), Object.assign({ updatedAt: Date.now() }, patch)).catch(() => {});
+  }
+  /**
+   * List this room publicly, or take it off the register.
+   * @param {boolean} on
+   * @param {object} [summary] what to say about it when switching listing on.
+   */
+  async function setListed(on, summary) {
+    listed = !!on;
+    if (role !== 'host' || !pin) return;
+    if (!listed) { await unannounce(); return; }
+    await announce(Object.assign({ status: 'waiting', createdAt: Date.now(), round: 0, players: 1 }, summary));
+    armRegisterCleanup();
+  }
+  /* A host whose tab dies would otherwise leave a room on the register for the
+     full six hours. onDisconnect has the server drop the entry the moment the
+     socket does, which is the only way to get this right from a client. */
+  function armRegisterCleanup() {
+    if (!pin || !db || role !== 'host' || !listed) return;
+    try { fb.onDisconnect(regRef(pin)).remove(); } catch (e) { /* best effort */ }
   }
   function unannounce(p) {
     const t = p || pin;
@@ -1774,9 +1832,14 @@ const Net = (() => {
     });
   }
 
-  /** Create a room on a free 4-digit PIN. Leading zeros are preserved (string key). */
-  async function createRoom() {
+  /**
+   * Create a room on a free 4-digit PIN. Leading zeros are preserved (string key).
+   * @param {{listed?: boolean, name?: string}} [opts] whether to put it on the
+   *   public register, and what to call its host there.
+   */
+  async function createRoom(opts) {
     await connect();
+    listed = !opts || opts.listed !== false;
     for (let attempt = 0; attempt < 16; attempt++) {
       const p = String(rint(10000)).padStart(4, '0');
       // Prime first, so the transaction's first call sees whether the PIN is really
@@ -1796,7 +1859,9 @@ const Net = (() => {
       // The PIN is ours: clear anything a long-dead room left under it.
       try { await fb.set(fb.ref(db, roomPath(p)), { lobby: res.snapshot.val() }); } catch (e) { /* stale subtree is harmless */ }
       pin = p; role = 'host';
-      announce({ status: 'waiting', createdAt: Date.now(), round: 0, players: 1 });
+      const name = (opts && opts.name) || '';
+      announce(Object.assign({ status: 'waiting', createdAt: Date.now(), round: 0, players: 1 }, name ? { host: name } : {}));
+      armRegisterCleanup();
       return p;
     }
     throw err('no-pin-free');
@@ -1851,7 +1916,7 @@ const Net = (() => {
       if (reclaimable) await fb.update(lobbyRef(p), { status: 'deploying' });
     } finally { off(); }
     pin = p; role = 'guest';
-    announce({ players: 2, status: lob.status === 'waiting' ? 'deploying' : lob.status });
+    listed = false;                       // a guest never writes the register
     return p;
   }
 
@@ -1879,9 +1944,11 @@ const Net = (() => {
   }
 
   /** Presence + live subscriptions. `fresh` is false when resuming after a refresh. */
-  async function attach(fresh) {
+  async function attach(fresh, name) {
     myRef = fb.ref(db, `${roomPath(pin)}/players/${role}`);
     const seat = { uid, online: true, lastSeen: fb.serverTimestamp() };
+    // Written with presence so it survives a refresh and arrives with the seat.
+    if (typeof name === 'string') seat.name = name.slice(0, 16);
     if (fresh) { seat.readyRound = -1; seat.rematchRound = -1; }
     await fb.update(myRef, seat);
     // onDisconnect fires server-side when the tab closes or the socket drops.
@@ -1951,7 +2018,7 @@ const Net = (() => {
     const p = pin, r = role;
     detach();
     // Take it off the register first, so nobody walks into a room on its way out.
-    if (r === 'host') await unannounce(p); else await announce({ players: 1 });
+    if (r === 'host') await unannounce(p);
     try {
       if (r === 'host') await fb.update(fb.ref(db, `rooms/${p}/lobby`), { status: 'closed', createdAt: 0 });
       else await fb.update(fb.ref(db, `rooms/${p}/players/guest`), { online: false, lastSeen: Date.now() });
@@ -1961,7 +2028,7 @@ const Net = (() => {
 
   return {
     H, connect, configured, createRoom, joinRoom, resume, peek, loadRoom, attach, detach, leave,
-    announce, unannounce, watchRooms,
+    announce, unannounce, watchRooms, setListed, get listed() { return role === 'host' && listed; },
     uploadFleet, setReady, setRematch, setStatus, sendShot, sendResult, setReveal, getMove, claimWin, resetRoom,
     moveKey, otherRole,
     get pin() { return pin; }, get role() { return role; }, get uid() { return uid; },
@@ -2008,7 +2075,7 @@ function newGame(mode) {
   if (G.mode === 'pvp') {
     renderRoomInfo();
     deployMsg('Fleet auto-deployed. Adjust positions, then lock in.');
-    log(`Battle room ${Net.pin} — you are ${PVP.role === 'host' ? 'Player 1 (Host)' : 'Player 2 (Guest)'}. Deploy and lock your fleet.`, 'sys');
+    log(`Battle room ${Net.pin} — you are ${myLabel()}, ${PVP.role === 'host' ? 'Player 1 (Host)' : 'Player 2 (Guest)'}. Deploy and lock your fleet.`, 'sys');
   } else {
     deployMsg('Fleet auto-deployed. Adjust positions or start the battle.');
     log('New operation. Fleet deployed in a randomized formation.', 'sys');
@@ -2275,6 +2342,7 @@ const PVP = {
   pin: null, role: null, round: 0,
   turnRole: 'host', seq: 0, status: 'waiting',
   myReady: false, oppReady: false, myRematch: false, oppRematch: false,
+  myName: '', oppName: '', // what the two commanders go by, '' when unnamed
   oppOnline: null,         // null = not yet reported, so the first reading always registers
   oppSeen: false,          // true once the opponent has been seen online at least once
   connected: false,
@@ -2430,7 +2498,7 @@ function beginPvpBattle() {
   if (SET.autoCollapse) setPanelCollapsed('fleetPanel', true);
   renderRoster(); updateHUD();
   const who = G.turn === 'player' ? 'You have the first shot.' : 'Your opponent fires first.';
-  banner('Battle Stations', `Room ${PVP.pin} · ${PVP.role === 'host' ? 'Player 1' : 'Player 2'}`, 'player');
+  banner('Battle Stations', `Room ${PVP.pin} · ${myLabel()} vs ${oppLabel()}`, 'player');
   log(`Battle stations! Room ${PVP.pin}. ${who}`, 'sys');
   Sound.play('ready');
   if (R.heloVisit) R.heloVisit(G.player);
@@ -2686,17 +2754,51 @@ function applyReveal(ships) {
 }
 
 /* ---------- presence, forfeits, rematch ---------- */
+/* ---------- what the two commanders go by ----------
+   A name is a label on somebody else's screen, so it is cleaned on the way in
+   rather than trusted: control characters out, runs of whitespace collapsed,
+   and a hard 16 to keep it from crowding the panel it is drawn in. */
+const CALLSIGN_KEY = 'bs_nightfall_callsign';
+function cleanName(raw) {
+  let out = '';
+  for (const ch of String(raw == null ? '' : raw)) {
+    const n = ch.codePointAt(0);
+    // Controls, plus the invisible formatting characters people use to fake
+    // whitespace or flip text direction. Judged by code point rather than by a
+    // regex literal, so the source has nothing hidden inside it.
+    if (n < 0x20 || (n >= 0x7f && n <= 0x9f)) continue;
+    if (n >= 0x200b && n <= 0x200f) continue;
+    if (n === 0x2028 || n === 0x2029 || (n >= 0x202a && n <= 0x202e)) continue;
+    if (n === 0xfeff) continue;
+    out += ch;
+  }
+  return out.replace(/\s+/g, ' ').trim().slice(0, 16);
+}
+function myCallsign() {
+  try { return cleanName(localStorage.getItem(CALLSIGN_KEY) || ''); } catch (e) { return ''; }
+}
+function saveCallsign(v) {
+  const n = cleanName(v);
+  try { if (n) localStorage.setItem(CALLSIGN_KEY, n); else localStorage.removeItem(CALLSIGN_KEY); } catch (e) { /* private mode */ }
+  return n;
+}
+/** What to call us, and them, falling back to the seat when nobody said. */
+const myLabel = () => PVP.myName || (PVP.role === 'host' ? 'Player 1' : 'Player 2');
+const oppLabel = () => PVP.oppName || (PVP.role === 'host' ? 'Player 2' : 'Player 1');
+
 function renderRoomInfo() {
   if (!PVP.pin) return;
   $('#riPin').textContent = PVP.pin;
-  $('#riRole').textContent = PVP.role === 'host' ? 'Player 1 · Host' : 'Player 2 · Guest';
+  const seat = PVP.role === 'host' ? 'Player 1 · Host' : 'Player 2 · Guest';
+  $('#riRole').textContent = PVP.myName ? `${PVP.myName} · ${PVP.role === 'host' ? 'P1' : 'P2'}` : seat;
+  $('#riRole').title = seat;
   const cd = $('#riConnDot'), cl = $('#riConn');
   cd.className = 'dot ' + (PVP.connected ? 'on' : 'off');
   cl.textContent = PVP.connected ? 'Channel open' : 'Channel down — reconnecting';
-  const od = $('#riOppDot'), ol = $('#riOpp');
-  if (!PVP.oppOnline) { od.className = 'dot off'; ol.textContent = 'Opponent offline'; }
-  else if (PVP.oppReady) { od.className = 'dot on'; ol.textContent = 'Opponent ready'; }
-  else { od.className = 'dot wait'; ol.textContent = 'Opponent deploying…'; }
+  const od = $('#riOppDot'), ol = $('#riOpp'), them = oppLabel();
+  if (!PVP.oppOnline) { od.className = 'dot off'; ol.textContent = `${them} offline`; }
+  else if (PVP.oppReady) { od.className = 'dot on'; ol.textContent = `${them} ready`; }
+  else { od.className = 'dot wait'; ol.textContent = `${them} deploying…`; }
 }
 function onOpponentPresence(online) {
   if (online === PVP.oppOnline) return;
@@ -2866,6 +2968,7 @@ Net.H.lobby = lob => {
   PVP.status = lob.status;
   PVP.turnRole = lob.turn || 'host';
   if (typeof lob.seq === 'number' && lob.seq > PVP.seq) PVP.seq = lob.seq;
+  syncRegister();
   const round = lob.round || 0;
   if (round > PVP.round) { enterPvpRound(round); return; }
   reconcileBattle(lob);
@@ -2873,7 +2976,7 @@ Net.H.lobby = lob => {
   if (G.phase === 'lobby' && lob.guestUid && (lob.status === 'deploying' || lob.status === 'battle')) {
     lobbyMsg('lbWaitMsg', 'Opponent joined — deploying.', 'ok');
     Sound.play('notify');
-    log('Opponent joined the room.', 'sys');
+    log(`${oppLabel()} joined the room.`, 'sys');
     newGame('pvp');
     return;
   }
@@ -2899,7 +3002,10 @@ Net.H.lobby = lob => {
 Net.H.players = players => {
   if (!PVP.pin) return;
   const me = players[PVP.role] || {}, opp = players[oppRole()] || {};
-  const wasOppRematch = PVP.oppRematch;
+  const wasOppRematch = PVP.oppRematch, hadName = PVP.oppName;
+  // Their name arrives with their seat; it is theirs to set, ours to clean.
+  PVP.oppName = cleanName(opp.name || '');
+  if (PVP.oppName && PVP.oppName !== hadName) log(`Opposing commander: ${PVP.oppName}.`, 'sys');
   PVP.myReady = me.readyRound === PVP.round;
   PVP.oppReady = opp.readyRound === PVP.round;
   PVP.myRematch = me.rematchRound === PVP.round;
@@ -2915,6 +3021,7 @@ Net.H.players = players => {
     maybeRematch();
   }
   onOpponentPresence(!!opp.online && !!opp.uid);
+  syncRegister();
 };
 Net.H.move = (key, move) => {
   if (!PVP.pin || !move) return;
@@ -3030,6 +3137,38 @@ function confirmAsk({ title, body, go = 'Confirm', stay = 'Cancel' }) {
   });
 }
 
+/* ---------- keeping our own entry on the register honest ----------
+   Only the host writes the register, so the host mirrors whatever the room
+   actually says about itself. Guarded on the summary genuinely changing,
+   because the presence heartbeat alone would otherwise fire this every 20s. */
+let regLast = '';
+function syncRegister() {
+  if (PVP.role !== 'host' || !PVP.pin || !Net.listed) return;
+  const sum = { status: PVP.status || 'waiting', round: PVP.round || 0, players: PVP.oppOnline ? 2 : 1 };
+  const key = JSON.stringify(sum);
+  if (key === regLast) return;
+  regLast = key;
+  Net.announce(sum);
+}
+/** Paint the host's listing state on the waiting view. */
+function renderListing() {
+  const row = $('#lbListing'), txt = $('#lbListingTxt'), btn = $('#lbListingGo');
+  if (!txt || !btn) return;
+  const on = Net.listed;
+  if (row) row.hidden = PVP.role !== 'host';
+  txt.textContent = on ? 'On the public register' : 'Code only — not listed';
+  btn.textContent = on ? 'Make it code-only' : 'List it publicly';
+}
+/** Flip whether our open room is on the register, right now. */
+async function toggleListing() {
+  const on = !Net.listed;
+  await Net.setListed(on, on ? { host: PVP.myName || '' } : undefined);
+  if (on) { regLast = ''; syncRegister(); }
+  renderListing();
+  lobbyMsg('lbWaitMsg', on ? 'Listed — other commanders can find this room.' : 'Taken off the register. The code still works.', 'ok');
+  log(on ? 'Room listed on the public register.' : 'Room taken off the public register — code only.', 'sys');
+}
+
 /* ---------- the way out ---------- */
 /** The Quit button only means something once there is a match to quit. */
 function updateQuitBtn() {
@@ -3101,7 +3240,8 @@ function liveRooms() {
     if (status === 'closed') continue;
     // A finished room is worth a glance for a few minutes, then it is history.
     if (status === 'over' && now - (r.updatedAt || created) > 10 * 60 * 1000) continue;
-    out.push({ pin: key, status, created, players: r.players === 2 ? 2 : 1, round: r.round || 0 });
+    // The host's name is their text on our screen: clean it like any other.
+    out.push({ pin: key, status, created, players: r.players === 2 ? 2 : 1, round: r.round || 0, host: cleanName(r.host || '') });
   }
   const rank = r => (r.status === 'waiting' ? 0 : r.status === 'over' ? 2 : 1);
   out.sort((a, b) => rank(a) - rank(b) || b.created - a.created);
@@ -3132,7 +3272,9 @@ function renderRooms() {
     const [cls, label] = RM_CHIP[r.status] || RM_CHIP.waiting;
     const chip = document.createElement('i'); chip.className = 'rm-chip ' + cls; chip.textContent = label;
     line.append(chip, document.createTextNode(
-      mine ? 'Your room' : r.players === 2 ? 'Two commanders aboard' : 'One commander waiting'));
+      mine ? 'Your room'
+        : r.host ? (r.players === 2 ? `${r.host} and one other` : `${r.host} is waiting`)
+          : r.players === 2 ? 'Two commanders aboard' : 'One commander waiting'));
     const sub = document.createElement('span'); sub.className = 'a';
     sub.textContent = `Opened ${agoText(r.created)}${r.round ? ` · round ${r.round + 1}` : ''}`;
     meta.append(line, sub);
@@ -3156,8 +3298,6 @@ function renderRooms() {
     li.append(code, meta, btn);
     list.append(li);
   }
-  // Only fade the bottom edge when there is genuinely something below it.
-  list.classList.toggle('over', list.scrollHeight > list.clientHeight + 2);
 }
 async function startRoomWatch() {
   const box = $('#lbRooms');
@@ -3251,9 +3391,11 @@ function readSession() {
 async function enterRoom(fresh, seenKeys) {
   PVP.pin = Net.pin; PVP.role = Net.role;
   PVP.oppOnline = null; PVP.oppSeen = false; PVP.claimable = false;
+  PVP.myName = myCallsign(); PVP.oppName = '';
   PVP.seen.clear(); PVP.queue.length = 0; PVP.waiters.clear();
+  regLast = '';
   if (seenKeys) for (const k of seenKeys) PVP.seen.add(k);
-  await Net.attach(fresh);
+  await Net.attach(fresh, PVP.myName);
   saveSession();
   renderRoomInfo();
 }
@@ -3261,12 +3403,13 @@ async function enterRoom(fresh, seenKeys) {
 async function createRoom() {
   lobbyView('lbBusy'); $('#lbBusyTxt').textContent = 'Opening a secure channel…'; lobbyMsg('lbBusyMsg', '');
   try {
-    const p = await Net.createRoom();
+    const p = await Net.createRoom({ listed: SET.listRoom !== false, name: myCallsign() });
     PVP.round = 0; PVP.started = false; PVP.finished = false;
     await enterRoom(true);
     G.mode = 'pvp';
     renderPin(p);
     $('#lbWaitTxt').textContent = 'Waiting for opponent to join…';
+    renderListing();
     lobbyMsg('lbWaitMsg', '');
     lobbyView('lbWait', '#lbCopyPin');
     Sound.play('confirm');
@@ -3435,6 +3578,36 @@ function initLobby() {
 
   $('#lbSolo').addEventListener('click', () => { Sound.unlock(); Sound.play('confirm'); newGame('solo'); });
   $('#lbCreate').addEventListener('click', () => { Sound.unlock(); Sound.play('select'); createRoom(); });
+
+  // Who you are. Remembered between visits, and cleaned as you type so what
+  // you see in the box is exactly what the other commander will see.
+  const nameIn = $('#lbName');
+  nameIn.value = myCallsign();
+  nameIn.addEventListener('input', () => {
+    const caretAtEnd = nameIn.selectionStart === nameIn.value.length;
+    const n = cleanName(nameIn.value);
+    if (n !== nameIn.value && (caretAtEnd || nameIn.value.length > 16)) nameIn.value = n;
+    PVP.myName = saveCallsign(nameIn.value);
+    if (PVP.pin) renderRoomInfo();
+  });
+  nameIn.addEventListener('blur', () => { nameIn.value = saveCallsign(nameIn.value); });
+
+  // Whether the net gets to know the room is there.
+  const listSw = $('#lbListed');
+  const paintSwitch = () => {
+    const on = SET.listRoom !== false;
+    listSw.setAttribute('aria-checked', String(on));
+    $('#lbListedNote').textContent = on
+      ? 'Anyone can find it in the register below and join.'
+      : 'Hidden from the register — only your 4-digit code gets anyone in.';
+  };
+  paintSwitch();
+  listSw.addEventListener('click', () => {
+    setSetting('listRoom', SET.listRoom === false);
+    Sound.play(SET.listRoom === false ? 'toggleOff' : 'toggleOn');
+    paintSwitch();
+  });
+  $('#lbListingGo').addEventListener('click', () => { Sound.play('click'); toggleListing(); });
   $('#lbJoin').addEventListener('click', () => {
     Sound.unlock(); Sound.play('select');
     lobbyMsg('lbJoinMsg', ''); lobbyView('lbJoinView', '#lbPinIn');
@@ -3546,7 +3719,7 @@ function updateHUD() {
     setStatus(pvp ? 'Opponent’s turn — brace for incoming fire' : 'Enemy turn — brace for incoming fire', 'enemy');
   }
   const dt = $('#doctrineTxt');
-  if (pvp) dt.textContent = PVP.pin ? `Battle room ${PVP.pin} · ${PVP.role === 'host' ? 'Player 1 (host)' : 'Player 2 (guest)'}` : '';
+  if (pvp) dt.textContent = PVP.pin ? `Battle room ${PVP.pin} · ${myLabel()} vs ${oppLabel()}` : '';
   else if (G.profile) dt.textContent = (G.phase === 'over' || G.aiChoice !== 'random') ? `Enemy doctrine: ${AI_PROFILES[G.profile]}` : 'Enemy doctrine: classified (random)';
 }
 function pipsHTML(s, deploy) {
@@ -3683,7 +3856,7 @@ function showResult() {
   const win = G.result === 'win';
   const t = $('#resTitle'); t.textContent = win ? 'VICTORY' : 'DEFEAT'; t.className = win ? 'win' : 'lose';
   $('#resDoctrine').textContent = G.mode === 'pvp'
-    ? `Battle room ${PVP.pin || '—'} · you were ${PVP.role === 'host' ? 'Player 1' : 'Player 2'}`
+    ? `Battle room ${PVP.pin || '—'} · ${myLabel()} vs ${oppLabel()}`
     : `Enemy doctrine: ${AI_PROFILES[G.profile] || '—'}`;
   if (G.mode === 'pvp') renderRematch();
   renderEnemyDisposition();
@@ -6416,6 +6589,7 @@ window.__BS = {
   // PvP surface, for diagnostics and for driving the relay from the console
   Net, PVP, pvpFire, lockFleet, beginPvpBattle, applyRemoteResult, enterLobbyState, openCommandEntry, leaveRoom,
   requestRematch, renderRematch, reconcileBattle, reconcileTurn, repairPending, battleWatchdog,
+  renderRoomInfo, cleanName, myCallsign, toggleListing, quitMatch, liveRooms,
   publishReveal, applyReveal, chaseReveal, renderEnemyDisposition,
   escortWatch, SET, Sound,
 };

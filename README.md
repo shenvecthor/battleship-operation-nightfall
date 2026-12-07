@@ -45,6 +45,9 @@ The game opens on a **Command Entry** screen over the live ocean, with three cho
 
 Below the choices, the **Fleet register** lists the rooms other commanders have open right now, live, with how far along each one is (Open, Deploying, In battle, Finished). Join a waiting room with one click, or close your own.
 
+- **Commander name:** optionally enter a name (up to 16 characters) that your opponent sees during the match. It's remembered between visits and cleaned as you type, so hidden or text-flipping characters can't be used to fake a name.
+- **Public or code-only rooms:** when creating a room, choose whether to **list it publicly** on the Fleet register or keep it **code-only**, so only people you send the code to can find it. You can switch either way while you wait for an opponent. Only the host decides, and a room whose host disappears is taken off the register.
+
 ### Two-player online (PvP)
 - **Real-time matches** relayed through Firebase. Players don't need accounts, logins or installs.
 - **Both commanders deploy at the same time**, then press **Lock Fleet & Ready**. The battle opens once both fleets are locked in, and the host fires first.
@@ -187,8 +190,9 @@ The Firebase web config in `index.html` is public by design. It identifies the p
 
 ### Fair play and known limits
 The security rules stop players from reading each other's fleets, moving ships after locking in, firing out of turn, firing twice at one cell, or ruling on their own shots. The Fleet register is kept in a separate public list that holds only each room's code, stage and seat count, never anything tactical. Three limits remain:
-- Waiting rooms are listed publicly, so a room goes to whoever reaches it first, not only the person you sent the code to.
-- A 4-digit code can be guessed while a room is waiting for its second player. Nothing a guesser does exposes a fleet.
+- A publicly listed waiting room goes to whoever reaches it first, not only the person you sent the code to. Make the room code-only if you want to play someone specific.
+- A 4-digit code can be guessed while a room is waiting for its second player, even if it isn't listed. Nothing a guesser does exposes a fleet.
+- A room becomes free for anyone to claim once it's 6 hours old. That's how codes are recycled on the free plan without a paid cleanup job.
 - Because each player rules on the shots fired at them, a modified copy of the game could lie about its own hits.
 
 That's fine for friendly matches, but not for anything competitive.
