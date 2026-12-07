@@ -356,6 +356,47 @@ body.inspecting #inspectBar{display:flex}
 .lb-path.teal{--ac:#3ee6d2;--acb:rgba(62,230,210,.4);--acg:rgba(62,230,210,.22)}
 .lb-path.blue{--ac:#6fc3ff;--acb:rgba(111,195,255,.4);--acg:rgba(111,195,255,.22)}
 .lb-path.amber{--ac:#ffb340;--acb:rgba(255,179,64,.42);--acg:rgba(255,179,64,.22)}
+/* --- the fleet register: rooms other commanders have open right now --- */
+.lb-rooms{margin-top:16px;border-top:1px solid rgba(120,160,190,.16);padding-top:13px}
+.lb-rooms-h{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.lb-rooms-h .t{font:800 9px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:#9fc0d6}
+.lb-rooms-h .lb-count{font:700 9px/1 var(--mono);letter-spacing:.1em;color:var(--mute);
+  border:1px solid rgba(120,160,190,.24);border-radius:999px;padding:4px 7px}
+.lb-rooms-h .sp{flex:1}
+.lb-room-list{list-style:none;margin:0;padding:0 2px 0 0;display:flex;flex-direction:column;gap:7px;
+  max-height:232px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(120,160,190,.4) transparent;
+  /* fade the last row out rather than slicing it: it reads as "more below"
+     instead of as a layout fault, and costs nothing when the list is short */
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 26px),transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 26px),transparent 100%)}
+.lb-room-list:not(.over){-webkit-mask-image:none;mask-image:none}
+.lb-room-list::-webkit-scrollbar{width:6px}
+.lb-room-list::-webkit-scrollbar-thumb{background:rgba(120,160,190,.38);border-radius:999px}
+.lb-room{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:11px;
+  padding:9px 11px;border:1px solid rgba(120,160,190,.2);border-radius:10px;
+  background:linear-gradient(180deg,rgba(18,32,46,.72),rgba(12,22,33,.72))}
+.lb-room.mine{border-color:rgba(62,230,210,.38);background:linear-gradient(180deg,rgba(16,42,44,.7),rgba(10,26,30,.74))}
+.lb-room .code{display:flex;gap:3px}
+.lb-room .code b{width:17px;height:23px;display:grid;place-items:center;border-radius:4px;
+  font:800 13px/1 var(--mono);color:#dff0fb;background:rgba(6,14,22,.8);border:1px solid rgba(120,160,190,.26)}
+.lb-room .meta{min-width:0}
+.lb-room .meta .s{display:block;font-size:11.5px;font-weight:700;color:#cfe3f1}
+.lb-room .meta .a{display:block;font:600 9.5px/1.5 var(--mono);letter-spacing:.07em;color:var(--mute);margin-top:2px}
+.rm-chip{display:inline-block;margin-right:6px;padding:2px 6px;border-radius:999px;vertical-align:1px;
+  font:800 8px/1.5 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.rm-chip.open{color:#8ff0e2;background:rgba(62,230,210,.14);border:1px solid rgba(62,230,210,.42)}
+.rm-chip.live{color:#ffc877;background:rgba(255,179,64,.14);border:1px solid rgba(255,179,64,.42)}
+.rm-chip.done{color:#a9bccb;background:rgba(150,180,200,.1);border:1px solid rgba(150,180,200,.3)}
+.lb-rooms .empty{font:600 11px/1.6 var(--mono);color:var(--mute);text-align:center;padding:14px 4px}
+/* The way out should be unmistakable without shouting over the battle: amber,
+   but outlined rather than filled, so it reads as an exit and not as an alarm. */
+#btnQuit{color:#ffcf86;border-color:rgba(255,197,107,.46);
+  background:linear-gradient(180deg,rgba(217,138,26,.2),rgba(156,92,8,.14))}
+#btnQuit:hover{color:#1c0f00;border-color:#ffc56b;background:linear-gradient(180deg,#d98a1a,#9c5c08)}
+/* --- the one "are you sure" dialog --- */
+#confirm .card{max-width:420px;text-align:center}
+#cfTitle{font:800 17px/1.25 var(--ui);letter-spacing:.04em;color:#ffd79a}
+#cfBody{font-size:12.5px;line-height:1.6;color:#b9cddc;margin:10px 0 4px}
 
 /* ---------- PIN display & entry ---------- */
 .pin-cap{text-align:center;font:800 9.5px/1.5 var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--mute);margin:4px 0 0}
@@ -540,6 +581,8 @@ body.oppgone #pvpBar{display:flex}
     <button class="btn" id="btnPanels" aria-pressed="false" aria-label="Hide panels"><span aria-hidden="true">▣</span><span class="lbl">Hide Panels</span></button>
     <button class="btn" id="btnSettings" aria-haspopup="dialog" aria-label="Open settings"><span aria-hidden="true">⚙</span><span class="lbl">Settings</span></button>
     <button class="btn" id="btnHelp" aria-haspopup="dialog" aria-label="Open help and manual"><span aria-hidden="true">?</span><span class="lbl">Help</span></button>
+    <!-- The way out. Hidden in the lobby, where there is nothing to quit. -->
+    <button class="btn" id="btnQuit" hidden aria-haspopup="dialog" aria-label="Quit this match"><span aria-hidden="true">⏻</span><span class="lbl">Quit</span></button>
   </div>
 </header>
 
@@ -726,6 +769,20 @@ body.oppgone #pvpBar{display:flex}
   </div>
 </div>
 
+<!-- ===================== CONFIRM =====================
+     One dialog for every irreversible thing: quitting a match, closing a room
+     out from under an opponent. The caller supplies the words. -->
+<div class="modal" id="confirm" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
+  <div class="card">
+    <div id="cfTitle">Abandon the engagement?</div>
+    <p id="cfBody">This match will end.</p>
+    <div class="row">
+      <button class="btn warn" id="cfGo">Quit</button>
+      <button class="btn" id="cfNo">Stay on the bridge</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===================== COMMAND ENTRY / LOBBY =====================
      Rendered over the live ocean: the 3D/2D stage keeps animating behind it. -->
 <div class="modal" id="lobby" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
@@ -782,6 +839,19 @@ body.oppgone #pvpBar{display:flex}
           </button>
         </div>
         <p class="lb-msg" id="lbHomeMsg" aria-live="polite"></p>
+
+        <!-- Rooms other commanders have open right now. Live, so a room that
+             opens while you are reading this appears without a refresh. -->
+        <section class="lb-rooms" id="lbRooms" hidden aria-labelledby="lbRoomsCap">
+          <div class="lb-rooms-h">
+            <span class="t" id="lbRoomsCap">Fleet register</span>
+            <span class="lb-count" id="lbRoomCount">—</span>
+            <span class="sp"></span>
+            <button class="btn ghost sm" id="lbRoomsRefresh" type="button">↻ Refresh</button>
+          </div>
+          <ul class="lb-room-list" id="lbRoomList"></ul>
+          <p class="lb-msg" id="lbRoomsMsg" aria-live="polite"></p>
+        </section>
       </div>
 
       <!-- view: host waiting room -->
@@ -1157,9 +1227,50 @@ function resolveProfile(choice) {
 /* =====================================================================
    4. AUDIO — fully synthesized with Web Audio; starts after a gesture
    ===================================================================== */
+/*
+ * Everything here is synthesised at runtime — there are no audio files to ship.
+ *
+ * The combat sounds are a deliberate ladder of severity. Each rung keeps the
+ * same three-part shape — a transient, a sub-bass drop and a noise tail — and
+ * scales every part of it, so the ear hears a bigger version of the same event
+ * rather than an unrelated one:
+ *
+ *   miss    splash only. No sub at all, so an empty cell never feels weighty.
+ *   hit     tight crack on armour plate, short sub, dry and close.
+ *   hit*    the blow that will sink her: lands an octave lower and leaves the
+ *           hull ringing, so you hear the sinking coming before it starts.
+ *   sink    a groaning hull, rivets letting go, water taking her, long tail.
+ *   nuke    klaxon, then a distorted detonation that rolls, echoes back off
+ *           the water twice, and returns as a pressure wave.
+ *
+ * Two things carry that ladder: a reverb send that opens up as events grow
+ * (small events are dry and close, big ones fill the room) and stereo
+ * placement — the friendly board sits to port, enemy waters to starboard.
+ *
+ * Interface sounds live on their own quieter bus and are deliberately tiny,
+ * so they can never compete with a salvo.
+ */
 const Sound = (() => {
-  let ctx = null, master = null, noiseBuf = null, muted = false;
-  let VOL = 0.8;
+  let ctx = null, master = null, uiBus = null, revIn = null, noiseBuf = null, muted = false, gestured = false;
+  let VOL = 0.8, uiLevel = 0.6;
+  const lastAt = Object.create(null);
+  /** Minimum gap between repeats, so held keys and fast pointers cannot machine-gun. */
+  const THROTTLE = { hover: 45, type: 28, click: 26, tab: 40, select: 30, waterColumn: 130 };
+
+  /** A decaying noise burst used as the reverb's impulse response. */
+  function makeIR(seconds, decay) {
+    const len = Math.max(1, Math.floor(ctx.sampleRate * seconds));
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < len; i++) {
+        const x = i / len;
+        // A touch of early build-up stops it sounding like a gated snare.
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - x, decay) * Math.min(1, i / (ctx.sampleRate * 0.012));
+      }
+    }
+    return buf;
+  }
   function ensure() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return ctx; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
@@ -1167,6 +1278,15 @@ const Sound = (() => {
     master = ctx.createGain(); master.gain.value = muted ? 0 : VOL;
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.25;
     master.connect(comp).connect(ctx.destination);
+    // Interface sounds sit lower, on their own bus, and never fight the action.
+    uiBus = ctx.createGain(); uiBus.gain.value = uiLevel; uiBus.connect(master);
+    // One shared hall, used only as a send: the bigger the event, the more of it.
+    try {
+      const conv = ctx.createConvolver(); conv.buffer = makeIR(2.9, 2.7);
+      const wet = ctx.createGain(); wet.gain.value = 0.85;
+      revIn = ctx.createGain(); revIn.gain.value = 1;
+      revIn.connect(conv).connect(wet).connect(master);
+    } catch (e) { revIn = null; }
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
     return ctx;
@@ -1175,73 +1295,335 @@ const Sound = (() => {
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t0 + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(dur, a + 0.01));
   }
-  function osc({ type = 'sine', f0 = 440, f1 = 0, dur = 0.5, gain = 0.3, attack = 0.01, t = 0 }) {
-    const t0 = ctx.currentTime + t, o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type; o.frequency.setValueAtTime(f0, t0); if (f1) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t0 + dur);
-    env(g, t0, attack, gain, dur); o.connect(g).connect(master); o.start(t0); o.stop(t0 + dur + 0.05);
+  /** Soft clipper: gives the biggest hits teeth without turning them to fuzz. */
+  function shaper(amount) {
+    const ws = ctx.createWaveShaper(), n = 1024, curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; curve[i] = ((1 + amount) * x) / (1 + amount * Math.abs(x)); }
+    ws.curve = curve; ws.oversample = '2x';
+    return ws;
   }
-  function nz({ dur = 0.5, gain = 0.3, attack = 0.005, type = 'lowpass', f0 = 1000, f1 = 0, Q = 0.7, t = 0, rate = 1 }) {
+  /** Place a finished voice: pan it, send it to the hall, land it on a bus. */
+  function wire(node, { pan = 0, send = 0, bus = 'main' } = {}) {
+    let out = node;
+    if (pan && ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1);
+      out.connect(p); out = p;
+    }
+    out.connect(bus === 'ui' ? uiBus : master);
+    if (send > 0 && revIn) { const s = ctx.createGain(); s.gain.value = send; out.connect(s); s.connect(revIn); }
+  }
+  function osc({ type = 'sine', f0 = 440, f1 = 0, dur = 0.5, gain = 0.3, attack = 0.01, t = 0, detune = 0, pan = 0, send = 0, bus = 'main' }) {
+    const t0 = ctx.currentTime + t, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; if (detune) o.detune.value = detune;
+    o.frequency.setValueAtTime(f0, t0); if (f1) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t0 + dur);
+    env(g, t0, attack, gain, dur); o.connect(g); wire(g, { pan, send, bus });
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function nz({ dur = 0.5, gain = 0.3, attack = 0.005, type = 'lowpass', f0 = 1000, f1 = 0, Q = 0.7, t = 0, rate = 1, drive = 0, pan = 0, send = 0, bus = 'main' }) {
     const t0 = ctx.currentTime + t, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = rate;
     f.type = type; f.frequency.setValueAtTime(f0, t0); if (f1) f.frequency.exponentialRampToValueAtTime(Math.max(10, f1), t0 + dur); f.Q.value = Q;
-    env(g, t0, attack, gain, dur); s.connect(f).connect(g).connect(master); s.start(t0, Math.random()); s.stop(t0 + dur + 0.05);
+    env(g, t0, attack, gain, dur);
+    s.connect(f);
+    if (drive) { const ws = shaper(drive); f.connect(ws); ws.connect(g); } else f.connect(g);
+    wire(g, { pan, send, bus });
+    s.start(t0, Math.random()); s.stop(t0 + dur + 0.05);
   }
+  /** Inharmonic partials: the clang of a shell on plate, or a rivet going. */
+  function metal({ f0 = 520, dur = 0.5, gain = 0.2, t = 0, pan = 0, send = 0, spread = 1 }) {
+    const ratios = [1, 1.71, 2.43, 3.17, 4.11, 5.43];
+    for (let i = 0; i < ratios.length; i++) {
+      const f = f0 * ratios[i] * (1 + (Math.random() - 0.5) * 0.02 * spread);
+      osc({ type: 'sine', f0: f, f1: f * 0.93, dur: Math.max(0.05, dur * (1 - i * 0.12)),
+        gain: gain / (1 + i * 1.5), attack: 0.002, t: t + i * 0.004, pan, send });
+    }
+  }
+
   const S = {
-    click() { osc({ type: 'triangle', f0: 1100, f1: 700, dur: 0.05, gain: 0.06 }); },
-    place() { osc({ type: 'triangle', f0: 520, f1: 780, dur: 0.09, gain: 0.08 }); osc({ type: 'sine', f0: 1040, dur: 0.12, gain: 0.04, t: 0.05 }); },
-    error() { osc({ type: 'square', f0: 190, f1: 130, dur: 0.16, gain: 0.05 }); },
-    launch({ big } = {}) {
-      nz({ type: 'bandpass', f0: 380, f1: 2600, Q: 0.9, dur: 0.95, gain: 0.32, attack: 0.03 });
-      nz({ type: 'lowpass', f0: 420, f1: 110, dur: 1.3, gain: 0.26, attack: 0.02 });
-      osc({ type: 'sawtooth', f0: 85, f1: 240, dur: 0.75, gain: 0.07, attack: 0.03 });
-      if (big) { osc({ type: 'sine', f0: 62, f1: 40, dur: 1.5, gain: 0.32 }); osc({ type: 'square', f0: 220, f1: 330, dur: 0.6, gain: 0.03, t: 0.05 }); }
+    /* ---------- interface: small, dry, on their own bus ---------- */
+    click() {
+      const d = (Math.random() - 0.5) * 70;
+      osc({ type: 'triangle', f0: 940 + d, f1: 620, dur: 0.038, gain: 0.05, attack: 0.001, bus: 'ui' });
+      nz({ type: 'highpass', f0: 3400, dur: 0.016, gain: 0.022, attack: 0.001, bus: 'ui' });
     },
-    hit({ big } = {}) {
-      osc({ type: 'sine', f0: 150, f1: 36, dur: 0.95, gain: 0.75, attack: 0.004 });
-      nz({ type: 'lowpass', f0: 3600, f1: 220, dur: 1.15, gain: 0.6 });
-      nz({ type: 'bandpass', f0: 1900, f1: 480, Q: 1.2, dur: 0.36, gain: 0.3, t: 0.02 });
-      for (let i = 0; i < 7; i++) nz({ type: 'highpass', f0: 2600 + Math.random() * 2000, dur: 0.045, gain: 0.1, t: 0.1 + Math.random() * 0.7 });
-      if (big) { osc({ type: 'sine', f0: 75, f1: 24, dur: 1.9, gain: 0.6 }); nz({ type: 'lowpass', f0: 700, f1: 70, dur: 2.3, gain: 0.45, t: 0.08 }); }
+    hover() { osc({ type: 'sine', f0: 1760 + Math.random() * 90, f1: 1480, dur: 0.022, gain: 0.016, attack: 0.001, bus: 'ui' }); },
+    select() {
+      osc({ type: 'triangle', f0: 760, f1: 900, dur: 0.05, gain: 0.05, attack: 0.001, bus: 'ui' });
+      osc({ type: 'sine', f0: 1520, dur: 0.07, gain: 0.02, t: 0.028, bus: 'ui' });
     },
-    miss() {
-      nz({ type: 'bandpass', f0: 1500, f1: 480, Q: 0.9, dur: 0.75, gain: 0.42, attack: 0.008 });
-      nz({ type: 'highpass', f0: 2600, f1: 1200, dur: 0.55, gain: 0.14, t: 0.04 });
-      osc({ type: 'sine', f0: 430, f1: 150, dur: 0.24, gain: 0.12, t: 0.02 });
-      osc({ type: 'sine', f0: 320, f1: 120, dur: 0.2, gain: 0.07, t: 0.24 });
+    tab() {
+      osc({ type: 'sine', f0: 430, f1: 300, dur: 0.055, gain: 0.05, attack: 0.002, bus: 'ui' });
+      nz({ type: 'bandpass', f0: 2300, Q: 1.6, dur: 0.028, gain: 0.026, attack: 0.001, bus: 'ui' });
     },
-    sink() {
-      osc({ type: 'sawtooth', f0: 170, f1: 34, dur: 3.3, gain: 0.1, attack: 0.25 });
-      osc({ type: 'triangle', f0: 118, f1: 82, dur: 1.5, gain: 0.08, t: 0.35 });
-      nz({ type: 'lowpass', f0: 520, f1: 55, dur: 3.9, gain: 0.5, attack: 0.08 });
-      osc({ type: 'sine', f0: 58, f1: 28, dur: 3.1, gain: 0.42 });
-      for (let i = 0; i < 10; i++) osc({ type: 'sine', f0: 280 + Math.random() * 500, f1: 800 + Math.random() * 700, dur: 0.1, gain: 0.035, t: 0.8 + Math.random() * 2.6 });
+    type() { osc({ type: 'square', f0: 1280 + Math.random() * 140, f1: 900, dur: 0.02, gain: 0.026, attack: 0.001, bus: 'ui' }); },
+    toggleOn() { osc({ type: 'sine', f0: 620, f1: 940, dur: 0.085, gain: 0.055, attack: 0.002, bus: 'ui' }); },
+    toggleOff() { osc({ type: 'sine', f0: 820, f1: 520, dur: 0.085, gain: 0.048, attack: 0.002, bus: 'ui' }); },
+    confirm() {
+      osc({ type: 'sine', f0: 660, dur: 0.1, gain: 0.07, attack: 0.004, bus: 'ui', send: 0.1 });
+      osc({ type: 'sine', f0: 990, dur: 0.22, gain: 0.055, attack: 0.004, t: 0.075, bus: 'ui', send: 0.14 });
+      osc({ type: 'triangle', f0: 1320, dur: 0.16, gain: 0.018, t: 0.075, bus: 'ui' });
     },
+    back() {
+      osc({ type: 'sine', f0: 620, dur: 0.075, gain: 0.05, attack: 0.003, bus: 'ui' });
+      osc({ type: 'sine', f0: 440, dur: 0.15, gain: 0.042, attack: 0.003, t: 0.055, bus: 'ui' });
+    },
+    open() {
+      nz({ type: 'bandpass', f0: 300, f1: 1700, Q: 0.8, dur: 0.3, gain: 0.065, attack: 0.05, bus: 'ui' });
+      osc({ type: 'sine', f0: 300, f1: 520, dur: 0.22, gain: 0.05, attack: 0.02, bus: 'ui', send: 0.12 });
+    },
+    close() {
+      nz({ type: 'bandpass', f0: 1500, f1: 260, Q: 0.8, dur: 0.2, gain: 0.055, attack: 0.01, bus: 'ui' });
+      osc({ type: 'sine', f0: 460, f1: 240, dur: 0.17, gain: 0.042, attack: 0.005, bus: 'ui' });
+    },
+    error() {
+      osc({ type: 'square', f0: 168, f1: 122, dur: 0.13, gain: 0.045, attack: 0.003, bus: 'ui' });
+      osc({ type: 'square', f0: 112, f1: 84, dur: 0.17, gain: 0.026, attack: 0.004, t: 0.055, bus: 'ui' });
+    },
+    /** Something happened that you need to look at: opponent joined, rematch asked. */
+    notify() {
+      osc({ type: 'sine', f0: 880, dur: 0.16, gain: 0.07, attack: 0.004, send: 0.22 });
+      osc({ type: 'sine', f0: 1320, dur: 0.32, gain: 0.055, attack: 0.004, t: 0.13, send: 0.26 });
+      osc({ type: 'sine', f0: 1760, dur: 0.22, gain: 0.018, t: 0.13, send: 0.2 });
+    },
+    /** Something went wrong out there: the opponent dropped off the channel. */
+    alarm() {
+      for (let i = 0; i < 2; i++) {
+        osc({ type: 'sawtooth', f0: 440, f1: 320, dur: 0.3, gain: 0.07, attack: 0.02, t: i * 0.4, send: 0.22 });
+        osc({ type: 'sawtooth', f0: 440, f1: 320, dur: 0.3, gain: 0.045, attack: 0.02, t: i * 0.4, detune: 14, send: 0.22 });
+      }
+    },
+    /** Fleet committed: a weighty mechanical lock, not a UI tick. */
+    ready() {
+      osc({ type: 'sine', f0: 140, f1: 88, dur: 0.22, gain: 0.3, attack: 0.003 });
+      metal({ f0: 330, dur: 0.42, gain: 0.07, t: 0.01, send: 0.18 });
+      osc({ type: 'sine', f0: 784, dur: 0.3, gain: 0.045, attack: 0.005, t: 0.1, send: 0.2 });
+    },
+    /** A hull set down on the grid. */
+    place({ pan = 0 } = {}) {
+      osc({ type: 'sine', f0: 120, f1: 78, dur: 0.15, gain: 0.2, attack: 0.002, pan });
+      osc({ type: 'triangle', f0: 540, f1: 760, dur: 0.07, gain: 0.05, pan, bus: 'ui' });
+      nz({ type: 'bandpass', f0: 1200, Q: 1.1, dur: 0.045, gain: 0.038, pan, bus: 'ui' });
+    },
+
+    /* ---------- the ladder ---------- */
+    /** Outgoing round. `big` means it is about to finish a ship. */
+    launch({ big, pan = 0 } = {}) {
+      nz({ type: 'bandpass', f0: 380, f1: 2600, Q: 0.9, dur: 0.95, gain: 0.32, attack: 0.03, pan: pan * 0.5, send: 0.1 });
+      nz({ type: 'lowpass', f0: 420, f1: 110, dur: 1.3, gain: 0.26, attack: 0.02, pan: pan * 0.4 });
+      osc({ type: 'sawtooth', f0: 85, f1: 240, dur: 0.75, gain: 0.07, attack: 0.03, pan: pan * 0.4 });
+      if (big) {
+        osc({ type: 'sine', f0: 62, f1: 40, dur: 1.5, gain: 0.32 });
+        osc({ type: 'square', f0: 220, f1: 330, dur: 0.6, gain: 0.028, t: 0.05, send: 0.18 });
+      }
+    },
+    /** TIER 0 — open water. Deliberately has no sub: nothing was struck. */
+    miss({ pan = 0 } = {}) {
+      nz({ type: 'bandpass', f0: 1500, f1: 420, Q: 0.9, dur: 0.7, gain: 0.4, attack: 0.006, pan, send: 0.12 });
+      nz({ type: 'highpass', f0: 2800, f1: 1100, dur: 0.5, gain: 0.13, t: 0.03, pan });
+      osc({ type: 'sine', f0: 420, f1: 140, dur: 0.22, gain: 0.11, t: 0.02, pan });
+      osc({ type: 'sine', f0: 300, f1: 110, dur: 0.18, gain: 0.06, t: 0.22, pan });
+      for (let i = 0; i < 4; i++) {
+        osc({ type: 'sine', f0: 700 + Math.random() * 500, f1: 1400 + Math.random() * 600,
+          dur: 0.05, gain: 0.014, t: 0.25 + Math.random() * 0.5, pan: pan + (Math.random() - 0.5) * 0.4 });
+      }
+    },
+    /** TIER 1 — a shell into armour. `big` steps it up: the killing blow. */
+    hit({ big, pan = 0 } = {}) {
+      nz({ type: 'bandpass', f0: 2400, f1: 600, Q: 1.1, dur: 0.1, gain: 0.5, attack: 0.001, pan });
+      metal({ f0: 430, dur: big ? 1.15 : 0.55, gain: big ? 0.155 : 0.1, pan, send: big ? 0.24 : 0.12 });
+      osc({ type: 'sine', f0: 160, f1: 38, dur: 0.9, gain: 0.7, attack: 0.003, pan });
+      nz({ type: 'lowpass', f0: 3400, f1: 200, dur: 1.05, gain: 0.55, pan, send: 0.14 });
+      for (let i = 0; i < 7; i++) {
+        nz({ type: 'highpass', f0: 2600 + Math.random() * 2000, dur: 0.045, gain: 0.09,
+          t: 0.1 + Math.random() * 0.7, pan: pan + (Math.random() - 0.5) * 0.4 });
+      }
+      if (big) {
+        // An octave below the ordinary hit, with the hull left ringing: this is
+        // the rung between a hit and a sinking, and it should be audible as one.
+        osc({ type: 'sine', f0: 82, f1: 22, dur: 1.9, gain: 0.62, attack: 0.004, pan, send: 0.2 });
+        nz({ type: 'lowpass', f0: 700, f1: 60, dur: 2.2, gain: 0.42, t: 0.07, pan, send: 0.26 });
+        osc({ type: 'sawtooth', f0: 190, f1: 118, dur: 1.5, gain: 0.05, attack: 0.06, t: 0.14, pan, send: 0.3 });
+      }
+    },
+    /** TIER 2 — she goes down: groaning steel, rivets, water, a long tail. */
+    sink({ pan = 0 } = {}) {
+      // the groan: two detuned saws sliding down together
+      osc({ type: 'sawtooth', f0: 186, f1: 32, dur: 3.4, gain: 0.1, attack: 0.22, pan, send: 0.42 });
+      osc({ type: 'sawtooth', f0: 181, f1: 31, dur: 3.6, gain: 0.075, attack: 0.3, detune: -16, pan, send: 0.42 });
+      osc({ type: 'triangle', f0: 118, f1: 74, dur: 1.6, gain: 0.085, t: 0.3, pan, send: 0.3 });
+      // the weight of her
+      osc({ type: 'sine', f0: 62, f1: 24, dur: 3.4, gain: 0.5, attack: 0.03, pan });
+      // water taking her
+      nz({ type: 'lowpass', f0: 620, f1: 48, dur: 4.2, gain: 0.55, attack: 0.07, pan, send: 0.35 });
+      nz({ type: 'bandpass', f0: 900, f1: 220, Q: 0.7, dur: 2.2, gain: 0.2, t: 0.25, pan, send: 0.3 });
+      // rivets letting go, scattered across the hull
+      for (let i = 0; i < 6; i++) {
+        metal({ f0: 700 + Math.random() * 900, dur: 0.22, gain: 0.032,
+          t: 0.3 + Math.random() * 2.2, pan: pan + (Math.random() - 0.5) * 0.5, send: 0.3 });
+      }
+      // air coming up
+      for (let i = 0; i < 14; i++) {
+        osc({ type: 'sine', f0: 260 + Math.random() * 460, f1: 900 + Math.random() * 800,
+          dur: 0.09, gain: 0.028, t: 0.8 + Math.random() * 2.8, pan: pan + (Math.random() - 0.5) * 0.6 });
+      }
+    },
+    /** TIER 3, part one — the warning. Everything after this is bigger. */
     nukeLaunch() {
-      osc({ type: 'sawtooth', f0: 70, f1: 900, dur: 2.9, gain: 0.11, attack: 0.3 });
-      osc({ type: 'sine', f0: 140, f1: 1800, dur: 2.9, gain: 0.07, attack: 0.3 });
-      for (let i = 0; i < 5; i++) osc({ type: 'square', f0: 880, f1: 660, dur: 0.22, gain: 0.025, t: i * 0.55 });
-      nz({ type: 'bandpass', f0: 280, f1: 3200, Q: 1.4, dur: 3.2, gain: 0.26, attack: 0.6 });
-      nz({ type: 'lowpass', f0: 180, f1: 950, dur: 3.5, gain: 0.36, attack: 0.2 });
-      osc({ type: 'sine', f0: 44, f1: 62, dur: 3.3, gain: 0.36, attack: 0.4 });
+      for (let i = 0; i < 3; i++) {
+        osc({ type: 'sawtooth', f0: 392, f1: 523, dur: 0.33, gain: 0.05, attack: 0.04, t: i * 0.64, send: 0.3 });
+        osc({ type: 'sawtooth', f0: 523, f1: 392, dur: 0.33, gain: 0.044, attack: 0.04, t: i * 0.64 + 0.33, send: 0.3 });
+      }
+      nz({ type: 'lowpass', f0: 160, f1: 900, dur: 3.4, gain: 0.36, attack: 0.25, send: 0.25 });
+      osc({ type: 'sawtooth', f0: 66, f1: 880, dur: 2.9, gain: 0.1, attack: 0.3 });
+      osc({ type: 'sine', f0: 132, f1: 1760, dur: 2.9, gain: 0.06, attack: 0.3 });
+      nz({ type: 'bandpass', f0: 260, f1: 3400, Q: 1.4, dur: 3.2, gain: 0.26, attack: 0.55, send: 0.3 });
+      osc({ type: 'sine', f0: 42, f1: 64, dur: 3.3, gain: 0.38, attack: 0.4 });
     },
+    /** TIER 3, part two — detonation, rolling rumble, echo off the water. */
     nukeBlast() {
-      osc({ type: 'sine', f0: 95, f1: 17, dur: 4.6, gain: 1.0, attack: 0.004 });
-      osc({ type: 'triangle', f0: 52, f1: 19, dur: 6.2, gain: 0.5, attack: 0.01 });
-      nz({ type: 'lowpass', f0: 6000, f1: 140, dur: 2.6, gain: 0.95, attack: 0.002 });
-      nz({ type: 'bandpass', f0: 950, f1: 110, Q: 0.6, dur: 4.2, gain: 0.5, attack: 0.04 });
-      nz({ type: 'lowpass', f0: 260, f1: 38, dur: 8.5, gain: 0.72, attack: 0.5, t: 0.15 });
-      for (let i = 0; i < 12; i++) nz({ type: 'highpass', f0: 1800 + Math.random() * 2500, dur: 0.07, gain: 0.09, t: 0.3 + Math.random() * 2.8 });
+      // the crack, clipped hard
+      nz({ type: 'highpass', f0: 1800, f1: 7000, dur: 0.12, gain: 0.7, attack: 0.001, drive: 6 });
+      // the detonation itself
+      osc({ type: 'sine', f0: 98, f1: 15, dur: 4.8, gain: 1.0, attack: 0.003 });
+      osc({ type: 'triangle', f0: 54, f1: 17, dur: 6.4, gain: 0.5, attack: 0.01 });
+      nz({ type: 'lowpass', f0: 6500, f1: 120, dur: 2.7, gain: 0.92, attack: 0.002, drive: 3, send: 0.3 });
+      // rolling away
+      nz({ type: 'bandpass', f0: 1000, f1: 100, Q: 0.6, dur: 4.4, gain: 0.5, attack: 0.04, send: 0.45 });
+      nz({ type: 'lowpass', f0: 250, f1: 32, dur: 9, gain: 0.72, attack: 0.5, t: 0.15, send: 0.4 });
+      for (let i = 0; i < 14; i++) {
+        nz({ type: 'highpass', f0: 1800 + Math.random() * 2600, dur: 0.07, gain: 0.075,
+          t: 0.3 + Math.random() * 3, pan: (Math.random() - 0.5) * 1.4 });
+      }
+      // it comes back off the water, twice, from either side
+      nz({ type: 'bandpass', f0: 520, f1: 180, Q: 0.8, dur: 1.4, gain: 0.28, attack: 0.03, t: 1.15, pan: -0.55, send: 0.5 });
+      nz({ type: 'bandpass', f0: 430, f1: 140, Q: 0.8, dur: 1.7, gain: 0.19, attack: 0.04, t: 2.1, pan: 0.55, send: 0.55 });
+      // and the pressure wave arrives last
+      osc({ type: 'sine', f0: 34, f1: 19, dur: 3.2, gain: 0.42, attack: 0.5, t: 1.6 });
+    },
+
+    /** The plane guard takes a sub-rocket: turbine dying, airframe coming apart. */
+    heloDown({ pan = 0 } = {}) {
+      // the hit itself
+      nz({ type: 'bandpass', f0: 2600, f1: 500, Q: 1.2, dur: 0.14, gain: 0.5, attack: 0.001, drive: 2, pan });
+      metal({ f0: 620, dur: 0.9, gain: 0.13, pan, send: 0.3, spread: 2.5 });
+      // the turbine running down, and the blades going with it
+      osc({ type: 'sawtooth', f0: 1180, f1: 150, dur: 2.4, gain: 0.07, attack: 0.01, t: 0.04, pan, send: 0.2 });
+      osc({ type: 'sawtooth', f0: 1180, f1: 150, dur: 2.4, gain: 0.04, attack: 0.01, t: 0.04, detune: 22, pan });
+      for (let i = 0; i < 11; i++) {
+        const k = i / 10;
+        nz({ type: 'bandpass', f0: 420 - k * 180, Q: 2.4, dur: 0.1, gain: 0.1 * (1 - k * 0.6),
+          t: 0.1 + i * (0.09 + k * 0.08), pan: pan + (Math.random() - 0.5) * 0.5, send: 0.22 });
+      }
+      // airframe tearing as it goes over, then the sea takes it
+      nz({ type: 'highpass', f0: 1500, f1: 700, dur: 1.5, gain: 0.1, attack: 0.3, t: 0.3, pan, send: 0.25 });
+      nz({ type: 'bandpass', f0: 1300, f1: 380, Q: 0.9, dur: 0.75, gain: 0.3, attack: 0.008, t: 2.3, pan, send: 0.35 });
+      osc({ type: 'sine', f0: 260, f1: 90, dur: 0.3, gain: 0.12, t: 2.32, pan });
+    },
+    /** A hull-sized mass of water thrown up and coming back down. */
+    waterColumn({ pan = 0, power = 1 } = {}) {
+      nz({ type: 'lowpass', f0: 900, f1: 180, dur: 0.5 * power, gain: 0.3 * power, attack: 0.01, pan, send: 0.2 });
+      nz({ type: 'highpass', f0: 2200, f1: 900, dur: 1.1 * power, gain: 0.16 * power, attack: 0.08, t: 0.05, pan, send: 0.3 });
+      // the column falling back in, a beat later and spread across the stereo field
+      for (let i = 0; i < 5; i++) {
+        nz({ type: 'bandpass', f0: 800 + Math.random() * 1400, Q: 0.8, dur: 0.3, gain: 0.07 * power,
+          attack: 0.01, t: 0.5 * power + Math.random() * 0.8 * power, pan: pan + (Math.random() - 0.5) * 0.8, send: 0.3 });
+      }
+      osc({ type: 'sine', f0: 150, f1: 55, dur: 0.6 * power, gain: 0.2 * power, attack: 0.02, pan });
+    },
+
+    /* ---------- verdicts ---------- */
+    victory() {
+      const notes = [392, 523, 659, 784];
+      notes.forEach((f, i) => {
+        osc({ type: 'triangle', f0: f, dur: 0.6 + i * 0.3, gain: 0.075, attack: 0.012, t: i * 0.155, send: 0.35 });
+        osc({ type: 'sine', f0: f * 2, dur: 0.4, gain: 0.022, attack: 0.012, t: i * 0.155, send: 0.3 });
+      });
+      osc({ type: 'sine', f0: 98, f1: 196, dur: 1.5, gain: 0.3, attack: 0.05, send: 0.2 });
+    },
+    defeat() {
+      const notes = [392, 349, 311, 233];
+      notes.forEach((f, i) => osc({ type: 'triangle', f0: f, dur: 0.8 + i * 0.4, gain: 0.07, attack: 0.02, t: i * 0.26, send: 0.4 }));
+      osc({ type: 'sine', f0: 78, f1: 38, dur: 3.2, gain: 0.34, attack: 0.1, send: 0.25 });
+      nz({ type: 'lowpass', f0: 320, f1: 60, dur: 3.4, gain: 0.2, attack: 0.3, send: 0.35 });
     },
   };
+  /* -------------------------------------------------------------------
+     The one sustained voice in the game: a helicopter's rotor. Everything
+     else is a one-shot, but a rotor you only hear in bursts reads as a
+     glitch, so this runs as a small graph for as long as the aircraft is
+     up, and the caller moves it around the stereo field as it flies.
+     ------------------------------------------------------------------- */
+  let rotor = null;
+  function rotorStart(pan = 0) {
+    if (muted || !gestured || rotor || !ensure()) return;
+    const t = ctx.currentTime;
+    const out = ctx.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(1, t + 1.1);
+    const pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    if (pn) { pn.pan.value = clamp(pan, -1, 1); out.connect(pn).connect(master); } else out.connect(master);
+    // blade slap: a noise bed whose level is chopped at blade-passing frequency
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 430; bp.Q.value = 1.9;
+    const chop = ctx.createGain(); chop.gain.value = 0.055;
+    const lfo = ctx.createOscillator(); lfo.type = 'triangle'; lfo.frequency.value = 10.6;
+    const lfoAmt = ctx.createGain(); lfoAmt.gain.value = 0.05;
+    lfo.connect(lfoAmt).connect(chop.gain);
+    src.connect(bp).connect(chop).connect(out);
+    // the low thud you feel more than hear
+    const low = ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 110; low.Q.value = 0.8;
+    const lowG = ctx.createGain(); lowG.gain.value = 0.11;
+    src.connect(low).connect(lowG).connect(out);
+    // turbine whine, two voices slightly apart
+    const thr = ctx.createOscillator(); thr.type = 'sawtooth'; thr.frequency.value = 1240; thr.detune.value = 9;
+    const thrF = ctx.createBiquadFilter(); thrF.type = 'highpass'; thrF.frequency.value = 900;
+    const thrG = ctx.createGain(); thrG.gain.value = 0.009;
+    thr.connect(thrF).connect(thrG).connect(out);
+    src.start(t, Math.random()); lfo.start(t); thr.start(t);
+    rotor = { out, pn, src, lfo, thr, lowG, chop };
+  }
+  /** Follow the aircraft: `pan` is its screen position, `level` its distance. */
+  function rotorMove(pan, level = 1) {
+    if (!rotor || !ctx) return;
+    const t = ctx.currentTime;
+    if (rotor.pn) rotor.pn.pan.setTargetAtTime(clamp(pan, -1, 1), t, 0.12);
+    rotor.out.gain.setTargetAtTime(clamp(level, 0, 1.4), t, 0.2);
+  }
+  function rotorStop(fade = 0.7) {
+    const r = rotor; rotor = null; if (!r || !ctx) return;
+    const t = ctx.currentTime;
+    try {
+      r.out.gain.cancelScheduledValues(t); r.out.gain.setValueAtTime(r.out.gain.value, t);
+      r.out.gain.linearRampToValueAtTime(0.0001, t + fade);
+      r.lfo.frequency.linearRampToValueAtTime(2.5, t + fade);          // blades winding down
+      r.thr.frequency.linearRampToValueAtTime(220, t + fade);
+      setTimeout(() => { for (const n of [r.src, r.lfo, r.thr]) { try { n.stop(); } catch (e) { /* already stopped */ } } }, (fade + 0.3) * 1000);
+    } catch (e) { /* the context went away under us */ }
+  }
+
   return {
-    unlock() { ensure(); },
+    unlock() { gestured = true; ensure(); },
     get muted() { return muted; },
+    rotorStart, rotorMove, rotorStop,
+    has(name) { return !!S[name]; },
     setVolume(v) { VOL = clamp(v, 0, 1); if (ctx && master && !muted) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(VOL, ctx.currentTime, 0.03); } },
+    /** Interface chatter can be dialled down or off without silencing the guns. */
+    setUiLevel(v) {
+      uiLevel = clamp(v, 0, 1);
+      if (ctx && uiBus) uiBus.gain.setTargetAtTime(uiLevel, ctx.currentTime, 0.03);
+    },
     setMuted(m) {
-      muted = m;
+      muted = m; if (m) rotorStop(0.12);
       if (ctx && master) { const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(m ? 0 : VOL, t + 0.04); }
     },
-    play(name, opts) { if (muted || !ensure() || !S[name]) return; try { S[name](opts || {}); } catch (e) { console.warn('audio', e); } },
+    play(name, opts) {
+      if (muted || !S[name]) return;
+      // Before the first gesture the browser keeps the context suspended; anything
+      // scheduled then would pile up and fire together on the first click.
+      if (!gestured) return;
+      const gap = THROTTLE[name];
+      if (gap) { const n = performance.now(); if (n - (lastAt[name] || -1e9) < gap) return; lastAt[name] = n; }
+      if (!ensure()) return;
+      try { S[name](opts || {}); } catch (e) { console.warn('audio', e); }
+    },
   };
 })();
 
@@ -1331,6 +1713,34 @@ const Net = (() => {
   const roomPath = p => `rooms/${p}`;
   const lobbyRef = p => fb.ref(db, `${roomPath(p)}/lobby`);
 
+  /* ---------- the public room register ----------
+     `rooms` itself can never be made listable: read permission in the Realtime
+     Database cascades DOWNWARD, so any rule that let a client enumerate the
+     rooms would hand it both fleets with them. The register is therefore a
+     separate node that carries nothing but what a room is willing to say about
+     itself in public — its code, how far along it is, and how many seats are
+     taken. Nothing tactical ever goes in here. */
+  const regRef = p => fb.ref(db, `register/${p}`);
+  /** Best effort, always: a register that will not update is a cosmetic fault
+      and must never take a working room down with it. */
+  function announce(patch) {
+    if (!pin || !db) return Promise.resolve();
+    return fb.update(regRef(pin), Object.assign({ updatedAt: Date.now() }, patch)).catch(() => {});
+  }
+  function unannounce(p) {
+    const t = p || pin;
+    if (!t || !db) return Promise.resolve();
+    return fb.remove(regRef(t)).catch(() => {});
+  }
+  /** Watch the whole register. Resolves to an unsubscribe function. */
+  async function watchRooms(onRooms) {
+    await connect();
+    const off = fb.onValue(fb.ref(db, 'register'),
+      s => onRooms(s.val() || {}, null),
+      e => onRooms(null, e));
+    return () => { try { off(); } catch (e) { /* already gone */ } };
+  }
+
   /**
    * Attach a listener and resolve once the first value lands, keeping it alive
    * until the caller invokes `off()`.
@@ -1386,6 +1796,7 @@ const Net = (() => {
       // The PIN is ours: clear anything a long-dead room left under it.
       try { await fb.set(fb.ref(db, roomPath(p)), { lobby: res.snapshot.val() }); } catch (e) { /* stale subtree is harmless */ }
       pin = p; role = 'host';
+      announce({ status: 'waiting', createdAt: Date.now(), round: 0, players: 1 });
       return p;
     }
     throw err('no-pin-free');
@@ -1440,6 +1851,7 @@ const Net = (() => {
       if (reclaimable) await fb.update(lobbyRef(p), { status: 'deploying' });
     } finally { off(); }
     pin = p; role = 'guest';
+    announce({ players: 2, status: lob.status === 'waiting' ? 'deploying' : lob.status });
     return p;
   }
 
@@ -1500,7 +1912,7 @@ const Net = (() => {
   const uploadFleet = ships => fb.set(fb.ref(db, `${roomPath(pin)}/fleets/${role}/ships`), ships);
   const setReady = round => fb.update(myRef, { readyRound: round });
   const setRematch = round => fb.update(myRef, { rematchRound: round });
-  const setStatus = status => upd('/lobby', { status });
+  const setStatus = status => { announce({ status }); return upd('/lobby', { status }); };
 
   /** Atomic shot: append the move, bump seq, mark it pending and pass the turn.
       A single multi-path update, so the rules see a consistent picture. */
@@ -1517,19 +1929,20 @@ const Net = (() => {
     const u = {};
     u[`moves/${key}/result`] = result;
     u['lobby/pending'] = null;
-    if (gameOver) { u['lobby/status'] = 'over'; u['lobby/winner'] = otherRole(role); }
+    if (gameOver) { u['lobby/status'] = 'over'; u['lobby/winner'] = otherRole(role); announce({ status: 'over' }); }
     return fb.update(fb.ref(db, roomPath(pin)), u);
   }
   const setReveal = ships => fb.set(fb.ref(db, `${roomPath(pin)}/reveal/${role}/ships`), ships);
   /** Read one move back, for repairing a shot whose ruling never landed. */
   const getMove = key => fb.get(fb.ref(db, `${roomPath(pin)}/moves/${key}`)).then(s => (s.exists() ? s.val() : null));
   /** Winner-by-forfeit when an opponent abandons the match. */
-  const claimWin = () => upd('/lobby', { status: 'over', winner: role, pending: null });
+  const claimWin = () => { announce({ status: 'over' }); return upd('/lobby', { status: 'over', winner: role, pending: null }); };
   /** Host-side rematch reset: new round, empty move log, both boards unlocked. */
   const resetRoom = round => {
     const u = { moves: null, reveal: null };
     u['lobby/round'] = round; u['lobby/seq'] = 0; u['lobby/pending'] = null;
     u['lobby/turn'] = 'host'; u['lobby/status'] = 'deploying'; u['lobby/winner'] = null;
+    announce({ status: 'deploying', round });
     return fb.update(fb.ref(db, roomPath(pin)), u);
   };
   /** Leave for good: host tears the room down, guest just frees the seat. */
@@ -1537,6 +1950,8 @@ const Net = (() => {
     if (!pin) return;
     const p = pin, r = role;
     detach();
+    // Take it off the register first, so nobody walks into a room on its way out.
+    if (r === 'host') await unannounce(p); else await announce({ players: 1 });
     try {
       if (r === 'host') await fb.update(fb.ref(db, `rooms/${p}/lobby`), { status: 'closed', createdAt: 0 });
       else await fb.update(fb.ref(db, `rooms/${p}/players/guest`), { online: false, lastSeen: Date.now() });
@@ -1546,6 +1961,7 @@ const Net = (() => {
 
   return {
     H, connect, configured, createRoom, joinRoom, resume, peek, loadRoom, attach, detach, leave,
+    announce, unannounce, watchRooms,
     uploadFleet, setReady, setRematch, setStatus, sendShot, sendResult, setReveal, getMove, claimWin, resetRoom,
     moveKey, otherRole,
     get pin() { return pin; }, get role() { return role; }, get uid() { return uid; },
@@ -1582,7 +1998,7 @@ function newGame(mode) {
   G.player = makeBoard(); G.enemy = makeBoard(); randomizeBoard(G.player);
   G.selected = 'carrier'; G.horiz = true;
   G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0 };
-  closeModal('result'); closeModal('lobby');
+  closeModal('result'); closeModal('lobby'); stopRoomWatch(); updateQuitBtn();
   document.body.classList.remove('inspecting', 'tracking', 'lobby', 'oppgone');
   document.body.classList.toggle('pvp', G.mode === 'pvp');
   cineOff(); hideBanner(); hideTip();
@@ -1609,21 +2025,23 @@ function enterLobbyState() {
   document.body.classList.add('lobby');
   if (R) { R.rebuild(G); R.cam.preset('overview'); }
   setStatus('Awaiting orders', 'player');
+  updateQuitBtn();
   openModal('lobby', '#lbCreate');
+  if ($('#lbHome').classList.contains('on')) startRoomWatch();
 }
 
 /* ---------- deployment ---------- */
 function selShip() { return G.player.ships.find(s => s.id === G.selected); }
 /** True while the board may be edited (deployment, and not yet committed in PvP). */
 function canEditFleet() { return G.phase === 'deploy' && !G.locked; }
-function selectShip(id) { if (!canEditFleet()) return; G.selected = id; Sound.play('click'); renderRoster(); refreshGhost(); }
+function selectShip(id) { if (!canEditFleet()) return; G.selected = id; Sound.play('select'); renderRoster(); refreshGhost(); }
 function onFriendlyCell(r, c) {
   if (!canEditFleet()) { if (G.locked) deployMsg('Fleet is locked in — waiting for the opposing commander.'); return; }
   const s = selShip(); if (!s) return;
   const chk = placementCheck(G.player, s.id, r, c, G.horiz);
   if (chk.valid) {
     placeShip(G.player, s.id, r, c, G.horiz);
-    Sound.play('place');
+    Sound.play('place', { pan: PAN.player });
     log(`${s.name} bow set at ${coordName(r, c)} (${G.horiz ? 'horizontal' : 'vertical'}).`, 'p');
     const next = G.player.ships.find(x => !x.placed); if (next) G.selected = next.id;
     deployMsg(next ? `${s.name} placed. Next: ${next.name}.` : 'All ships placed — ready for battle.');
@@ -1637,7 +2055,7 @@ function onFriendlyCell(r, c) {
 }
 function rotate() {
   if (!canEditFleet()) return;
-  G.horiz = !G.horiz; Sound.play('click');
+  G.horiz = !G.horiz; Sound.play('tab');
   const s = selShip();
   if (s && s.placed && !G.hoverCell) {
     if (placementCheck(G.player, s.id, s.r, s.c, G.horiz).valid) { placeShip(G.player, s.id, s.r, s.c, G.horiz); R.syncFleet(G.player); deployMsg(`${s.name} rotated ${G.horiz ? 'horizontal' : 'vertical'}.`); }
@@ -1672,8 +2090,34 @@ function startBattle() {
   const doctrine = G.aiChoice === 'random' ? 'Enemy doctrine: classified' : 'Enemy doctrine: ' + AI_PROFILES[G.profile];
   banner('Battle Stations', doctrine, 'player');
   log(`Battle stations! ${doctrine}.`, 'sys');
-  Sound.play('place');
+  Sound.play('ready');
+  if (R && R.heloVisit) R.heloVisit(G.player);
 }
+/**
+ * Stereo placement for combat sounds, matching the boards on screen: the
+ * friendly fleet lies to port, enemy waters to starboard. You can hear which
+ * board was struck without looking at it.
+ */
+const PAN = { player: -0.45, enemy: 0.5 };
+
+/**
+ * Plane guard. When the enemy carrier is one cell from going down, her escort
+ * gets airborne and roams Enemy Waters — over the board, never over the hull
+ * itself, so a PvP opponent's position is never given away by where it flies.
+ * It is still up there when the strike that finishes her arrives.
+ */
+function escortWatch(board) {
+  if (!R || !R.escort || G.phase !== 'battle') return;
+  const carrier = board.ships.find(s => s.id === 'carrier');
+  if (!carrier) return;
+  if (carrier.sunk) { R.escort('enemy', false); return; }
+  if (carrier.hits !== carrier.len - 1) return;
+  if (R.escort('enemy', true)) {
+    log('Rotor contact over Enemy Waters — the carrier has her plane guard up.', 'e');
+    announce('Enemy helicopter airborne over Enemy Waters');
+  }
+}
+
 /** Single entry point for "the local commander fires at Enemy Waters". */
 function playerFire(r, c) { return G.mode === 'pvp' ? pvpFire(r, c) : soloFire(r, c); }
 async function soloFire(r, c) {
@@ -1689,18 +2133,19 @@ async function soloFire(r, c) {
   if (res.gameOver) return finale('enemy', r, c, res, tok);
   setStatus(`Missile away → ${cn}`, 'player'); log(`Fire mission: ${cn}.`, 'p');
   updateStatsOnly(true);
-  Sound.play('launch', { big: res.result === 'sunk' });
+  Sound.play('launch', { big: res.result === 'sunk', pan: PAN.enemy });
   if (res.result === 'sunk') cineOn('Finishing Strike', '必殺', 'player');
-  await R.fire({ target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', label: cn });
+  await R.fire({ target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn });
   if (tok !== G.token) return;
   G.pending = null; R.mark('enemy', r, c, hit ? 'hit' : 'miss');
-  if (!hit) { Sound.play('miss'); callout('Miss', 'miss'); log(`${cn}: splash — no contact.`, 'p'); announce(`Miss at ${cn}`); }
-  else { Sound.play('hit', { big: res.result === 'sunk' }); callout('Direct Hit', 'hit'); log(`${cn}: DIRECT HIT!`, 'h'); announce(`Direct hit at ${cn}`); }
+  if (!hit) { Sound.play('miss', { pan: PAN.enemy }); callout('Miss', 'miss'); log(`${cn}: splash — no contact.`, 'p'); announce(`Miss at ${cn}`); }
+  else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.enemy }); callout('Direct Hit', 'hit'); log(`${cn}: DIRECT HIT!`, 'h'); announce(`Direct hit at ${cn}`); }
   setStatus(hit ? `Direct hit at ${cn}` : `Splash at ${cn} — no contact`, 'player'); updateStatsOnly();
+  escortWatch(G.enemy);
   if (res.result === 'sunk') {
     await sleep(650); if (tok !== G.token) return;
     setStatus(`Enemy ${res.ship.name} sinking`, 'player');
-    G.stats.sunk++; Sound.play('sink'); shockDOM(false);
+    G.stats.sunk++; Sound.play('sink', { pan: PAN.enemy }); shockDOM(false);
     banner(`Enemy ${res.ship.name} Sunk`, `Enemy Waters · ${res.ship.len}-cell vessel destroyed`, 'sunk');
     log(`Enemy ${res.ship.name} destroyed!`, 's'); announce(`Enemy ${res.ship.name} sunk`);
     updateHUD();
@@ -1729,19 +2174,19 @@ async function aiTurn(tok) {
   const cn = coordName(r, c);
   if (res.gameOver) return finale('player', r, c, res, tok);
   setStatus(`Incoming missile → ${cn}`, 'enemy'); log(`Enemy launch detected — inbound ${cn}.`, 'e');
-  Sound.play('launch', { big: res.result === 'sunk' });
+  Sound.play('launch', { big: res.result === 'sunk', pan: PAN.player });
   if (res.result === 'sunk') cineOn('Enemy Finishing Strike', '必殺', 'enemy');
-  await R.fire({ target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', label: cn });
+  await R.fire({ target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn });
   if (tok !== G.token) return;
   G.pending = null; R.mark('player', r, c, hit ? 'hit' : 'miss');
-  if (!hit) { Sound.play('miss'); callout('Enemy Missed', 'miss'); log(`${cn}: enemy round splashed harmlessly.`, 'e'); announce(`Enemy missed at ${cn}`); }
-  else { Sound.play('hit', { big: res.result === 'sunk' }); callout('Direct Hit', 'hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Enemy hit our ${res.ship.name} at ${cn}`); }
+  if (!hit) { Sound.play('miss', { pan: PAN.player }); callout('Enemy Missed', 'miss'); log(`${cn}: enemy round splashed harmlessly.`, 'e'); announce(`Enemy missed at ${cn}`); }
+  else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.player }); callout('Direct Hit', 'hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Enemy hit our ${res.ship.name} at ${cn}`); }
   renderRoster(); updateStatsOnly();
   setStatus(hit ? `Our ${res.ship.name} hit at ${cn}` : `Enemy round splashed at ${cn}`, 'enemy');
   if (res.result === 'sunk') {
     await sleep(650); if (tok !== G.token) return;
     setStatus(`Our ${res.ship.name} is going down`, 'alert');
-    Sound.play('sink'); shockDOM(false);
+    Sound.play('sink', { pan: PAN.player }); shockDOM(false);
     banner(`Our ${res.ship.name} Has Been Sunk`, `Friendly Fleet · ${res.ship.len}-cell vessel lost`, 'sunk');
     log(`Friendly ${res.ship.name} lost.`, 's'); announce(`Our ${res.ship.name} has been sunk`);
     await R.sink('player', res.ship);
@@ -1791,6 +2236,8 @@ function endGame(win) {
   // The enemy board is opened up whichever way the match went.
   R.revealShips('enemy', G.enemy);
   setStatus(win ? 'Victory — enemy fleet destroyed' : 'Defeat — friendly fleet destroyed', win ? 'player' : 'alert');
+  // The verdict sting lands after the blast has rolled away, not on top of it.
+  setTimeout(() => { if (G.phase === 'over') Sound.play(win ? 'victory' : 'defeat'); }, 700);
   log(win ? 'Operation Nightfall: VICTORY.' : 'Operation Nightfall: DEFEAT.', 's');
   logEnemyDisposition();
   updateHUD(); showResult();
@@ -1959,7 +2406,7 @@ async function lockFleet() {
     return;
   }
   PVP.myReady = true;
-  Sound.play('place');
+  Sound.play('ready');
   log('Fleet locked in and committed.', 'p');
   deployMsg(PVP.oppReady ? 'Both fleets locked — commencing battle.' : 'Fleet locked. Waiting for the opposing commander…');
   renderRoomInfo(); updateHUD();
@@ -1985,7 +2432,8 @@ function beginPvpBattle() {
   const who = G.turn === 'player' ? 'You have the first shot.' : 'Your opponent fires first.';
   banner('Battle Stations', `Room ${PVP.pin} · ${PVP.role === 'host' ? 'Player 1' : 'Player 2'}`, 'player');
   log(`Battle stations! Room ${PVP.pin}. ${who}`, 'sys');
-  Sound.play('place');
+  Sound.play('ready');
+  if (R.heloVisit) R.heloVisit(G.player);
   if (G.turn !== 'player') setStatus('Opponent’s turn — brace for incoming fire', 'enemy');
   startBattleWatchdog();
 }
@@ -2064,18 +2512,19 @@ async function playOutgoing(r, c, ruling, tok) {
   if (res.gameOver) { PVP.ending = true; publishReveal(); return finale('enemy', r, c, res, tok); }
   setStatus(`Missile away → ${cn}`, 'player');
   updateStatsOnly();
-  Sound.play('launch', { big: res.result === 'sunk' });
+  Sound.play('launch', { big: res.result === 'sunk', pan: PAN.enemy });
   if (res.result === 'sunk') cineOn('Finishing Strike', '必殺', 'player');
-  await R.fire({ target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', label: cn });
+  await R.fire({ target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn });
   if (tok !== G.token) return;
   G.pending = null; R.mark('enemy', r, c, hit ? 'hit' : 'miss');
-  if (!hit) { Sound.play('miss'); callout('Miss', 'miss'); log(`${cn}: splash — no contact.`, 'p'); announce(`Miss at ${cn}`); }
-  else { Sound.play('hit', { big: res.result === 'sunk' }); callout('Direct Hit', 'hit'); log(`${cn}: DIRECT HIT!`, 'h'); announce(`Direct hit at ${cn}`); }
+  if (!hit) { Sound.play('miss', { pan: PAN.enemy }); callout('Miss', 'miss'); log(`${cn}: splash — no contact.`, 'p'); announce(`Miss at ${cn}`); }
+  else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.enemy }); callout('Direct Hit', 'hit'); log(`${cn}: DIRECT HIT!`, 'h'); announce(`Direct hit at ${cn}`); }
   setStatus(hit ? `Direct hit at ${cn}` : `Splash at ${cn} — no contact`, 'player'); updateStatsOnly();
+  escortWatch(G.enemy);
   if (res.result === 'sunk') {
     await sleep(650); if (tok !== G.token) return;
     setStatus(`Enemy ${res.ship.name} sinking`, 'player');
-    G.stats.sunk++; Sound.play('sink'); shockDOM(false);
+    G.stats.sunk++; Sound.play('sink', { pan: PAN.enemy }); shockDOM(false);
     banner(`Enemy ${res.ship.name} Sunk`, `Enemy Waters · ${res.ship.len}-cell vessel destroyed`, 'sunk');
     log(`Enemy ${res.ship.name} destroyed!`, 's'); announce(`Enemy ${res.ship.name} sunk`);
     updateHUD();
@@ -2135,19 +2584,19 @@ async function playIncoming(r, c, res, tok) {
   G.pending = { side: 'player', i: idx(r, c), sunkId: res.result === 'sunk' ? res.ship.id : null };
   if (res.gameOver) return finale('player', r, c, res, tok);
   setStatus(`Incoming missile → ${cn}`, 'enemy'); log(`Opponent launch detected — inbound ${cn}.`, 'e');
-  Sound.play('launch', { big: res.result === 'sunk' });
+  Sound.play('launch', { big: res.result === 'sunk', pan: PAN.player });
   if (res.result === 'sunk') cineOn('Enemy Finishing Strike', '必殺', 'enemy');
-  await R.fire({ target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', label: cn });
+  await R.fire({ target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn });
   if (tok !== G.token) return;
   G.pending = null; R.mark('player', r, c, hit ? 'hit' : 'miss');
-  if (!hit) { Sound.play('miss'); callout('Enemy Missed', 'miss'); log(`${cn}: enemy round splashed harmlessly.`, 'e'); announce(`Opponent missed at ${cn}`); }
-  else { Sound.play('hit', { big: res.result === 'sunk' }); callout('Direct Hit', 'hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Opponent hit our ${res.ship.name} at ${cn}`); }
+  if (!hit) { Sound.play('miss', { pan: PAN.player }); callout('Enemy Missed', 'miss'); log(`${cn}: enemy round splashed harmlessly.`, 'e'); announce(`Opponent missed at ${cn}`); }
+  else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.player }); callout('Direct Hit', 'hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Opponent hit our ${res.ship.name} at ${cn}`); }
   renderRoster(); updateStatsOnly();
   setStatus(hit ? `Our ${res.ship.name} hit at ${cn}` : `Enemy round splashed at ${cn}`, 'enemy');
   if (res.result === 'sunk') {
     await sleep(650); if (tok !== G.token) return;
     setStatus(`Our ${res.ship.name} is going down`, 'alert');
-    Sound.play('sink'); shockDOM(false);
+    Sound.play('sink', { pan: PAN.player }); shockDOM(false);
     banner(`Our ${res.ship.name} Has Been Sunk`, `Friendly Fleet · ${res.ship.len}-cell vessel lost`, 'sunk');
     log(`Friendly ${res.ship.name} lost.`, 's'); announce(`Our ${res.ship.name} has been sunk`);
     await R.sink('player', res.ship);
@@ -2259,7 +2708,7 @@ function onOpponentPresence(online) {
   if (online) {
     document.body.classList.remove('oppgone');
     PVP.claimable = false; $('#btnClaim').disabled = true;
-    if (!firstSighting) log('Opponent is back on the channel.', 'sys');
+    if (!firstSighting) { Sound.play('notify'); log('Opponent is back on the channel.', 'sys'); }
     if (G.phase === 'battle') updateHUD();
     return;
   }
@@ -2269,6 +2718,7 @@ function onOpponentPresence(online) {
   PVP.claimable = false;
   PVP.graceEnds = Date.now() + GRACE_MS;
   $('#btnClaim').disabled = true;
+  Sound.play('alarm');
   log(`Opponent lost connection. Holding the line for ${Math.round(GRACE_MS / 1000)} seconds…`, 'sys');
   setStatus('Opponent disconnected — awaiting reconnection', 'alert');
   announce('Opponent disconnected');
@@ -2326,14 +2776,14 @@ function renderRematch() {
 }
 /** Called when the opponent's request first appears: announce it properly. */
 function announceRematchRequest() {
-  Sound.play('place');
+  Sound.play('notify');
   banner('Rematch Requested', 'Your opponent wants another round', 'player');
   log('Opponent has requested a rematch.', 's');
   announce('Your opponent wants a rematch');
 }
 async function requestRematch() {
   if (G.mode !== 'pvp' || PVP.myRematch) return;
-  Sound.unlock(); Sound.play('click');
+  Sound.unlock(); Sound.play('confirm');
   PVP.myRematch = true;
   renderRematch();
   try { await Net.setRematch(PVP.round); }
@@ -2422,6 +2872,7 @@ Net.H.lobby = lob => {
   // The guest has arrived: both clients move into deployment together.
   if (G.phase === 'lobby' && lob.guestUid && (lob.status === 'deploying' || lob.status === 'battle')) {
     lobbyMsg('lbWaitMsg', 'Opponent joined — deploying.', 'ok');
+    Sound.play('notify');
     log('Opponent joined the room.', 'sys');
     newGame('pvp');
     return;
@@ -2545,8 +2996,199 @@ function lobbyView(id, focusSel) {
   if (f) setTimeout(() => f.focus(), 40);
   // The code slots are painted, not native, so refresh them whenever they appear.
   if (id === 'lbJoinView') setTimeout(renderPinSlots, 60);
+  // The register is only on screen on the home view; nothing listens elsewhere.
+  if (id === 'lbHome') startRoomWatch(); else stopRoomWatch();
 }
 function lobbyMsg(id, text, cls) { const el = document.getElementById(id); if (!el) return; el.textContent = text || ''; el.className = 'lb-msg' + (cls ? ' ' + cls : ''); }
+
+/* ---------- one dialog for every irreversible thing ---------- */
+/**
+ * Ask before doing something that cannot be taken back.
+ * Focus lands on the safe button, and Escape means "no".
+ * @returns {Promise<boolean>} true only if they went through with it.
+ */
+function confirmAsk({ title, body, go = 'Confirm', stay = 'Cancel' }) {
+  return new Promise(resolve => {
+    $('#cfTitle').textContent = title;
+    $('#cfBody').textContent = body;
+    const yes = $('#cfGo'), no = $('#cfNo');
+    yes.textContent = go; no.textContent = stay;
+    const finish = v => {
+      yes.removeEventListener('click', onYes);
+      no.removeEventListener('click', onNo);
+      document.removeEventListener('keydown', onKey, true);
+      closeModal('confirm');
+      resolve(v);
+    };
+    const onYes = () => finish(true), onNo = () => finish(false);
+    // Capture phase: the global Escape handler must not get there first.
+    const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); } };
+    yes.addEventListener('click', onYes);
+    no.addEventListener('click', onNo);
+    document.addEventListener('keydown', onKey, true);
+    openModal('confirm', '#cfNo');
+  });
+}
+
+/* ---------- the way out ---------- */
+/** The Quit button only means something once there is a match to quit. */
+function updateQuitBtn() {
+  const b = $('#btnQuit'); if (!b) return;
+  const live = G.phase !== 'lobby' && G.phase !== 'boot';
+  b.hidden = !live;
+  b.querySelector('.lbl').textContent = G.mode === 'pvp' ? 'Leave' : 'Quit';
+}
+/** Tear down our own room and come back to the register. */
+async function closeOwnRoom() {
+  stopBattleWatchdog();
+  try { await Net.leave(); } catch (e) { /* best effort */ }
+  try { sessionStorage.removeItem(PVP_SESSION_KEY); } catch (e) { /* private mode */ }
+  PVP.pin = null; PVP.role = null; PVP.started = false; PVP.finished = false;
+  G.mode = 'solo';
+  log('Room closed.', 'sys');
+  lobbyMsg('lbHomeMsg', 'Room closed.', '');
+  lobbyView('lbHome', '#lbCreate');
+}
+/**
+ * Quit the current engagement. Solo just drops back to Command Entry; a PvP
+ * room has somebody on the other end of it, so the wording says plainly what
+ * leaving does to them before anything happens.
+ */
+async function quitMatch() {
+  const pvp = G.mode === 'pvp' && !!PVP.pin, host = PVP.role === 'host';
+  const ok = await confirmAsk({
+    title: pvp ? 'Leave the battle room?' : 'Abandon the engagement?',
+    body: pvp
+      ? (host
+        ? `Room ${PVP.pin} closes for both commanders and this match ends. Your opponent is told the host stood down.`
+        : `You give up your seat in room ${PVP.pin}. Your opponent may claim the victory.`)
+      : 'This battle ends and you return to Command Entry. Nothing is kept.',
+    go: pvp ? (host ? 'Close the room' : 'Leave the room') : 'Quit the battle',
+    stay: 'Stay on the bridge',
+  });
+  if (!ok) return;
+  Sound.play('back');
+  if (pvp) { await leaveRoom(); return; }
+  G.token++; clearQueue();
+  G.mode = 'solo';
+  log('Engagement abandoned. Returning to Command Entry.', 'sys');
+  enterLobbyState();
+  lobbyView('lbHome', '#lbCreate');
+}
+
+/* ---------- the fleet register: rooms other commanders have open ----------
+   A live view of the register node. It is deliberately read-only gossip: the
+   only thing you can do from here is walk into a room that is still waiting,
+   or close your own. */
+const RM = { off: null, rooms: {}, timer: 0, starting: false };
+const RM_CHIP = { waiting: ['open', 'Open'], deploying: ['live', 'Deploying'], battle: ['live', 'In battle'], over: ['done', 'Finished'] };
+function agoText(ms) {
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (s < 90) return 'just now';
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} min ago`;
+  return `${Math.floor(m / 60)}h ${m % 60}m ago`;
+}
+/** The rooms worth showing: alive, not stale, newest and joinable first. */
+function liveRooms() {
+  const now = Date.now(), out = [];
+  for (const key of Object.keys(RM.rooms || {})) {
+    const r = RM.rooms[key];
+    if (!/^\d{4}$/.test(key) || !r || typeof r !== 'object') continue;
+    const created = typeof r.createdAt === 'number' ? r.createdAt : 0;
+    if (!created || now - created > ROOM_TTL_MS) continue;          // outlived its code
+    const status = String(r.status || 'waiting');
+    if (status === 'closed') continue;
+    // A finished room is worth a glance for a few minutes, then it is history.
+    if (status === 'over' && now - (r.updatedAt || created) > 10 * 60 * 1000) continue;
+    out.push({ pin: key, status, created, players: r.players === 2 ? 2 : 1, round: r.round || 0 });
+  }
+  const rank = r => (r.status === 'waiting' ? 0 : r.status === 'over' ? 2 : 1);
+  out.sort((a, b) => rank(a) - rank(b) || b.created - a.created);
+  return out.slice(0, 24);
+}
+function renderRooms() {
+  const box = $('#lbRooms'); if (!box || box.hidden) return;
+  const list = $('#lbRoomList'), rooms = liveRooms();
+  const open = rooms.filter(r => r.status === 'waiting' && r.pin !== PVP.pin).length;
+  const live = rooms.filter(r => r.status === 'deploying' || r.status === 'battle').length;
+  $('#lbRoomCount').textContent = `${open} open · ${live} in battle`;
+  list.textContent = '';
+  if (!rooms.length) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = 'Nothing on the net right now. Open a room and it appears here for everyone.';
+    list.append(li);
+    return;
+  }
+  for (const r of rooms) {
+    const mine = r.pin === PVP.pin;
+    const li = document.createElement('li');
+    li.className = 'lb-room' + (mine ? ' mine' : '');
+    const code = document.createElement('div'); code.className = 'code';
+    for (const ch of r.pin) { const b = document.createElement('b'); b.textContent = ch; code.append(b); }
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const line = document.createElement('span'); line.className = 's';
+    const [cls, label] = RM_CHIP[r.status] || RM_CHIP.waiting;
+    const chip = document.createElement('i'); chip.className = 'rm-chip ' + cls; chip.textContent = label;
+    line.append(chip, document.createTextNode(
+      mine ? 'Your room' : r.players === 2 ? 'Two commanders aboard' : 'One commander waiting'));
+    const sub = document.createElement('span'); sub.className = 'a';
+    sub.textContent = `Opened ${agoText(r.created)}${r.round ? ` · round ${r.round + 1}` : ''}`;
+    meta.append(line, sub);
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn sm';
+    if (mine) {
+      btn.classList.add('warn'); btn.textContent = '✕ Close';
+      btn.addEventListener('click', async () => {
+        const ok = await confirmAsk({
+          title: 'Close your room?', body: `Room ${r.pin} is taken off the register and nobody can join it.`,
+          go: 'Close the room', stay: 'Keep it open',
+        });
+        if (ok) { Sound.play('back'); closeOwnRoom(); }
+      });
+    } else if (r.status === 'waiting') {
+      btn.classList.add('primary'); btn.textContent = 'Join';
+      btn.addEventListener('click', () => { Sound.unlock(); Sound.play('select'); joinRoomByPin(r.pin); });
+    } else {
+      btn.disabled = true; btn.textContent = r.status === 'over' ? 'Finished' : 'In progress';
+    }
+    li.append(code, meta, btn);
+    list.append(li);
+  }
+  // Only fade the bottom edge when there is genuinely something below it.
+  list.classList.toggle('over', list.scrollHeight > list.clientHeight + 2);
+}
+async function startRoomWatch() {
+  const box = $('#lbRooms');
+  // Net.uid: only once the channel is actually up, so this never races the
+  // lobby's own sign-in on the way in.
+  if (!box || RM.off || RM.starting || !Net.configured() || !Net.uid) return;
+  RM.starting = true;
+  box.hidden = false;
+  lobbyMsg('lbRoomsMsg', '');
+  renderRooms();
+  try {
+    RM.off = await Net.watchRooms((rooms, err) => {
+      if (err) {
+        // Almost always the one cause: the updated rules have not been published.
+        console.warn('register unreadable', err);
+        lobbyMsg('lbRoomsMsg', 'The register is not readable on this installation.', 'bad');
+        return;
+      }
+      RM.rooms = rooms || {};
+      lobbyMsg('lbRoomsMsg', '');
+      renderRooms();
+    });
+  } catch (e) { box.hidden = true; RM.starting = false; return; }
+  RM.starting = false;
+  clearInterval(RM.timer);
+  RM.timer = setInterval(renderRooms, 30000);      // keep "4 min ago" honest
+}
+function stopRoomWatch() {
+  if (RM.off) { try { RM.off(); } catch (e) { /* already gone */ } RM.off = null; }
+  clearInterval(RM.timer); RM.timer = 0;
+}
 /** Paint a room code across the four display plates. */
 function renderPin(pin) {
   const d = String(pin == null ? '' : pin).padEnd(4, '-').slice(0, 4);
@@ -2627,10 +3269,12 @@ async function createRoom() {
     $('#lbWaitTxt').textContent = 'Waiting for opponent to join…';
     lobbyMsg('lbWaitMsg', '');
     lobbyView('lbWait', '#lbCopyPin');
+    Sound.play('confirm');
     log(`Room ${p} opened. Waiting for a second commander.`, 'sys');
   } catch (e) {
     console.warn('createRoom', e);
     lobbyView('lbHome'); lobbyMsg('lbHomeMsg', netError(e), 'bad');
+    Sound.play('error');
   }
 }
 async function joinRoomByPin(raw) {
@@ -2644,6 +3288,7 @@ async function joinRoomByPin(raw) {
     await enterRoom(true);
     G.mode = 'pvp';
     lobbyMsg('lbJoinMsg', 'Joined — deploying.', 'ok');
+    Sound.play('confirm');
     log(`Joined room ${p} as Player 2.`, 'sys');
     if (G.phase === 'lobby') newGame('pvp');     // the lobby listener may already have done this
   } catch (e) {
@@ -2788,20 +3433,22 @@ function initLobby() {
   const crest = document.querySelector('.brand svg').innerHTML;
   $('#lobbyCrest').innerHTML = crest.replace(/id="(\w+)"/g, 'id="B$1"').replace(/url\(#(\w+)\)/g, 'url(#B$1)');
 
-  $('#lbSolo').addEventListener('click', () => { Sound.unlock(); Sound.play('click'); newGame('solo'); });
-  $('#lbCreate').addEventListener('click', () => { Sound.unlock(); Sound.play('click'); createRoom(); });
+  $('#lbSolo').addEventListener('click', () => { Sound.unlock(); Sound.play('confirm'); newGame('solo'); });
+  $('#lbCreate').addEventListener('click', () => { Sound.unlock(); Sound.play('select'); createRoom(); });
   $('#lbJoin').addEventListener('click', () => {
-    Sound.unlock(); Sound.play('click');
+    Sound.unlock(); Sound.play('select');
     lobbyMsg('lbJoinMsg', ''); lobbyView('lbJoinView', '#lbPinIn');
   });
-  $('#lbJoinBack').addEventListener('click', () => { lobbyMsg('lbHomeMsg', ''); lobbyView('lbHome', '#lbCreate'); });
-  $('#lbBusyBack').addEventListener('click', () => { lobbyMsg('lbHomeMsg', ''); lobbyView('lbHome', '#lbCreate'); });
-  $('#lbJoinGo').addEventListener('click', () => joinRoomByPin($('#lbPinIn').value));
-  $('#lbJoinForm').addEventListener('submit', e => { e.preventDefault(); joinRoomByPin($('#lbPinIn').value); });
+  $('#lbJoinBack').addEventListener('click', () => { Sound.play('back'); lobbyMsg('lbHomeMsg', ''); lobbyView('lbHome', '#lbCreate'); });
+  $('#lbBusyBack').addEventListener('click', () => { Sound.play('back'); lobbyMsg('lbHomeMsg', ''); lobbyView('lbHome', '#lbCreate'); });
+  $('#lbJoinGo').addEventListener('click', () => { Sound.unlock(); joinRoomByPin($('#lbPinIn').value); });
+  $('#lbJoinForm').addEventListener('submit', e => { e.preventDefault(); Sound.unlock(); joinRoomByPin($('#lbPinIn').value); });
   const pinIn = $('#lbPinIn');
   pinIn.addEventListener('input', e => {
     e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
-    if (e.target.value.length === 4) lobbyMsg('lbJoinMsg', '');
+    // One soft key tick per digit that lands in a slot, and a lift on the last.
+    if (e.target.value.length) Sound.play('type');
+    if (e.target.value.length === 4) { lobbyMsg('lbJoinMsg', ''); Sound.play('select'); }
     renderPinSlots();
   });
   // The real input sits invisibly over the slots; keep the two in step.
@@ -2809,13 +3456,12 @@ function initLobby() {
   pinIn.addEventListener('blur', renderPinSlots);
   pinIn.addEventListener('keyup', renderPinSlots);
   $('#lbJoinForm').addEventListener('click', () => pinIn.focus());
-  $('#lbCancel').addEventListener('click', async () => {
-    await Net.leave();
-    try { sessionStorage.removeItem(PVP_SESSION_KEY); } catch (e) { /* ignore */ }
-    PVP.pin = null; PVP.role = null; G.mode = 'solo';
-    log('Room closed.', 'sys');
-    lobbyMsg('lbHomeMsg', 'Room closed.', '');
-    lobbyView('lbHome', '#lbCreate');
+  $('#lbCancel').addEventListener('click', async () => { Sound.play('back'); await closeOwnRoom(); });
+  $('#lbRoomsRefresh').addEventListener('click', () => {
+    Sound.play('click');
+    // Drop the listener and take it from the top: the quickest way to shake out
+    // a socket that has quietly gone stale.
+    stopRoomWatch(); startRoomWatch();
   });
 
   const copy = async (text, btn, okLabel) => {
@@ -2827,8 +3473,8 @@ function initLobby() {
         ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
       }
-      btn.textContent = okLabel;
-    } catch (e) { btn.textContent = '⚠ Copy failed'; }
+      btn.textContent = okLabel; Sound.play('click');
+    } catch (e) { btn.textContent = '⚠ Copy failed'; Sound.play('error'); }
     setTimeout(() => { btn.textContent = original; }, 1600);
   };
   $('#lbCopyPin').addEventListener('click', e => copy(PVP.pin || '', e.currentTarget, '✓ Code copied'));
@@ -2840,6 +3486,7 @@ function initLobby() {
   $('#btnRematch').addEventListener('click', requestRematch);
   $('#btnLeaveRoom').addEventListener('click', () => { closeModal('result'); leaveRoom(); });
   $('#btnLeaveMatch').addEventListener('click', leaveRoom);
+  $('#btnQuit').addEventListener('click', quitMatch);
   $('#btnClaim').addEventListener('click', claimVictory);
 }
 
@@ -2848,6 +3495,7 @@ async function openCommandEntry() {
   enterLobbyState();
   lobbyView('lbHome');
   const ok = await probeRelay();
+  if (ok) startRoomWatch();                    // the channel is up: open the register
   const sess = readSession();
   if (ok && sess) { await resumeSession(sess); return; }
   const qp = new URLSearchParams(location.search).get('room');
@@ -3016,8 +3664,20 @@ function safeRect() {
 
 /* modals */
 let lastFocus = null;
-function openModal(id, focusSel) { lastFocus = document.activeElement; const m = document.getElementById(id); m.classList.add('open'); const f = focusSel ? m.querySelector(focusSel) : m.querySelector('button'); f && setTimeout(() => f.focus(), 30); }
-function closeModal(id) { const m = document.getElementById(id); if (!m.classList.contains('open')) return; m.classList.remove('open'); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+function openModal(id, focusSel) {
+  lastFocus = document.activeElement;
+  const m = document.getElementById(id);
+  if (!m.classList.contains('open')) Sound.play('open');
+  m.classList.add('open');
+  const f = focusSel ? m.querySelector(focusSel) : m.querySelector('button');
+  f && setTimeout(() => f.focus(), 30);
+}
+function closeModal(id) {
+  const m = document.getElementById(id);
+  if (!m.classList.contains('open')) return;
+  m.classList.remove('open'); Sound.play('close');
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
 const isOpen = id => document.getElementById(id).classList.contains('open');
 function showResult() {
   const win = G.result === 'win';
@@ -3075,6 +3735,8 @@ const SETTING_DEFS = [
     { key: 'hitCam', label: 'Hit cam', desc: 'When a rocket’s flame turns blue, the camera swings out to show it in full flight, then returns to your view.', def: true },
     { key: 'bulletTime', label: 'Bullet-time', desc: 'Slow motion just before a hit lands, and a freeze-frame on finishing strikes.', def: true },
     { key: 'finisherCam', label: 'Finishing-strike cinematic', desc: 'Chase camera for the rocket that sinks a ship.', def: true },
+    { key: 'airUnits', label: 'Air units', desc: 'The enemy carrier puts her plane guard up when she is one cell from going down — and it is still up there when the strike that finishes her arrives. Your own carrier gets the occasional visitor.', def: true },
+    { key: 'waterFx', label: 'Blast–water interaction', desc: 'Explosions punch a crater in the sea, throw a column of water up, and send a wave out across it.', def: true },
     { key: 'anime', label: 'Anime overlays', desc: 'Letterbox bars, speed lines, title cards and the tracking frame.', def: true },
   ]],
   ['Effects', [
@@ -3097,7 +3759,8 @@ const SETTING_DEFS = [
   ]],
   ['Audio', [
     { key: 'sound', label: 'Sound', def: true },
-    { key: 'volume', label: 'Volume', type: 'range', def: 80 },
+    { key: 'volume', label: 'Volume', type: 'range', def: 80, preview: 'select' },
+    { key: 'uiVolume', label: 'Interface sounds', type: 'range', def: 60, preview: 'click', desc: 'Clicks, hovers and key ticks. Drag to zero to leave only the guns.' },
   ]],
 ];
 const SET = {};
@@ -3109,7 +3772,8 @@ function applySettings() {
   setReduced(SET.reduced);
   document.body.classList.toggle('no-anime', !SET.anime);
   document.body.classList.toggle('lock-panels', !!SET.lockPanels);
-  Sound.setMuted(!SET.sound); Sound.setVolume(SET.volume / 100); syncSoundButton();
+  Sound.setMuted(!SET.sound); Sound.setVolume(SET.volume / 100);
+  Sound.setUiLevel((SET.uiVolume == null ? 60 : SET.uiVolume) / 100); syncSoundButton();
   if (!SET.tooltips) hideTip();
   if (R && R.applySettings) R.applySettings(SET);
   for (const [, items] of SETTING_DEFS) for (const it of items) {
@@ -3127,8 +3791,13 @@ function buildSettingsUI() {
       row.innerHTML = `<label for="${id}"><div class="sl">${it.label}</div>${it.desc ? `<div class="sd">${it.desc}</div>` : ''}</label>`;
       let ctl;
       if (it.type === 'select') { ctl = document.createElement('select'); ctl.id = id; for (const [v, t] of it.options) ctl.add(new Option(t, v)); ctl.addEventListener('change', () => setSetting(it.key, ctl.value)); row.appendChild(ctl); }
-      else if (it.type === 'range') { ctl = document.createElement('input'); ctl.type = 'range'; ctl.min = 0; ctl.max = 100; ctl.id = id; ctl.addEventListener('input', () => setSetting(it.key, +ctl.value)); row.appendChild(ctl); }
-      else { const w = document.createElement('span'); w.className = 'switch'; w.innerHTML = `<input type="checkbox" id="${id}" role="switch"><span></span>`; ctl = w.querySelector('input'); ctl.addEventListener('change', () => { Sound.play('click'); setSetting(it.key, ctl.checked); }); row.appendChild(w); }
+      else if (it.type === 'range') {
+        ctl = document.createElement('input'); ctl.type = 'range'; ctl.min = 0; ctl.max = 100; ctl.id = id;
+        // A volume slider you cannot hear is guesswork: tick as it moves.
+        ctl.addEventListener('input', () => { setSetting(it.key, +ctl.value); if (it.preview) Sound.play(it.preview); });
+        row.appendChild(ctl);
+      }
+      else { const w = document.createElement('span'); w.className = 'switch'; w.innerHTML = `<input type="checkbox" id="${id}" role="switch"><span></span>`; ctl = w.querySelector('input'); ctl.addEventListener('change', () => { Sound.play(ctl.checked ? 'toggleOn' : 'toggleOff'); setSetting(it.key, ctl.checked); }); row.appendChild(w); }
       body.appendChild(row);
     }
   }
@@ -3209,6 +3878,36 @@ function drawRadar(now) {
   g.restore();
 }
 
+/**
+ * The interface's house voice: a breath as the pointer arrives on a control, a
+ * dry tick as it goes down. Controls that already say something more specific —
+ * a mode card, a camera preset, a settings switch — are listed in VOICED and
+ * keep only their own sound, so nothing ever doubles up. Both are delegated, so
+ * controls built later (the roster, the fleet report) are covered for free.
+ */
+const VOICED = ['.lb-path', '.collapse-btn', '[role="switch"]', '[data-cam]', '#btnPanels', '#btnRotate',
+  '#btnRandom', '#btnClear', '#btnStart', '#lbJoinBack', '#lbBusyBack', '#lbCancel',
+  '#lbCopyPin', '#lbCopyLink', '#lbJoinGo',
+  '#btnQuit', '#cfGo', '#cfNo', '#lbRoomsRefresh', '.lb-room .btn'].join(',');
+function wireInterfaceSounds() {
+  const CTRL = 'button,select,[role="button"],[role="switch"]';
+  const ctrlAt = node => {
+    const el = node && node.nodeType === 1 ? node.closest(CTRL) : null;
+    return el && !el.disabled && !el.getAttribute('aria-disabled') ? el : null;
+  };
+  // pointerenter does not bubble, so read the crossing out of pointerover.
+  document.addEventListener('pointerover', e => {
+    const el = ctrlAt(e.target); if (!el) return;
+    if (ctrlAt(e.relatedTarget) === el) return;            // moved within the same control
+    Sound.play('hover');
+  });
+  document.addEventListener('pointerdown', e => {
+    const el = ctrlAt(e.target); if (!el) return;
+    Sound.unlock();                                        // this is the gesture audio waits for
+    if (!el.matches(VOICED)) Sound.play('click');
+  }, { passive: true });
+}
+
 function initHUD() {
   // copy the insignia into the loading screen
   const logo = document.querySelector('.brand svg').innerHTML; document.querySelector('#loading svg').innerHTML = logo.replace(/id="(\w+)"/g, 'id="L$1"').replace(/url\(#(\w+)\)/g, 'url(#L$1)');
@@ -3219,8 +3918,9 @@ function initHUD() {
   $('#btnResetLayout').addEventListener('click', () => { resetLayout(); log('Panel layout reset.', 'sys'); });
   $('#btnResetSettings').addEventListener('click', () => { for (const [, items] of SETTING_DEFS) for (const it of items) SET[it.key] = it.def; SET.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; saveSettings(); applySettings(); });
   $('#btnOffline3').addEventListener('click', () => { closeModal('settings'); switchToFallback('manual switch'); });
-  document.querySelectorAll('.collapse-btn').forEach(b => b.addEventListener('click', () => { const id = b.dataset.collapse; setPanelCollapsed(id, !document.getElementById(id).classList.contains('collapsed')); }));
+  document.querySelectorAll('.collapse-btn').forEach(b => b.addEventListener('click', () => { const id = b.dataset.collapse; Sound.play('tab'); setPanelCollapsed(id, !document.getElementById(id).classList.contains('collapsed')); }));
   $('#btnPanels').addEventListener('click', () => {
+    Sound.play('tab');
     const hidden = document.body.classList.toggle('panels-hidden'); const b = $('#btnPanels');
     b.setAttribute('aria-pressed', String(hidden)); b.setAttribute('aria-label', hidden ? 'Show panels' : 'Hide panels'); b.querySelector('.lbl').textContent = hidden ? 'Show Panels' : 'Hide Panels';
     onLayoutChange();
@@ -3230,12 +3930,12 @@ function initHUD() {
   $('#helpClose').addEventListener('click', () => closeModal('help'));
   $('#help').addEventListener('click', e => { if (e.target.id === 'help') closeModal('help'); });
   $('#btnRotate').addEventListener('click', rotate);
-  $('#btnRandom').addEventListener('click', () => { if (!canEditFleet()) return; randomizeBoard(G.player); Sound.play('place'); R.syncFleet(G.player); deployMsg('Fleet randomized.'); log('Fleet randomized.', 'p'); renderRoster(); refreshGhost(); updateHUD(); });
+  $('#btnRandom').addEventListener('click', () => { if (!canEditFleet()) return; randomizeBoard(G.player); Sound.play('place', { pan: PAN.player }); R.syncFleet(G.player); deployMsg('Fleet randomized.'); log('Fleet randomized.', 'p'); renderRoster(); refreshGhost(); updateHUD(); });
   $('#btnClear').addEventListener('click', () => { if (!canEditFleet()) return; clearBoard(G.player); G.selected = 'carrier'; Sound.play('click'); R.syncFleet(G.player); deployMsg('Fleet cleared. Select a ship and click a Friendly Fleet cell.'); renderRoster(); refreshGhost(); updateHUD(); });
   $('#btnStart').addEventListener('click', startBattle);
   $('#aiSelect').addEventListener('change', e => { G.aiChoice = e.target.value; });
   document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => {
-    if (!R) return; const a = b.dataset.cam; Sound.play('click');
+    if (!R) return; const a = b.dataset.cam; Sound.play('tab');
     if (a === 'zoomin') R.cam.zoom(0.8); else if (a === 'zoomout') R.cam.zoom(1.25); else if (a === 'fit') R.cam.fit(); else if (a === 'reset') R.cam.reset(); else R.cam.preset(a);
   }));
   $('#coordForm').addEventListener('submit', e => {
@@ -3266,6 +3966,7 @@ function initHUD() {
     else if (e.key === 'h' || e.key === 'H' || e.key === '?') { isOpen('help') ? closeModal('help') : openModal('help', '#coordIn'); }
     else if (e.key === 'm' || e.key === 'M') toggleSound();
   });
+  wireInterfaceSounds();
   const unlock = () => Sound.unlock();
   addEventListener('pointerdown', unlock, { passive: true }); addEventListener('keydown', unlock);
   addEventListener('resize', () => { restoreLayout(); if (R) R.resize(); });
@@ -3306,6 +4007,17 @@ const RCB = {
     if (type === 'split') cineBurst(); else if (type === 'impact') impactFrame();
     else if (type === 'track-on') { if (SET.anime) { $('#track b').textContent = `TRACKING · ${arg || ''}`; document.body.classList.add('tracking'); } }
     else if (type === 'track-off') document.body.classList.remove('tracking');
+    // the renderer knows where things are on screen; the sound lives out here
+    else if (type === 'water') Sound.play('waterColumn', { pan: arg.pan, power: clamp(arg.power, 0.3, 2.2) });
+    else if (type === 'helo-down') {
+      Sound.play('heloDown', { pan: arg.pan });
+      log('Enemy plane guard knocked down — a sub-rocket broke formation and took it.', 's');
+      announce('Enemy helicopter destroyed');
+    }
+    else if (type === 'rotor') {
+      if (arg && arg.on) { Sound.rotorStart(arg.pan || 0); Sound.rotorMove(arg.pan || 0, arg.level == null ? 1 : arg.level); }
+      else Sound.rotorStop();
+    }
   },
 };
 
@@ -3503,15 +4215,78 @@ function createThreeRenderer(THREE, host, cb) {
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 48, 24), skyMat); sky.renderOrder = -10; scene.add(sky);
 
-  /* ---- animated ocean ---- */
+  /* ---- animated ocean ----
+     The surface is a radial disc rather than a uniform grid: vertices crowd
+     into the water the fleets are fighting over, where a blast wave has to be
+     real geometry to read at all, and thin out to the horizon where nobody is
+     looking closely. A uniform grid of the same inner resolution would be
+     about a million vertices; this is forty thousand. */
+  function oceanDisc(R, innerR, innerStep, growth, sectors) {
+    const radii = [];
+    for (let r = innerStep; r <= innerR; r += innerStep) radii.push(r);
+    for (let r = innerR * growth; r < R; r *= growth) radii.push(r);
+    radii.push(R);
+    const rings = radii.length, pos = new Float32Array((rings * sectors + 1) * 3), tri = [];
+    for (let i = 0; i < rings; i++) for (let j = 0; j < sectors; j++) {
+      const a = (j / sectors) * Math.PI * 2, k = (1 + i * sectors + j) * 3;
+      pos[k] = Math.cos(a) * radii[i]; pos[k + 2] = Math.sin(a) * radii[i];
+    }
+    const at = (i, j) => 1 + i * sectors + (j % sectors);
+    for (let j = 0; j < sectors; j++) tri.push(0, at(0, j), at(0, j + 1));
+    for (let i = 0; i < rings - 1; i++) for (let j = 0; j < sectors; j++) {
+      const a = at(i, j), b = at(i, j + 1), c2 = at(i + 1, j), d = at(i + 1, j + 1);
+      tri.push(a, c2, d, a, d, b);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(tri), 1));
+    g.boundingSphere = new THREE.Sphere(new V3(), R * 1.01);
+    return g;
+  }
+  /* Up to four live disturbances: (x, z, age in seconds — negative is idle, strength). */
+  const NBLAST = 4;
+  const blastU = { value: [new THREE.Vector4(0, 0, -1, 0), new THREE.Vector4(0, 0, -1, 0), new THREE.Vector4(0, 0, -1, 0), new THREE.Vector4(0, 0, -1, 0)] };
+  const blastOnU = { value: 0 };
+  /* Shared by the ocean's vertex and fragment stages: one height field, so the
+     geometry that heaves and the light that plays on it can never disagree. */
+  const BLAST_GLSL = `uniform vec4 uBlast[${NBLAST}]; uniform float uBlastOn;
+    float blastH(vec2 p){
+      if (uBlastOn < 0.5) return 0.0;
+      float h = 0.0;
+      for (int i = 0; i < ${NBLAST}; i++){
+        float age = uBlast[i].z; if (age < 0.0) continue;
+        float amp = uBlast[i].w, d = length(p - uBlast[i].xy);
+        /* Scale is everything here. A cell of the board is a shade over one
+           unit across and a hull stands a quarter of a unit out of the water,
+           so a shell works a couple of cells of sea and lifts a crest you
+           could measure against a deck rail — not a hill. A warhead reaches
+           most of a board. Both the speed of the front and how far it carries
+           come off the charge. */
+        float reach = 1.6 + amp*1.5, fade = exp(-(d*d)/(reach*reach));
+        float w = 0.75 + age*0.45, q = (d - age*(3.0 + amp*1.1))/w;
+        /* a ring of perfectly even height is a machined part, not a sea, so
+           let the crest run a little high and low around its circumference */
+        vec2 dir = (p - uBlast[i].xy)/max(d, 0.001);
+        float brk = 0.84 + 0.16*sin(dir.x*9.0 + dir.y*14.0 + age*3.0);
+        h += amp*0.22*brk*fade*exp(-q*q)*cos(q*3.14159);
+        /* the ripples trailing the front: a single clean ring reads as a
+           sculpture, and it is the train behind it that reads as water */
+        h += amp*0.07*fade*exp(-q*q*0.12)*exp(-age*0.8)*sin(q*2.4 - age*5.0);
+        /* and the hole the blast punched collapses, rebounds, settles */
+        float cav = exp(-(d*d)/(0.35 + amp*amp*0.5))*exp(-age*1.4);
+        h -= amp*0.42*cav*cos(min(age, 1.5)*3.6);
+      }
+      return h; }`;
   const oceanMat = new THREE.ShaderMaterial({
-    fog: false,
+    fog: false, side: THREE.DoubleSide,
     uniforms: { uTime: timeU, uDeep: { value: new Col(0x041019) }, uShallow: { value: new Col(0x0f3142) }, uSkyH: { value: new Col(0xd97c62) }, uSkyT: { value: new Col(0x2b2a58) },
-      uSun: { value: sunDir }, uFog: { value: FOG }, uFogNear: { value: 50 }, uFogFar: { value: 330 } },
+      uSun: { value: sunDir }, uFog: { value: FOG }, uFogNear: { value: 50 }, uFogFar: { value: 330 }, uBlast: blastU, uBlastOn: blastOnU },
     vertexShader: `uniform float uTime; varying vec3 vW;
+      ${BLAST_GLSL}
       float wave(vec2 p){ return sin(p.x*0.16+uTime*0.7)*0.16 + sin(p.y*0.21-uTime*0.9)*0.13 + sin((p.x+p.y)*0.11+uTime*0.5)*0.12; }
-      void main(){ vec4 w = modelMatrix*vec4(position,1.0); w.y += wave(w.xz); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+      void main(){ vec4 w = modelMatrix*vec4(position,1.0); w.y += wave(w.xz) + blastH(w.xz); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `uniform float uTime, uFogNear, uFogFar; uniform vec3 uDeep,uShallow,uSkyH,uSkyT,uSun,uFog; varying vec3 vW;
+      ${BLAST_GLSL}
       vec2 grad(vec2 p, float det){ vec2 g = vec2(0.0);
         g.x += 0.0256*cos(p.x*0.16+uTime*0.7); g.y += 0.0273*cos(p.y*0.21-uTime*0.9);
         g += vec2(0.0132)*cos((p.x+p.y)*0.11+uTime*0.5);
@@ -3521,21 +4296,55 @@ function createThreeRenderer(THREE, host, cb) {
         vec2 d4 = vec2(-0.8,-0.55); g += det*d4*6.3*0.004*cos(dot(p,d4)*6.3+uTime*4.3);
         return g; }
       void main(){ float dist = length(cameraPosition - vW); float det = 1.0 - smoothstep(18.0, 70.0, dist);
-        vec2 g = grad(vW.xz, det); vec3 n = normalize(vec3(-g.x,1.0,-g.y));
+        vec2 g = grad(vW.xz, det);
+        float bh = 0.0;
+        if (uBlastOn > 0.5){                       /* slope of the disturbance, by difference */
+          float e = 0.3; bh = blastH(vW.xz);
+          g += vec2(blastH(vW.xz+vec2(e,0.0)) - blastH(vW.xz-vec2(e,0.0)),
+                    blastH(vW.xz+vec2(0.0,e)) - blastH(vW.xz-vec2(0.0,e)))/(2.0*e);
+        }
+        vec3 n = normalize(vec3(-g.x,1.0,-g.y));
         vec3 v = normalize(cameraPosition - vW);
         float fres = 0.04 + 0.86*pow(1.0-max(dot(n,v),0.0),5.0);
         vec3 r = reflect(-v,n); vec3 skyc = mix(uSkyH, uSkyT, smoothstep(0.0,0.45,r.y));
         vec3 water = mix(uDeep, uShallow, clamp(0.45 + n.x*3.0 + n.z*2.0, 0.0, 1.0)*0.7);
         vec3 col = mix(water, skyc, fres);
         float sd = max(dot(r,uSun),0.0); col += vec3(1.0,0.72,0.48)*pow(sd,240.0)*2.6 + vec3(0.9,0.42,0.28)*pow(sd,16.0)*0.13;
+        /* Churned water goes white, but only where it is genuinely breaking:
+           blanket the crests and the sea turns into poured plaster. Keep it to
+           the tops and the steepest faces, and let the water read through. */
+        float foam = smoothstep(0.22, 0.75, max(bh, 0.0))*0.50 + smoothstep(0.50, 1.30, length(g))*0.30;
+        col = mix(col, vec3(0.80,0.90,0.95), clamp(foam, 0.0, 0.60));
         col = mix(col, uFog, smoothstep(uFogNear, uFogFar, dist));
         gl_FragColor = vec4(col,1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
-  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000, 200, 200), oceanMat);
-  ocean.rotation.x = -Math.PI / 2; ocean.position.y = -0.4; ocean.renderOrder = -5; scene.add(ocean);
+  const oceanGeo = oceanDisc(520, 26, 0.26, 1.035, 224);
+  const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+  ocean.position.y = -0.4; ocean.renderOrder = -5; ocean.frustumCulled = false; scene.add(ocean);
+  /* ---- blast registry: the sea's side of an explosion ---- */
+  const blasts = [];
+  function waterBlast(pos, amp, delay = 0) {
+    if (!cb.settings().waterFx) return;
+    if (cb.reducedMotion()) amp *= 0.5;
+    if (blasts.length > 24) blasts.shift();
+    blasts.push({ x: pos.x, z: pos.z, amp, t: -delay, life: 4.5 + amp * 1.6 });   // big water takes longer to lie down
+  }
+  const blastIdle = () => { for (const u of blastU.value) u.set(0, 0, -1, 0); blastOnU.value = 0; };
+  function updateBlasts(dt) {
+    if (!blasts.length) { if (blastOnU.value) blastIdle(); return; }
+    for (let i = blasts.length - 1; i >= 0; i--) { blasts[i].t += dt; if (blasts[i].t > blasts[i].life) blasts.splice(i, 1); }
+    // Only four fit on the surface at once. Give the slots to the four that
+    // started most recently, so a fresh detonation is never the one left out.
+    const live = blasts.filter(b => b.t >= 0).sort((a, b) => a.t - b.t);
+    for (let i = 0; i < NBLAST; i++) {
+      const b = live[i], u = blastU.value[i];
+      if (b) u.set(b.x, b.z, b.t, b.amp); else u.set(0, 0, -1, 0);
+    }
+    blastOnU.value = live.length ? 1 : 0;
+  }
 
   /* ---- distant low-poly islands ---- */
   const islandMat = new THREE.MeshStandardMaterial({ color: 0x241f30, roughness: 1, flatShading: true });
@@ -3942,7 +4751,7 @@ function createThreeRenderer(THREE, host, cb) {
   const TC = [new Col(), new Col(), new Col()];
   const bez = (a, b, c, t, o) => { const u = 1 - t; return o.set(0, 0, 0).addScaledVector(a, u * u).addScaledVector(b, 2 * u * t).addScaledVector(c, t * t); };
   const bezT = (a, b, c, t, o) => o.copy(b).sub(a).multiplyScalar(2 * (1 - t)).add(new V3().copy(c).sub(b).multiplyScalar(2 * t));
-  function fly({ from, to, ctrl: ctrlIn, peak = 6, dur, kind, outcome, branch = false, splitAt = 0.5, onPose, bullet = false }) {
+  function fly({ from, to, ctrl: ctrlIn, peak = 6, dur, kind, outcome, branch = false, splitAt = 0.5, onPose, bullet = false, track = null, divert = null }) {
     const d = deferred(), m = buildMissile(kind), ep = epoch; scene.add(m.g);
     const ctrl = ctrlIn ? ctrlIn.clone() : from.clone().lerp(to, 0.5); if (!ctrlIn) ctrl.y = Math.max(from.y, to.y) + peak;
     let t = 0, prev = null, split = false; const pos = new V3(), tan = new V3(), up = new V3(0, 1, 0), noz = new V3(), tmp = new V3(), vtmp = new V3();
@@ -3954,9 +4763,20 @@ function createThreeRenderer(THREE, host, cb) {
       const side = new V3(tan.z, 0, -tan.x); if (side.lengthSq() < 1e-4) side.set(1, 0, 0); side.normalize();
       const fwd = new V3(tan.x, 0, tan.z).normalize();
       ignitionBurst(pos.clone(), m.S);
+      const air = divert ? divert() : null;              // something airborne over the target?
       for (let i = 0; i < 3; i++) {
         const off = i - 1;
         const c2 = pos.clone().addScaledVector(side, off * 2.6 * m.S / 1.75).addScaledVector(fwd, 1.2).add(new V3(0, off === 0 ? 2.2 : 0.9, 0));
+        if (air && i === 2) {
+          // One of the three breaks formation and goes after the aircraft,
+          // steering onto it the whole way rather than at where it used to be.
+          const t3 = air.pos.clone(), c3 = pos.clone().addScaledVector(fwd, 1.4).add(new V3(0, 3.4, 0));
+          const d3 = Math.max(0.75, pos.distanceTo(t3) * 0.085 + remaining * 0.5);
+          fly({ from: pos.clone(), to: t3, ctrl: c3, dur: d3, kind: 'sub', outcome: 'hit',
+            track: dst => { if (escortTarget() === air) dst.copy(air.pos); } })
+            .then(() => { if (!disposed && ep === epoch) killEscort(); });
+          continue;
+        }
         const t2 = to.clone().addScaledVector(side, off * 0.32).addScaledVector(fwd, off === 0 ? -0.34 : 0.12); t2.y = Math.min(to.y, TOP + 0.3);
         fly({ from: pos.clone(), to: t2, ctrl: c2, dur: Math.max(0.45, remaining - 0.12 - 0.07 * i), kind: 'sub', outcome: 'hit' })
           .then(() => { if (!disposed && ep === epoch) explosion(t2, { scale: 0.62 }); });
@@ -3966,6 +4786,11 @@ function createThreeRenderer(THREE, host, cb) {
       update(dt) {
         const slow = bullet && t > 0.8 && t < 0.97 ? 0.3 : 1;          // bullet-time just before impact
         t += dt / dur * slow; const k = Math.min(t, 1), s = k * k * (3 - 2 * k) * 0.35 + k * 0.65;
+        if (track) {                                                   // a moving target: keep steering onto it
+          track(to, k);
+          const w = Math.min(1, dt * 2);
+          ctrl.x += ((from.x + to.x) / 2 - ctrl.x) * w; ctrl.z += ((from.z + to.z) / 2 - ctrl.z) * w;
+        }
         bez(from, ctrl, to, s, pos); bezT(from, ctrl, to, s, tan).normalize();
         m.g.position.copy(pos); m.g.quaternion.setFromUnitVectors(up, tan);
         const mix = mixAt(k); setMix(m, mix);
@@ -4011,8 +4836,9 @@ function createThreeRenderer(THREE, host, cb) {
     addAnim({ update(dt) { t += dt; if (t < 0) return false; const k = Math.min(t / life, 1), e = 1 - Math.pow(1 - k, 3), s = r0 + (r1 - r0) * e; m.scale.set(s, 1, s); m.material.opacity = opacity * (1 - k); if (k >= 1) { done(); return true; } return false; }, cancel: done });
   }
   function shake(a) { if (!cb.settings().shake) return; shakeAmp = Math.max(shakeAmp, a * (cb.reducedMotion() ? 0.25 : 1)); }
-  function explosion(pos, { scale = 1, big = false } = {}) {
+  function explosion(pos, { scale = 1, big = false, water = 0 } = {}) {
     const k = cb.reducedMotion() ? 0.5 : 1, v = new V3(), p = new V3();
+    if (water > 0) waterImpact(pos, water);
     flashLight(pos, big ? 70 : 42, big ? 0.9 : 0.65, 0xffb060, big ? 20 : 15);
     for (let i = 0; i < Math.round(9 * k) + 2; i++) A.spawn({ p: p.copy(pos).add(randDir(v).multiplyScalar(0.12)), v: randDir(v).multiplyScalar(0.5), life: 0.22 + Math.random() * 0.14, s0: 1.5 * scale, s1: 2.7 * scale, c0: cc(0xffffff), c1: cc(0xfff0a0), a0: 1, a1: 0 });
     for (let i = 0; i < Math.round(36 * k * scale); i++) A.spawn({ p: p.copy(pos).add(randDir(v).multiplyScalar(0.2)), v: randDir(v).multiplyScalar((1.6 + Math.random() * 2.6) * scale).add(new V3(0, 1.6, 0)), life: 0.55 + Math.random() * 0.5, s0: 0.95 * scale, s1: 2.1 * scale, c0: cc(0xffd27a), c1: cc(0xff3a00), a0: 1, a1: 0, drag: 2.6 });
@@ -4031,8 +4857,377 @@ function createThreeRenderer(THREE, host, cb) {
     A.spawn({ p: pos, life: 0.25, s0: 1.2, s1: 1.8, c0: cc(0xbfeaff), c1: cc(0x4aa8ff), a0: 0.6, a1: 0 });
     const rp = pos.clone(); rp.y = TOP + 0.03;
     for (let i = 0; i < 3; i++) ring(rp, { color: 0xe6f6ff, r1: 1.1 + i * 0.45, life: 1.1, additive: false, opacity: 0.75, delay: i * 0.18 });
+    // A round going into open water throws spray and rings and nothing more.
+    // Moving the sea itself is reserved for hits, hulls breaking up and the
+    // warhead, so that when the surface does heave it means something.
     shake(0.06);
   }
+
+  /* ---- what the sea does about it -------------------------------------
+     A charge going off on water does four things you can see: it punches a
+     crater, throws a column of water up that falls back into it, flings a
+     crown of spray off the rim, and sends a base surge racing outward along
+     the surface. The crater and the wave are in the ocean shader, because
+     they are the surface moving; everything here is the water that left it.
+     `power`: 0.3 is a shell dropping in, 1 a hull coming apart, 3+ the nuke.
+     --------------------------------------------------------------------- */
+  const foamTex = canvasTex(64, 128, (g, w, h) => {
+    const gr = g.createLinearGradient(0, h, 0, 0);
+    gr.addColorStop(0, 'rgba(255,255,255,0.96)'); gr.addColorStop(0.42, 'rgba(255,255,255,0.6)');
+    gr.addColorStop(0.78, 'rgba(255,255,255,0.2)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-out';          // tear the sheet into spray near the top
+    for (let i = 0; i < 110; i++) {
+      const x = Math.random() * w, y = Math.random() * h;
+      g.globalAlpha = 0.08 + 0.7 * Math.pow(1 - y / h, 1.6);
+      g.beginPath(); g.arc(x, y, 1.5 + Math.random() * 7, 0, Math.PI * 2); g.fill();
+    }
+  });
+  const W_WHITE = cc(0xf2fbff), W_FOAM = cc(0xc6e4f2), W_GREEN = cc(0x7fb4c8), W_MIST = cc(0xdfeef7);
+  function waterImpact(pos, power = 1) {
+    if (!cb.settings().waterFx) return;
+    const rm = cb.reducedMotion(), k = rm ? 0.45 : 1, v = new V3(), p = new V3();
+    const base = new V3(pos.x, -0.3, pos.z);
+    waterBlast(base, power);
+    // a shell dropping in already has the miss sound; only real water speaks up
+    if (power >= 0.6) cb.fx && cb.fx('water', { power, pan: clamp(pos.x / 9, -1, 1) * 0.55 });
+    const R0 = 0.3 + power * 0.36, h0 = 1.1 + power * 2.1;
+
+    /* the column — water thrown straight up, then falling back into the hole */
+    const geo = new THREE.CylinderGeometry(R0 * 1.25, R0 * 0.7, 1, 22, 1, true); geo.translate(0, 0.5, 0);
+    const mat = new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const colm = new THREE.Mesh(geo, mat); colm.position.copy(base); colm.renderOrder = 4; scene.add(colm);
+    const T = 0.3 + power * 0.1; let t = 0;
+    const done = () => { scene.remove(colm); geo.dispose(); mat.dispose(); };
+    addAnim({
+      update(dt) {
+        t += dt;
+        const up = Math.min(t / T, 1), e = 1 - Math.pow(1 - up, 2.2), fall = Math.max(0, (t - T) / (T * 2.8));
+        const h = h0 * (e - fall * fall * 0.95);
+        if (h <= 0.03) { done(); return true; }
+        colm.scale.set(1 + fall * 0.4, h, 1 + fall * 0.4);
+        colm.rotation.y += dt * 0.5;
+        mat.opacity = 0.5 * Math.min(1, up * 4) * Math.max(0, 1 - fall * 0.95);
+        return false;
+      },
+      cancel: done,
+    });
+
+    // count and size both grow with the charge, but gently: multiply them
+    // straight through and a big one turns into a wall of white.
+    const n = 0.5 + power * 0.5;
+    /* the crown — spray off the rim of the crater, thrown out and up */
+    for (let i = 0; i < Math.round(34 * k * n); i++) {
+      const a = Math.random() * Math.PI * 2, rr2 = R0 * (0.8 + Math.random() * 0.5), out = (1 + Math.random() * 2.4) * (0.6 + power * 0.5);
+      p.set(base.x + Math.cos(a) * rr2, base.y + 0.1, base.z + Math.sin(a) * rr2);
+      N.spawn({ p, v: v.set(Math.cos(a) * out, (3.4 + Math.random() * 4.2) * (0.55 + power * 0.4), Math.sin(a) * out),
+        life: 0.9 + Math.random() * 0.9 + power * 0.2, s0: 0.1 + power * 0.05, s1: 0.22 + power * 0.12,
+        c0: W_WHITE, c1: W_GREEN, a0: 0.9, a1: 0, grav: -10 });
+    }
+    /* the column's own spray, straight up the middle and heavier */
+    for (let i = 0; i < Math.round(20 * k * n); i++) {
+      const a = Math.random() * Math.PI * 2, rr2 = Math.random() * R0 * 0.7;
+      p.set(base.x + Math.cos(a) * rr2, base.y + 0.2, base.z + Math.sin(a) * rr2);
+      N.spawn({ p, v: v.set(Math.cos(a) * 0.5, (6 + Math.random() * 6) * (0.5 + power * 0.45), Math.sin(a) * 0.5),
+        life: 1.1 + Math.random() * 1.1 + power * 0.3, s0: 0.14 + power * 0.07, s1: 0.34 + power * 0.18,
+        c0: W_WHITE, c1: W_FOAM, a0: 0.85, a1: 0, grav: -10, drag: 0.25 });
+    }
+    /* the base surge — mist running outward, hugging the surface */
+    for (let i = 0; i < Math.round(12 * k * n); i++) {
+      const a = Math.random() * Math.PI * 2, out = (3 + Math.random() * 4) * (0.5 + power * 0.6);
+      N.spawn({ p: p.set(base.x + Math.cos(a) * R0, base.y + 0.25, base.z + Math.sin(a) * R0),
+        v: v.set(Math.cos(a) * out, 0.35 + Math.random() * 0.7, Math.sin(a) * out),
+        life: 1.5 + Math.random() * 1.2 + power * 0.4, s0: 0.3 + power * 0.15, s1: 0.9 + power * 0.45,
+        c0: W_MIST, c1: W_FOAM, a0: 0.26, a1: 0, drag: 1.1 });
+    }
+    /* foam rings running out across the surface, and the column coming back
+       down around them a beat later */
+    const rp = new V3(base.x, TOP + 0.02, base.z);
+    for (let i = 0; i < 3; i++) ring(rp, { color: 0xdff2fb, r0: R0, r1: (1.5 + i * 1.1) * (0.45 + power * 0.55), life: 1.1 + i * 0.4 + power * 0.25, additive: false, opacity: 0.3 - i * 0.07, delay: i * 0.22 });
+    if (power >= 0.6) for (let i = 0; i < Math.round(4 * k); i++) {
+      const a = Math.random() * Math.PI * 2, rr2 = R0 * (1.2 + Math.random() * 1.6 * power);
+      ring(new V3(base.x + Math.cos(a) * rr2, TOP + 0.02, base.z + Math.sin(a) * rr2),
+        { color: 0xe8f6ff, r1: 0.35 + Math.random() * 0.5 * power, life: 0.85, additive: false, opacity: 0.3, delay: T + 0.35 + Math.random() * 0.7 });
+    }
+  }
+  /* ---- air units ------------------------------------------------------
+     Two helicopters, and they are the same airframe. The enemy carrier puts
+     its plane guard up when she is one cell from going down, and it is still
+     up there when the strike that finishes her arrives — one of the three
+     sub-rockets breaks formation and takes it. The friendly carrier gets a
+     visitor now and then that simply lands, sits a while, and leaves.
+     --------------------------------------------------------------------- */
+  const rotorTex = canvasTex(128, 128, g => {
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(206,226,240,0.04)');
+    gr.addColorStop(0.88, 'rgba(226,241,250,0.2)'); gr.addColorStop(0.99, 'rgba(240,250,255,0.1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  });
+  function buildHelo(side) {
+    const M = shipMats[side], root = new THREE.Group(), geos = [], mats = [];
+    const G_ = x => { geos.push(x); return x; };
+    const LM = o => { const m = new THREE.MeshStandardMaterial(o); mats.push(m); return m; };
+    const body = new THREE.Group(); root.add(body);
+    // fuselage, nose, canopy
+    const fus = mesh(G_(new THREE.CapsuleGeometry(0.1, 0.26, 4, 12)), M.hull, 0, 0, 0); fus.rotation.z = Math.PI / 2; fus.scale.set(1, 1, 0.86); body.add(fus);
+    body.add(mesh(G_(new THREE.SphereGeometry(0.093, 14, 10)), M.glass, 0.2, 0.012, 0));
+    body.add(mesh(G_(new THREE.BoxGeometry(0.1, 0.075, 0.17)), M.light, 0.06, 0.055, 0));
+    // tail boom, fin, tail rotor
+    const boom = mesh(G_(new THREE.CylinderGeometry(0.019, 0.032, 0.34, 8)), M.hull, -0.33, 0.015, 0); boom.rotation.z = Math.PI / 2; body.add(boom);
+    const fin = mesh(G_(new THREE.BoxGeometry(0.07, 0.13, 0.016)), M.hull, -0.47, 0.065, 0); body.add(fin);
+    body.add(mesh(G_(new THREE.BoxGeometry(0.13, 0.016, 0.05)), M.hull, -0.44, 0.1, 0));
+    const tail = new THREE.Group(); tail.position.set(-0.47, 0.065, 0.026); body.add(tail);
+    for (let i = 0; i < 2; i++) { const b = mesh(G_(new THREE.BoxGeometry(0.012, 0.11, 0.006)), M.dark); b.rotation.z = i * Math.PI / 2; tail.add(b); }
+    // skids
+    for (const z of [-0.07, 0.07]) {
+      const sk = mesh(G_(new THREE.CylinderGeometry(0.008, 0.008, 0.26, 6)), M.dark, 0.01, -0.11, z); sk.rotation.z = Math.PI / 2; body.add(sk);
+      for (const x of [-0.07, 0.08]) body.add(mesh(G_(new THREE.CylinderGeometry(0.006, 0.006, 0.075, 5)), M.dark, x, -0.07, z));
+    }
+    // mast and main rotor
+    body.add(mesh(G_(new THREE.CylinderGeometry(0.016, 0.02, 0.06, 8)), M.light, 0.01, 0.1, 0));
+    const rotor = new THREE.Group(); rotor.position.set(0.01, 0.135, 0); body.add(rotor);
+    rotor.add(mesh(G_(new THREE.CylinderGeometry(0.026, 0.026, 0.028, 8)), M.dark));
+    for (let i = 0; i < 4; i++) { const b = mesh(G_(new THREE.BoxGeometry(0.46, 0.005, 0.034)), M.dark); b.rotation.y = i * Math.PI / 2; b.castShadow = false; rotor.add(b); }
+    const discMat = new THREE.MeshBasicMaterial({ map: rotorTex, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    mats.push(discMat);
+    const dg = G_(new THREE.PlaneGeometry(1.02, 1.02)); dg.rotateX(-Math.PI / 2);
+    const disc = new THREE.Mesh(dg, discMat); disc.position.copy(rotor.position); disc.renderOrder = 7; body.add(disc);
+    // nav lights: red to port, green to starboard, a white strobe on the tail
+    for (const [c2, z] of [[0xff2a1e, 0.1], [0x27e05a, -0.1]]) {
+      const m = LM({ color: c2, emissive: c2, emissiveIntensity: 2.4, roughness: 0.4 });
+      const l = mesh(G_(new THREE.SphereGeometry(0.014, 7, 5)), m, 0.02, 0.0, z); l.castShadow = false; body.add(l);
+    }
+    const strobeMat = LM({ color: 0xfff4e0, emissive: 0xfff4e0, emissiveIntensity: 3, roughness: 0.4 });
+    const strobe = mesh(G_(new THREE.SphereGeometry(0.016, 7, 5)), strobeMat, -0.5, 0.135, 0); strobe.castShadow = false; body.add(strobe);
+    const parts = []; body.traverse(m => { if (m.isMesh && m !== disc) parts.push(m); });
+    return { root, body, rotor, tail, disc, discMat, strobeMat, parts, geos, mats, rpm: 1 };
+  }
+  function disposeHelo(h) { h.geos.forEach(g => g.dispose()); h.mats.forEach(m => m.dispose()); }
+
+  /** The patrol circuit, as a pure function of time: so a missile can lead it. */
+  function escortPose(side, u, o) {
+    const a = u * 0.5, R = 7.0 + Math.sin(u * 0.37) * 2.0;
+    return o.set(BX[side] + Math.cos(a) * R, TOP + 2.2 + Math.sin(u * 0.71) * 0.6, Math.sin(a) * R * 0.76);
+  }
+  let escort = null, visitor = null, debris = [], heloTrash = [], rotorOn = false, rotorTick = 0;
+  const heloPan = x => clamp(x / 9, -1, 1) * 0.55;
+  /** Shortest-way-round turn onto a heading. The nose is the model's +X axis. */
+  function turnTo(h, yaw, k) {
+    let dy = yaw - h.root.rotation.y; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+    h.root.rotation.y += dy * k; return dy;
+  }
+  /** Fly the airframe along a path, banking into the turn and nose-down in the cruise. */
+  function poseHelo(h, p, nxt) {
+    h.root.position.copy(p);
+    const dx = nxt.x - p.x, dz = nxt.z - p.z, sp = Math.hypot(dx, dz);
+    if (sp < 1e-4) return;
+    const dy = turnTo(h, Math.atan2(-dz, dx), 0.25);
+    // nose is +X, up is +Y: roll about X, pitch about Z
+    h.body.rotation.x += (clamp(dy * 2.4, -0.45, 0.45) - h.body.rotation.x) * 0.14;
+    h.body.rotation.z += (-clamp(sp * 0.7, 0, 0.22) - h.body.rotation.z) * 0.1;
+  }
+  function spinRotors(h, dt, t) {
+    h.rotor.rotation.y += dt * 46 * h.rpm; h.tail.rotation.x += dt * 62 * h.rpm;
+    h.discMat.opacity = 0.9 * Math.min(1, h.rpm);
+    h.disc.scale.setScalar(0.9 + 0.1 * h.rpm);
+    h.strobeMat.emissiveIntensity = (t % 1.3) < 0.08 ? 7 : 0.2;
+  }
+  function escortUp(side) {
+    if (escort || !cb.settings().airUnits || !boards[side] || boards[side].destroyed) return false;
+    const h = buildHelo(side); scene.add(h.root);
+    const u0 = Math.random() * 40, p = escortPose(side, u0, new V3());
+    h.root.position.copy(p); h.rpm = 1;
+    escort = { side, h, u: u0, pos: p.clone(), dead: false, leaving: 0, lvl: 1 };
+    return true;
+  }
+  /** Stand it down gracefully: it widens the circuit, climbs out and is gone. */
+  function escortOff() { if (escort && !escort.leaving) escort.leaving = 0.001; }
+  function escortClear() { if (!escort) return; scene.remove(escort.h.root); disposeHelo(escort.h); escort = null; }
+  /** Public: the enemy carrier's plane guard goes up, or stands down. */
+  function escortSet(side, on) { if (!on) { escortOff(); return false; } return escortUp(side); }
+  /** Is there something up there for a sub-rocket to go after? */
+  const escortTarget = () => (escort && !escort.dead && !escort.leaving ? escort : null);
+
+  /** Shot out of the sky: it comes apart, and the pieces fall burning. */
+  function killEscort() {
+    const e = escort; if (!e || e.dead) return;
+    e.dead = true;
+    const at = e.h.root.position.clone();
+    cb.fx && cb.fx('rotor', { on: false });
+    cb.fx && cb.fx('helo-down', { pan: heloPan(at.x) });
+    explosion(at, { scale: 0.8 });
+    flashLight(at, 34, 0.55, 0xffc070, 13); shake(0.32);
+    breakUp(e.h, at);
+    escort = null;
+  }
+  /**
+   * Take the aircraft apart into its own meshes and throw them. Each piece
+   * burns on the way down and goes into the water with a splash of its own.
+   */
+  function breakUp(h, at) {
+    const rm = cb.reducedMotion(), d = new V3();
+    for (const m of h.parts.slice(0, rm ? 8 : 18)) {
+      scene.attach(m);                                          // reparents, keeping its world pose
+      d.copy(m.position).sub(at); if (d.lengthSq() < 1e-6) randDir(d);
+      debris.push({
+        m, v: d.normalize().multiplyScalar(1.4 + Math.random() * 3.2).add(new V3(rnd(-0.8, 0.8), 1.6 + Math.random() * 3.4, rnd(-0.8, 0.8))),
+        spin: new V3(rnd(), rnd(), rnd()).multiplyScalar(rm ? 2.5 : 9), burn: Math.random() < 0.72, em: 0, life: 0,
+      });
+    }
+    // the rotor keeps turning as it falls away flat, the way they do
+    scene.attach(h.disc); h.discMat.opacity = 0.45;
+    debris.push({ m: h.disc, v: new V3(rnd(-2.2, 2.2), 1.2, rnd(-2.2, 2.2)), spin: new V3(0, 24, 0), burn: false, em: 0, life: 0, flat: true });
+    scene.remove(h.root);
+    heloTrash.push(h);                                          // its meshes outlive the group; free them once they are down
+  }
+  function reapHelos() { if (debris.length) return; for (const h of heloTrash) disposeHelo(h); heloTrash.length = 0; }
+  function clearDebris() { for (const d of debris) scene.remove(d.m); debris.length = 0; reapHelos(); }
+  /** A piece of wreckage hitting the water: a handful of spray, not a full column. */
+  function littleSplash(p) {
+    const v = new V3(), q = new V3();
+    for (let i = 0; i < (cb.reducedMotion() ? 5 : 14); i++) {
+      const a = Math.random() * Math.PI * 2, out = 0.4 + Math.random() * 1.1;
+      N.spawn({ p: q.copy(p), v: v.set(Math.cos(a) * out, 1.6 + Math.random() * 2.2, Math.sin(a) * out), life: 0.7 + Math.random() * 0.4, s0: 0.1, s1: 0.2, c0: W_WHITE, c1: W_GREEN, a0: 0.9, a1: 0, grav: -10 });
+    }
+    N.spawn({ p: q.copy(p), v: v.set(0, 0.4, 0), life: 1.1, s0: 0.3, s1: 0.9, c0: W_MIST, c1: W_FOAM, a0: 0.3, a1: 0 });
+    ring(new V3(p.x, TOP + 0.02, p.z), { color: 0xe6f6ff, r1: 1.0, life: 0.9, additive: false, opacity: 0.5 });
+    waterBlast(p, 0.1);
+  }
+  function updateDebris(dt) {
+    if (!debris.length) return;
+    const v = new V3(), p = new V3();
+    for (let i = debris.length - 1; i >= 0; i--) {
+      const d = debris[i]; d.life += dt;
+      d.v.y -= 11 * dt; d.v.multiplyScalar(Math.exp(-0.45 * dt));
+      d.m.position.addScaledVector(d.v, dt);
+      if (d.flat) d.m.rotation.y += d.spin.y * dt;
+      else { d.m.rotation.x += d.spin.x * dt; d.m.rotation.y += d.spin.y * dt; d.m.rotation.z += d.spin.z * dt; }
+      if (d.burn) {
+        d.em += dt;
+        if (d.em > (cb.reducedMotion() ? 0.1 : 0.04)) {
+          d.em = 0; p.copy(d.m.position);
+          A.spawn({ p, v: v.set(rnd(-0.3, 0.3), 0.5 + Math.random() * 0.7, rnd(-0.3, 0.3)), life: 0.42, s0: 0.17, s1: 0.03, c0: cc(0xffe0a0), c1: cc(0xff3a00), a0: 1, a1: 0, drag: 1.4 });
+          N.spawn({ p, v: v.set(rnd(-0.12, 0.12), 0.8 + Math.random() * 0.5, rnd(-0.12, 0.12)), life: 1.7, s0: 0.1, s1: 0.6, c0: cc(0x241e1c), c1: cc(0x56565e), a0: 0.6, a1: 0 });
+        }
+      }
+      // into the sea, or onto a board: either way it stops here
+      const onBoard = Math.abs(Math.abs(d.m.position.x) - 7) < HALF && Math.abs(d.m.position.z) < HALF;
+      const floor = onBoard ? TOP : -0.3;
+      if (d.m.position.y <= floor) {
+        if (onBoard) explosion(p.set(d.m.position.x, TOP + 0.1, d.m.position.z), { scale: 0.3 });
+        else littleSplash(p.set(d.m.position.x, -0.28, d.m.position.z));
+        scene.remove(d.m); debris.splice(i, 1);
+      } else if (d.life > 8) { scene.remove(d.m); debris.splice(i, 1); }
+    }
+    reapHelos();
+  }
+
+  /* ---- the friendly carrier's visitor: an arrival, a pause, a departure ---- */
+  function heloVisit(board) {
+    if (visitor || !cb.settings().airUnits || cb.reducedMotion()) return;
+    if (Math.random() > 0.35) return;                           // most battles, nobody drops by
+    const s = board.ships.find(x => x.id === 'carrier');
+    if (!s || !s.placed || s.sunk || !shipObjs.player.carrier) return;
+    visitor = { phase: 'wait', wait: 8 + Math.random() * 20, len: s.len, h: null, t: 0, sit: 7 + Math.random() * 8, lvl: 0 };
+  }
+  function visitorClear() {
+    if (!visitor) return;
+    if (visitor.h) { scene.remove(visitor.h.root); disposeHelo(visitor.h); }
+    visitor = null;
+  }
+  /** Where on the flight deck it sets down: forward of the island, clear of the jets. */
+  const deckSpot = (o, len, out) => o.root.localToWorld(out.set(len * 0.93 * 0.33, 0.42, -0.1));
+  function updateVisitor(dt, t) {
+    const V = visitor; if (!V) return;
+    const o = shipObjs.player.carrier, B = boards.player;
+    if (!o || !B || B.destroyed || o.sunk || !o.root.visible) { visitorClear(); return; }
+    if (V.phase === 'wait') {
+      V.wait -= dt; if (V.wait > 0) return;
+      V.h = buildHelo('player'); V.h.rpm = 1; scene.add(V.h.root);
+      const spot = deckSpot(o, V.len, new V3());
+      V.from = new V3(spot.x - 14, TOP + 6, spot.z + (Math.random() < 0.5 ? -13 : 13));
+      V.h.root.position.copy(V.from); V.phase = 'in'; V.t = 0; V.lvl = 0.2;
+      return;
+    }
+    const h = V.h, pos = h.root.position, nxt = new V3(), spot = deckSpot(o, V.len, new V3());
+    if (V.phase === 'in') {
+      V.t += dt; const k = Math.min(V.t / 8, 1), e = k * k * (3 - 2 * k);
+      const hold = spot.clone(); hold.y = spot.y + 1.6;         // hold off the deck, then set down
+      pos.copy(V.from).lerp(hold, e); pos.y += Math.sin(k * Math.PI) * 0.9;
+      nxt.copy(V.from).lerp(hold, Math.min(1, e + 0.02));
+      poseHelo(h, pos, nxt);
+      V.lvl = 0.2 + e * 0.8;
+      if (k >= 1) { V.phase = 'down'; V.t = 0; }
+    } else if (V.phase === 'down') {
+      V.t += dt; const k = Math.min(V.t / 3.6, 1);
+      pos.set(spot.x, spot.y + 1.6 * (1 - k) + Math.sin(t * 2.4) * 0.035 * (1 - k), spot.z);
+      turnTo(h, o.root.rotation.y, Math.min(1, dt * 1.4));      // line up along the deck
+      h.body.rotation.x *= 1 - Math.min(1, dt * 2.2); h.body.rotation.z *= 1 - Math.min(1, dt * 2.2);
+      V.lvl = 1;
+      if (k >= 1) { V.phase = 'sit'; V.t = 0; }
+    } else if (V.phase === 'sit') {
+      V.t += dt; pos.copy(spot);
+      turnTo(h, o.root.rotation.y, Math.min(1, dt * 3));       // settle square on the deck
+      // spool the rotor down, sit there, then wind it back up to go
+      h.rpm = V.t < V.sit - 3 ? Math.max(0.14, h.rpm - dt * 0.4) : Math.min(1, h.rpm + dt * 0.32);
+      V.lvl = 0.2 + h.rpm * 0.7;
+      if (V.t >= V.sit) { V.phase = 'out'; V.t = 0; V.to = new V3(spot.x - 16, TOP + 7.5, spot.z + (Math.random() < 0.5 ? -15 : 15)); }
+    } else {
+      V.t += dt; const k = Math.min(V.t / 8.5, 1), e = k * k;
+      pos.copy(spot).lerp(V.to, e); pos.y = spot.y + (V.to.y - spot.y) * Math.min(1, k * 1.7);
+      nxt.copy(spot).lerp(V.to, Math.min(1, e + 0.03));
+      poseHelo(h, pos, nxt);
+      V.lvl = Math.max(0, 1 - k);
+      if (k >= 1) { visitorClear(); return; }
+    }
+    spinRotors(h, dt, t);
+  }
+  function updateEscort(dt, t) {
+    const e = escort; if (!e) return;
+    if (!boards[e.side] || boards[e.side].destroyed) { escortClear(); return; }
+    const nxt = new V3(), cx = BX[e.side];
+    e.u += dt;
+    escortPose(e.side, e.u, e.pos);
+    escortPose(e.side, e.u + 0.25, nxt);
+    if (e.leaving) {                                            // stood down: it widens the circuit and climbs out
+      e.leaving += dt;
+      const out = 1 + e.leaving * 2.6, lift = e.leaving * 1.2;
+      e.pos.x = cx + (e.pos.x - cx) * out; e.pos.z *= out; e.pos.y += lift;
+      nxt.x = cx + (nxt.x - cx) * out; nxt.z *= out; nxt.y += lift;
+      e.lvl = Math.max(0, 1 - e.leaving / 5);
+      if (e.leaving > 5) { escortClear(); return; }
+    } else {
+      e.lvl = 1;
+      // downwash: the rotor pulls a little spray off the water under it
+      if (Math.random() < (cb.reducedMotion() ? 0.06 : 0.22)) {
+        const a = Math.random() * Math.PI * 2, rr2 = Math.random() * 0.5;
+        N.spawn({ p: new V3(e.pos.x + Math.cos(a) * rr2, e.pos.y - 0.35, e.pos.z + Math.sin(a) * rr2),
+          v: new V3(Math.cos(a) * 1.4, -1.6, Math.sin(a) * 1.4), life: 0.8, s0: 0.1, s1: 0.4,
+          c0: cc(0xd8ecf6), c1: cc(0xa8c6d6), a0: 0.2, a1: 0, drag: 1.4 });
+      }
+    }
+    poseHelo(e.h, e.pos, nxt);
+    spinRotors(e.h, dt, t);
+  }
+  /**
+   * One rotor in the mix, however many aircraft are up: the louder of them
+   * wins the voice, and it follows that one around the stereo field.
+   */
+  function updateAir(dt, t) {
+    updateEscort(dt, t); updateVisitor(dt, t); updateDebris(dt);
+    let best = null;
+    if (escort && escort.h) best = { x: escort.pos.x, lvl: escort.lvl == null ? 1 : escort.lvl };
+    if (visitor && visitor.h && (!best || visitor.lvl > best.lvl)) best = { x: visitor.h.root.position.x, lvl: visitor.lvl };
+    rotorTick += dt;
+    if (best && best.lvl > 0.02) {
+      if (!rotorOn || rotorTick > 0.1) {
+        rotorOn = true; rotorTick = 0;
+        cb.fx && cb.fx('rotor', { on: true, pan: heloPan(best.x), level: best.lvl });
+      }
+    } else if (rotorOn) { rotorOn = false; cb.fx && cb.fx('rotor', { on: false }); }
+  }
+  function clearAir() { escortClear(); visitorClear(); clearDebris(); if (rotorOn) { rotorOn = false; cb.fx && cb.fx('rotor', { on: false }); } }
+
   function addFire(side, r, c, onShip) {
     const B = boards[side]; const g = new THREE.Group(); g.position.set(c - 4.5, onShip ? TOP + 0.3 : TOP + 0.05, r - 4.5);
     const sprites = [[0xff4a10, 0.78, 1.3, 0.85], [0xff9a2a, 0.52, 0.95, 0.95], [0xfff1c8, 0.26, 0.5, 1.0]].map(([col, w, h, o]) => {
@@ -4088,7 +5283,7 @@ function createThreeRenderer(THREE, host, cb) {
       o.look.copy(arcC).lerp(shot.pos, 0.68);
     };
   }
-  async function fire({ target, r, c, outcome, finisher, label = '' }) {
+  async function fire({ target, r, c, outcome, finisher, shipId = null, label = '' }) {
     const ep = epoch, to = cellWorld(target, r, c);
     to.y = target === 'player' && outcome !== 'miss' ? TOP + 0.32 : TOP + 0.05;
     const from = launchPoint(target), dist = from.distanceTo(to);
@@ -4104,7 +5299,7 @@ function createThreeRenderer(THREE, host, cb) {
       await fly({ from, to, peak, dur: 1.45 + dist * 0.018, kind: 'std', outcome: hit ? 'hit' : 'miss', onPose, bullet: hit && ST.hitCam && ST.bulletTime });
       if (disposed || ep !== epoch) return;
       if (!hit) { splash(to); return; }
-      explosion(to, { scale: 1.1 });
+      explosion(to, { scale: 1.1, water: 0.4 });
       if (cam0) { const ep2 = epoch; setTimeout(() => { if (!disposed && ep2 === epoch) { endCine(); cb.fx && cb.fx('track-off'); } }, 650); }
       return;
     }
@@ -4123,10 +5318,12 @@ function createThreeRenderer(THREE, host, cb) {
       cl.copy(shot.pos).addScaledVector(shot.tan, 2.6);
       const w = smooth(0.6, 0.9, shot.k); o.pos.lerpVectors(cp, ip.pos, w); o.look.lerpVectors(cl, ip.look, w);
     });
-    await fly({ from, to, peak: 6.5 + dist * 0.34, dur: 2.5 + dist * 0.02, kind: 'finisher', outcome: 'hit', branch: true, splitAt: 0.48, onPose: (p, t, k) => { shot.pos.copy(p); shot.tan.copy(t); shot.k = k; } });
+    // Only the strike that finishes the carrier goes after her plane guard.
+    const divert = shipId === 'carrier' ? () => (escort && escort.side === target ? escortTarget() : null) : null;
+    await fly({ from, to, peak: 6.5 + dist * 0.34, dur: 2.5 + dist * 0.02, kind: 'finisher', outcome: 'hit', branch: true, splitAt: 0.48, divert, onPose: (p, t, k) => { shot.pos.copy(p); shot.tan.copy(t); shot.k = k; } });
     if (disposed || ep !== epoch) return;
     if (ST.bulletTime) hitStop(0.36); cb.fx && cb.fx('impact');
-    explosion(to, { scale: 1.5, big: true });
+    explosion(to, { scale: 1.5, big: true, water: 1.25 });     // the strike that finishes a hull moves real water
     if (cine) { const t0 = cine.t; cine.fn = o => impactPose(o, rm ? 0 : (cine.t - t0) * 0.16); }
   }
   function sink(side, s) {
@@ -4134,7 +5331,7 @@ function createThreeRenderer(THREE, host, cb) {
     if (!o || disposed) { d.resolve(); return d.p; }
     o.root.visible = true; o.sunk = true;
     const wp = o.root.getWorldPosition(new V3()); wp.y = TOP + 0.35;
-    explosion(wp, { scale: 1.6, big: true }); ring(new V3(wp.x, TOP + 0.05, wp.z), { color: 0xffd090, r1: 9, life: 1.4, opacity: 0.8 });
+    explosion(wp, { scale: 1.6, big: true, water: 1.1 }); ring(new V3(wp.x, TOP + 0.05, wp.z), { color: 0xffd090, r1: 9, life: 1.4, opacity: 0.8 });
     const roll = Math.random() < 0.5 ? -1 : 1, pitch = Math.random() < 0.5 ? -1 : 1, dur = 3.0; let t = 0;
     for (const f of fires) if (f.side === side && f.g.position.y > TOP + 0.2 && shipCells(s.r, s.c, s.len, s.horiz).some(([r, c]) => r === f.r && c === f.c)) f.ty = TOP + 0.08;
     const rm = cb.reducedMotion(), v = new V3(), p = new V3();
@@ -4156,6 +5353,15 @@ function createThreeRenderer(THREE, host, cb) {
   function nukeBlast(pos) {
     const rm = cb.reducedMotion(), k = rm ? 0.45 : 1, v = new V3(), p = new V3();
     flashLight(pos, rm ? 260 : 900, 2.4, 0xffe2b0, 80); exposureKick = rm ? 0.5 : 2.4; shake(1.5);
+    /* The sea gets the worst of it: a crater the width of the board, the column
+       that falls back into it, then the wave train running out to the horizon. */
+    waterImpact(pos, 3.6);
+    waterBlast(new V3(pos.x, -0.3, pos.z), 2.4, 1.1);          // the column coming back down
+    waterBlast(new V3(pos.x, -0.3, pos.z), 1.5, 2.6);          // and the second wave off the rebound
+    for (let i = 0; i < (rm ? 2 : 5); i++) {                   // base surge, thrown clear of the crater
+      const a = Math.random() * Math.PI * 2, d = 9 + Math.random() * 11;
+      waterBlast(new V3(pos.x + Math.cos(a) * d, -0.3, pos.z + Math.sin(a) * d), 0.5 + Math.random() * 0.5, 0.5 + Math.random() * 1.6);
+    }
     const sg = new THREE.SphereGeometry(1, 32, 18);
     const m1 = new THREE.MeshBasicMaterial({ color: 0xfff4d8, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
     const m2 = new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
@@ -4388,6 +5594,7 @@ function createThreeRenderer(THREE, host, cb) {
     for (const d of [...pending]) d.resolve();
     A.clear(); N.clear(); shakeAmp = 0; exposureKick = 0; renderer.toneMappingExposure = EXPOSURE; cine = null; hitStopT = 0; timeScale = 1;
     for (const l of flashLights) { l.intensity = 0; l.userData.peak = 0; }
+    clearAir(); blasts.length = 0; blastIdle();
   }
   function rebuild(S) {
     epoch++; cancelAll(); clearGhost(); clearHover(); fires.length = 0;
@@ -4442,6 +5649,7 @@ function createThreeRenderer(THREE, host, cb) {
       }
     }
     for (const l of flashLights) { const u = l.userData; if (u.peak > 0) { u.t += dt; const k = Math.max(0, 1 - u.t / u.dur); l.intensity = u.peak * k * k; if (k <= 0) u.peak = 0; } }
+    updateAir(dt, t); updateBlasts(dt);
     renderer.toneMappingExposure = EXPOSURE + exposureKick; exposureKick *= Math.exp(-dt * 1.5);
     if (hitStopT > 0) { hitStopT -= dt; timeScale = 0.08; } else timeScale = Math.min(1, timeScale + dt * 3.5);
     const sdt = dt * timeScale;
@@ -4467,8 +5675,9 @@ function createThreeRenderer(THREE, host, cb) {
   resize(); camApi.preset('overview', true);
   return {
     kind: '3d', applySettings, rebuild, syncFleet, setupEnemy, placeEnemyShip, setGhost, clearGhost, setHover, clearHover, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
-    cam: camApi, update, resize, dispose,
-    _debug: { boards, shipObjs, camera, cam, anims, fires, A, N, renderer, scene },
+    escort: escortSet, heloVisit, cam: camApi, update, resize, dispose,
+    _debug: { boards, shipObjs, camera, cam, anims, fires, A, N, renderer, scene, V3,
+      air: () => ({ escort, visitor, debris, blasts }), water: (x, z, power) => waterImpact(new V3(x, -0.3, z), power) },
   };
 }
 
@@ -4538,8 +5747,9 @@ function createCanvasRenderer(host, cb) {
 
   /* ---- particles ---- */
   function spawn(o) { if (parts.length > 1800) return; const pq = cb.settings().particles; if (pq !== 'high' && Math.random() > (pq === 'low' ? 0.35 : 0.65)) return; parts.push(Object.assign({ vx: 0, vy: 0, life: 0, max: 1, s0: 0.2, s1: 0.2, a0: 1, a1: 0, grav: 0, drag: 0, add: true }, o, { c1: o.c1 || o.c0 })); }
-  function explode(p, big, scl = 1) {
+  function explode(p, big, scl = 1, water = 0) {
     const k = (cb.reducedMotion() ? 0.5 : 1) * scl;
+    if (water > 0) waterRings(p, water);
     for (let i = 0; i < 8 * k + 2; i++) spawn({ x: p.x, y: p.y, vx: rnd(-0.4, 0.4), vy: rnd(-0.4, 0.4), max: 0.3, s0: big ? 0.9 : 0.6, s1: big ? 1.6 : 1.1, c0: [255, 255, 255], c1: [255, 236, 170] });
     for (let i = 0; i < (big ? 50 : 34) * k; i++) { const a = Math.random() * 6.28, sp = 1 + Math.random() * (big ? 4 : 3); spawn({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.6, max: 0.6 + Math.random() * 0.4, s0: 0.35, s1: big ? 0.9 : 0.7, c0: [255, 210, 120], c1: [255, 60, 0], drag: 2.5 }); }
     for (let i = 0; i < 30 * k; i++) { const a = Math.random() * 6.28, sp = 3 + Math.random() * 5; spawn({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, max: 0.5 + Math.random() * 0.4, s0: 0.06, s1: 0.03, c0: [255, 240, 180], c1: [255, 110, 0], drag: 1.5 }); }
@@ -4551,10 +5761,202 @@ function createCanvasRenderer(host, cb) {
     const k = cb.reducedMotion() ? 0.5 : 1;
     for (let i = 0; i < 40 * k; i++) { const a = Math.random() * 6.28, sp = 0.6 + Math.random() * 1.8; spawn({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.2, max: 0.8 + Math.random() * 0.4, s0: 0.08, s1: 0.13, c0: [234, 248, 255], c1: [156, 200, 230], a0: 0.95, grav: 2.4, add: false }); }
     for (let i = 0; i < 3; i++) ring(p, [230, 246, 255], 0.9 + i * 0.4, 1.0, i * 0.17, false);
+    // spray and rings only — the sea is moved by hits, not by near misses
     shake(1.5);
+  }
+  /**
+   * Blast meets water, read from above: the crater's foam ring runs outward, a
+   * crown of spray is thrown off it and falls back, and a mist surge follows.
+   * `power` 0.3 is a shell dropping in, 1 a hull breaking up, 3+ the nuke.
+   */
+  function waterRings(p, power) {
+    if (!cb.settings().waterFx) return;
+    const k = cb.reducedMotion() ? 0.5 : 1;
+    // A cell is one unit here, so a ring that reaches six of them already
+    // spans half the board: count and size grow with the charge, but gently.
+    const n = 0.5 + power * 0.5;
+    for (let i = 0; i < 3; i++) ring(p, [224, 244, 252], (1.5 + i * 1.1) * (0.45 + power * 0.55), 1.1 + i * 0.4 + power * 0.25, i * 0.18, false);
+    for (let i = 0; i < Math.round(28 * k * n); i++) {
+      const a = Math.random() * 6.28, sp = (0.8 + Math.random() * 2.4) * (0.5 + power * 0.55);
+      spawn({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.6 * power, max: 0.9 + Math.random() * 0.8, s0: 0.1 + power * 0.05, s1: 0.22 + power * 0.12, c0: [242, 251, 255], c1: [127, 180, 200], a0: 0.9, grav: 2.6, add: false });
+    }
+    for (let i = 0; i < Math.round(12 * k * n); i++) {
+      const a = Math.random() * 6.28, sp = (2 + Math.random() * 3) * (0.5 + power * 0.6);
+      spawn({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, max: 1.6 + power * 0.4, s0: 0.3 + power * 0.15, s1: 0.9 + power * 0.45, c0: [223, 238, 247], c1: [198, 228, 242], a0: 0.26, drag: 1.1, add: false });
+    }
+    if (power >= 0.6) cb.fx && cb.fx('water', { power, pan: clamp(p.x / 9, -1, 1) * 0.55 });
   }
   function ring(p, col, r1, life, delay = 0, add = true) { const o = { x: p.x, y: p.y, col, r1, life, t: -delay, add }; anims.push({ ring: o, update(dt) { o.t += dt; return o.t >= o.life; } }); }
   function shake(px) { if (!cb.settings().shake) return; shakeAmp = Math.max(shakeAmp, px * (cb.reducedMotion() ? 0.25 : 1)); }
+
+  /* ---- air units -----------------------------------------------------
+     Seen from above: a rotor disc with a shadow under it. The enemy
+     carrier's plane guard roams her waters once she is one cell from going
+     down, and the strike that finishes her sends a sub-rocket after it.
+     -------------------------------------------------------------------- */
+  let guard = null, guest = null, wreck = [], rotor2 = false, rotorT = 0;
+  const airPan = x => clamp(x / 9, -1, 1) * 0.55;
+  const guardPose = (side, u) => { const a = u * 0.5, R = 4.3 + Math.sin(u * 0.37) * 1.3; return { x: O[side].x + Math.cos(a) * R, y: O[side].y + Math.sin(a) * R * 0.82 }; };
+  function escort(side, on) {
+    if (!on) { if (guard && !guard.leaving) guard.leaving = 0.001; return false; }
+    if (guard || !cb.settings().airUnits || bs[side].destroyed) return false;
+    const u = Math.random() * 40, p = guardPose(side, u);
+    // Nothing lights this one: the colour has to carry it against dark water.
+    guard = { side, u, x: p.x, y: p.y, h: 2.4, ang: 0, rot: 0, rpm: 1, leaving: 0, lvl: 1, dead: false, col: side === 'player' ? 0x9db3c6 : 0x9a949e };
+    return true;
+  }
+  const guardTarget = () => (guard && !guard.dead && !guard.leaving ? guard : null);
+  function killGuard() {
+    const a = guard; if (!a || a.dead) return;
+    a.dead = true; guard = null;
+    cb.fx && cb.fx('rotor', { on: false }); rotor2 = false;
+    cb.fx && cb.fx('helo-down', { pan: airPan(a.x) });
+    explode({ x: a.x, y: a.y - a.h * 0.45 }, false, 0.9);
+    shake(7);
+    const rm = cb.reducedMotion();
+    for (let i = 0; i < (rm ? 7 : 14); i++) {
+      const ang = Math.random() * 6.28, sp = 0.8 + Math.random() * 2.6;
+      wreck.push({ x: a.x, y: a.y, h: a.h, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, vz: 1.4 + Math.random() * 3,
+        w: rnd(-7, 7), rot: Math.random() * 6.28, size: 0.07 + Math.random() * 0.12, burn: Math.random() < 0.72, em: 0, life: 0 });
+    }
+    // the rotor goes on turning as it falls away flat
+    wreck.push({ x: a.x, y: a.y, h: a.h, vx: rnd(-2, 2), vy: rnd(-2, 2), vz: 1, w: 24, rot: a.rot, size: 0.5, disc: true, burn: false, em: 0, life: 0 });
+  }
+  function heloVisit(board) {
+    if (guest || !cb.settings().airUnits || cb.reducedMotion()) return;
+    if (Math.random() > 0.35) return;                          // most battles, nobody drops by
+    const s = board.ships.find(x => x.id === 'carrier');
+    if (!s || !s.placed || s.sunk) return;
+    guest = { phase: 'wait', wait: 8 + Math.random() * 20, t: 0, sit: 7 + Math.random() * 8, id: s.id, lvl: 0, rpm: 1, rot: 0, ang: 0, h: 6, x: 0, y: 0, col: 0x9db3c6 };
+  }
+  /** The spot on the flight deck, in board coordinates. */
+  function deckSpot2(s) {
+    const cx = (s.horiz ? s.c + (s.len - 1) / 2 : s.c) - 4.5, cy = (s.horiz ? s.r : s.r + (s.len - 1) / 2) - 4.5;
+    const d = s.len * 0.92 * 0.3;
+    return { x: O.player.x + cx + (s.horiz ? -d : 0), y: O.player.y + cy + (s.horiz ? 0 : d), ang: s.horiz ? Math.PI : -Math.PI / 2 };
+  }
+  function updateAir2(dt) {
+    // --- the plane guard ---
+    if (guard) {
+      const a = guard;
+      if (bs[a.side].destroyed) guard = null;
+      else {
+        a.u += dt;
+        const p = guardPose(a.side, a.u), q = guardPose(a.side, a.u + 0.25);
+        if (a.leaving) {
+          a.leaving += dt; const out = 1 + a.leaving * 2.6;
+          p.x = O[a.side].x + (p.x - O[a.side].x) * out; p.y = O[a.side].y + (p.y - O[a.side].y) * out;
+          q.x = O[a.side].x + (q.x - O[a.side].x) * out; q.y = O[a.side].y + (q.y - O[a.side].y) * out;
+          a.h += dt * 1.6; a.lvl = Math.max(0, 1 - a.leaving / 5);
+          if (a.leaving > 5) guard = null;
+        }
+        if (guard) {
+          a.x = p.x; a.y = p.y; a.ang = Math.atan2(q.y - p.y, q.x - p.x);
+          a.rot += dt * 26 * a.rpm;
+          if (!a.leaving && Math.random() < (cb.reducedMotion() ? 0.06 : 0.2)) {
+            const ang = Math.random() * 6.28;
+            spawn({ x: a.x + Math.cos(ang) * 0.3, y: a.y + Math.sin(ang) * 0.3, vx: Math.cos(ang) * 1.1, vy: Math.sin(ang) * 1.1, max: 0.8, s0: 0.08, s1: 0.3, c0: [216, 236, 246], c1: [168, 198, 214], a0: 0.2, drag: 1.4, add: false });
+          }
+        }
+      }
+    }
+    // --- the visitor ---
+    const V = guest;
+    if (V) {
+      const e = bs.player.ships[V.id];
+      if (!e || !e.visible || e.wreck || bs.player.destroyed) guest = null;
+      else if (V.phase === 'wait') { V.wait -= dt; if (V.wait <= 0) { const d = deckSpot2(e.s); V.fx = d.x - 11; V.fy = d.y + (Math.random() < 0.5 ? -10 : 10); V.x = V.fx; V.y = V.fy; V.phase = 'in'; V.t = 0; V.lvl = 0.2; } }
+      else {
+        const d = deckSpot2(e.s);
+        if (V.phase === 'in') {
+          V.t += dt; const k = Math.min(V.t / 8, 1), ee = k * k * (3 - 2 * k);
+          const nx = V.fx + (d.x - V.fx) * ee, ny = V.fy + (d.y - V.fy) * ee;
+          V.ang = Math.atan2(ny - V.y, nx - V.x) || V.ang; V.x = nx; V.y = ny;
+          V.h = 6 - 4.6 * ee; V.lvl = 0.2 + ee * 0.8;
+          if (k >= 1) { V.phase = 'down'; V.t = 0; }
+        } else if (V.phase === 'down') {
+          V.t += dt; const k = Math.min(V.t / 3.6, 1);
+          V.x = d.x; V.y = d.y; V.h = 1.4 * (1 - k);
+          let da = d.ang - V.ang; while (da > Math.PI) da -= 6.28318; while (da < -Math.PI) da += 6.28318;
+          V.ang += da * Math.min(1, dt * 1.4); V.lvl = 1;
+          if (k >= 1) { V.phase = 'sit'; V.t = 0; }
+        } else if (V.phase === 'sit') {
+          V.t += dt; V.x = d.x; V.y = d.y; V.h = 0;
+          V.rpm = V.t < V.sit - 3 ? Math.max(0.14, V.rpm - dt * 0.4) : Math.min(1, V.rpm + dt * 0.32);
+          V.lvl = 0.2 + V.rpm * 0.7;
+          if (V.t >= V.sit) { V.phase = 'out'; V.t = 0; V.tx = d.x - 12; V.ty = d.y + (Math.random() < 0.5 ? -11 : 11); }
+        } else {
+          V.t += dt; const k = Math.min(V.t / 8.5, 1), ee = k * k;
+          const nx = d.x + (V.tx - d.x) * ee, ny = d.y + (V.ty - d.y) * ee;
+          V.ang = Math.atan2(ny - V.y, nx - V.x) || V.ang; V.x = nx; V.y = ny;
+          V.h = 7 * Math.min(1, k * 1.7); V.lvl = Math.max(0, 1 - k);
+          if (k >= 1) guest = null;
+        }
+        if (guest) V.rot += dt * 26 * V.rpm;
+      }
+    }
+    // --- wreckage on its way down ---
+    for (let i = wreck.length - 1; i >= 0; i--) {
+      const w = wreck[i]; w.life += dt;
+      w.vz -= 9 * dt; w.h += w.vz * dt;
+      w.x += w.vx * dt; w.y += w.vy * dt; w.rot += w.w * dt;
+      if (w.burn) {
+        w.em += dt;
+        if (w.em > (cb.reducedMotion() ? 0.1 : 0.05)) {
+          w.em = 0; const dy = w.y - w.h * 0.45;
+          spawn({ x: w.x, y: dy, vx: rnd(-0.3, 0.3), vy: rnd(-0.5, -0.1), max: 0.45, s0: 0.12, s1: 0.03, c0: [255, 224, 160], c1: [255, 58, 0] });
+          spawn({ x: w.x, y: dy, vx: rnd(-0.1, 0.1), vy: -0.7, max: 1.6, s0: 0.08, s1: 0.45, c0: [36, 30, 28], c1: [86, 86, 94], a0: 0.6, add: false });
+        }
+      }
+      if (w.h <= 0 || w.life > 8) {
+        if (w.h <= 0) { const p = { x: w.x, y: w.y }; for (let n = 0; n < (cb.reducedMotion() ? 5 : 12); n++) { const ang = Math.random() * 6.28, sp = 0.4 + Math.random() * 1.1; spawn({ x: p.x, y: p.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 1, max: 0.7, s0: 0.07, s1: 0.14, c0: [242, 251, 255], c1: [127, 180, 200], a0: 0.9, grav: 2.4, add: false }); } ring(p, [230, 246, 255], 0.8, 0.9, 0, false); }
+        wreck.splice(i, 1);
+      }
+    }
+    // --- one rotor in the mix, following whichever aircraft is louder ---
+    let best = null;
+    if (guard) best = { x: guard.x, lvl: guard.lvl };
+    if (guest && guest.phase !== 'wait' && (!best || guest.lvl > best.lvl)) best = { x: guest.x, lvl: guest.lvl };
+    rotorT += dt;
+    if (best && best.lvl > 0.02) { if (!rotor2 || rotorT > 0.1) { rotor2 = true; rotorT = 0; cb.fx && cb.fx('rotor', { on: true, pan: airPan(best.x), level: best.lvl }); } }
+    else if (rotor2) { rotor2 = false; cb.fx && cb.fx('rotor', { on: false }); }
+  }
+  function clearAir2() { guard = null; guest = null; wreck.length = 0; if (rotor2) { rotor2 = false; cb.fx && cb.fx('rotor', { on: false }); } }
+  function drawHelo(a) {
+    const dy = a.y - a.h * 0.45;
+    ctx.save();                                                // shadow on the water below it
+    ctx.globalAlpha = 0.26 / (1 + a.h * 0.3); ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.ellipse(a.x, a.y, 0.4, 0.26, a.ang, 0, 6.28); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.translate(a.x, dy); ctx.rotate(a.ang);
+    // a dark halo first, so the airframe separates from whatever is under it
+    ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = '#060a0f';
+    ctx.beginPath(); ctx.ellipse(-0.08, 0, 0.42, 0.21, 0, 0, 6.28); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = shade(a.col, 0.8); ctx.lineWidth = 0.075; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-0.1, 0); ctx.lineTo(-0.56, 0); ctx.stroke();
+    ctx.fillStyle = shade(a.col, 0.7); ctx.fillRect(-0.63, -0.095, 0.07, 0.19);
+    ctx.fillStyle = shade(a.col, 1); ctx.beginPath(); ctx.ellipse(0, 0, 0.28, 0.14, 0, 0, 6.28); ctx.fill();
+    ctx.strokeStyle = shade(a.col, 1.45); ctx.lineWidth = 0.022;
+    ctx.beginPath(); ctx.ellipse(0, 0, 0.28, 0.14, 0, 0, 6.28); ctx.stroke();
+    ctx.fillStyle = '#16222c'; ctx.beginPath(); ctx.ellipse(0.17, 0, 0.095, 0.082, 0, 0, 6.28); ctx.fill();
+    for (const [sx, sy] of [[0.02, 0.11], [0.02, -0.11]]) { ctx.fillStyle = sy > 0 ? '#ff2a1e' : '#27e05a'; ctx.beginPath(); ctx.arc(sx, sy, 0.03, 0, 6.28); ctx.fill(); }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.11 * a.rpm; ctx.fillStyle = '#d6ecf8'; ctx.beginPath(); ctx.arc(0, 0, 0.56, 0, 6.28); ctx.fill();
+    ctx.globalAlpha = 0.8; ctx.rotate(a.rot); ctx.strokeStyle = '#e6f2fa'; ctx.lineWidth = 0.034;
+    for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0.56, 0); ctx.stroke(); }
+    ctx.restore();
+    ctx.restore();
+  }
+  function drawAir() {
+    for (const w of wreck) {
+      ctx.save(); ctx.translate(w.x, w.y - w.h * 0.45); ctx.rotate(w.rot);
+      if (w.disc) { ctx.globalAlpha = 0.5; ctx.strokeStyle = '#dceaf4'; ctx.lineWidth = 0.028; for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w.size, 0); ctx.stroke(); } }
+      else { ctx.fillStyle = w.burn ? rgba(mix([255, 190, 90], [40, 28, 24], Math.min(1, w.life / 1.4))) : '#5a646f'; ctx.fillRect(-w.size / 2, -w.size / 2, w.size, w.size); }
+      ctx.restore();
+    }
+    if (guard) drawHelo(guard);
+    if (guest && guest.phase !== 'wait') drawHelo(guest);
+  }
 
   /* ---- rockets ---- */
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -4563,22 +5965,34 @@ function createCanvasRenderer(host, cb) {
     return { outer: mix([255, 76, 10], [26, 84, 255], m), mid: mix([255, 166, 28], [86, 214, 255], m), core: mix([255, 248, 200], [238, 255, 255], m),
       glow: mix([255, 154, 60], [70, 198, 255], m), tA: mix(EXH.miss.tA, EXH.hit.tA, m), tB: mix(EXH.miss.tB, EXH.hit.tB, m) };
   }
-  function flyRocket({ from, to, peak, dur, kind, outcome, branch = false, splitAt = 0.5, h0 = 0, lat = 0, onPose, bullet = false }) {
+  function flyRocket({ from, to, peak, dur, kind, outcome, branch = false, splitAt = 0.5, h0 = 0, lat = 0, onPose, bullet = false, track = null, divert = null }) {
     const d = deferred(), S = kind === 'nuke' ? 2.4 : kind === 'finisher' ? 1.45 : kind === 'sub' ? 0.72 : 1, ep = epoch;
     const pr = { from, to, peak, dur, kind, S, t: 0, x: from.x, y: from.y, ang: 0, h: h0, gx: from.x, gy: from.y, mix: 0 };
     projs.push(pr);
-    const dx = to.x - from.x, dy = to.y - from.y, dl = Math.hypot(dx, dy) || 1, px = -dy / dl, py = dx / dl;
+    let dx = to.x - from.x, dy = to.y - from.y, dl = Math.hypot(dx, dy) || 1, px = -dy / dl, py = dx / dl;
+    const reaim = () => { dx = to.x - from.x; dy = to.y - from.y; dl = Math.hypot(dx, dy) || 1; px = -dy / dl; py = dx / dl; };
     const posAt = s => { const l = lat * Math.sin(Math.PI * s), gx = from.x + dx * s + px * l, gy = from.y + dy * s + py * l, h = h0 * (1 - s) + 4 * peak * s * (1 - s); return { x: gx, y: gy - h * 0.45, gx, gy, h }; };
     const mixAt = k => outcome === 'miss' ? 0 : branch ? smooth(splitAt - 0.01, splitAt + 0.1, k) : kind === 'sub' ? smooth(0.02, 0.28, k) : smooth(0.3, 0.62, k);
     let split = false;
     anims.push({
       update(dt) {
         pr.t += dt / dur * (bullet && pr.t > 0.8 && pr.t < 0.97 ? 0.3 : 1); const k = Math.min(pr.t, 1), s = k * k * (3 - 2 * k) * 0.35 + k * 0.65;
+        if (track) { track(to, k); reaim(); }                 // a moving target: keep steering onto it
         const p = posAt(s), p2 = posAt(Math.min(1, s + 0.01)); Object.assign(pr, p); pr.ang = Math.atan2(p2.y - p.y, p2.x - p.x) || pr.ang;
         pr.mix = mixAt(k); const pal = flamePal(pr.mix);
         if (branch && !split && k >= splitAt) {
           split = true; burst(pr.x, pr.y, S); const rem = (1 - k) * dur * 0.92;
+          const air = divert ? divert() : null;              // something airborne over the target?
           for (let i = 0; i < 3; i++) {
+            if (air && i === 2) {
+              // one of the three breaks formation, steering onto the aircraft
+              const t3 = { x: air.x, y: air.y };
+              const d3 = Math.max(0.7, Math.hypot(t3.x - pr.gx, t3.y - pr.gy) * 0.1 + rem * 0.5);
+              flyRocket({ from: { x: pr.gx, y: pr.gy }, to: t3, h0: pr.h, peak: 1.2, dur: d3, kind: 'sub', outcome: 'hit',
+                track: dst => { if (guardTarget() === air) { dst.x = air.x; dst.y = air.y; } } })
+                .then(() => { if (!disposed && ep === epoch) killGuard(); });
+              continue;
+            }
             const t2 = { x: to.x + px * (i - 1) * 0.3, y: to.y + py * (i - 1) * 0.3 };
             flyRocket({ from: { x: pr.gx, y: pr.gy }, to: t2, h0: pr.h, peak: i === 1 ? 1.6 : 0.8, lat: (i - 1) * 2.4, dur: Math.max(0.4, rem - 0.12 - 0.07 * i), kind: 'sub', outcome: 'hit' })
               .then(() => { if (!disposed && ep === epoch) explode(t2, false, 0.6); });
@@ -4792,7 +6206,7 @@ function createCanvasRenderer(host, cb) {
     if (target === 'enemy') { const alive = Object.values(bs.player.ships).filter(e => e.visible && !e.s.sunk); if (alive.length) { const s = alive[rint(alive.length)].s; return cellC('player', s.horiz ? s.r : s.r + (s.len - 1) / 2, s.horiz ? s.c + (s.len - 1) / 2 : s.c); } return { x: O.player.x, y: O.player.y }; }
     return portrait ? { x: O.enemy.x + rnd(-3, 3), y: O.enemy.y + 7.2 } : { x: O.enemy.x + 7 + Math.random() * 1.5, y: O.enemy.y + rnd(-3, 3) };
   }
-  async function fire({ target, r, c, outcome, finisher, label = '' }) {
+  async function fire({ target, r, c, outcome, finisher, shipId = null, label = '' }) {
     const ep = epoch, to = cellC(target, r, c), from = launchPoint(target), dist = Math.hypot(to.x - from.x, to.y - from.y), ST = cb.settings();
     if (!finisher) {
       const hit = outcome !== 'miss'; let cam0 = false; const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, sh = { x: from.x, y: from.y };
@@ -4803,15 +6217,17 @@ function createCanvasRenderer(host, cb) {
       await flyRocket({ from, to, peak: 3 + dist * 0.25, dur: 1.4 + dist * 0.018, kind: 'std', outcome: hit ? 'hit' : 'miss', onPose, bullet: hit && ST.hitCam && ST.bulletTime });
       if (disposed || ep !== epoch) return;
       if (!hit) { splash(to); return; }
-      explode(to, false);
+      explode(to, false, 1, 0.4);
       if (cam0) setTimeout(() => { if (!disposed && ep === epoch) { endCine(); cb.fx && cb.fx('track-off'); } }, 650);
       return;
     }
     const shot = { x: from.x, y: from.y, k: 0 }, rm = cb.reducedMotion();
     if (ST.finisherCam) startCine(() => { const w = rm ? 1 : smooth(0.6, 0.9, shot.k); return { x: shot.x + (to.x - shot.x) * w, y: shot.y + (to.y - shot.y) * w, z: rm ? 1.3 : 1.8 }; });
-    await flyRocket({ from, to, peak: 4.5 + dist * 0.3, dur: 2.4 + dist * 0.02, kind: 'finisher', outcome: 'hit', branch: true, splitAt: 0.48, onPose: (pr, k) => { shot.x = pr.x; shot.y = pr.y; shot.k = k; } });
+    // Only the strike that finishes the carrier goes after her plane guard.
+    const divert = shipId === 'carrier' ? () => (guard && guard.side === target ? guardTarget() : null) : null;
+    await flyRocket({ from, to, peak: 4.5 + dist * 0.3, dur: 2.4 + dist * 0.02, kind: 'finisher', outcome: 'hit', branch: true, splitAt: 0.48, divert, onPose: (pr, k) => { shot.x = pr.x; shot.y = pr.y; shot.k = k; } });
     if (disposed || ep !== epoch) return;
-    if (ST.bulletTime) hitStop(0.42); cb.fx && cb.fx('impact'); explode(to, true);
+    if (ST.bulletTime) hitStop(0.42); cb.fx && cb.fx('impact'); explode(to, true, 1, 1.25);
     if (cine) cine.fn = () => ({ x: to.x, y: to.y, z: rm ? 1.3 : 1.6 });
   }
   let cine = null, timeScale = 1, hitStopT = 0;
@@ -4822,7 +6238,7 @@ function createCanvasRenderer(host, cb) {
     const d = deferred(), e = bs[side].ships[s.id]; if (!e || disposed) { d.resolve(); return d.p; }
     e.visible = true; e.sinkK = 0;
     const c = cellC(side, s.horiz ? s.r : s.r + (s.len - 1) / 2, s.horiz ? s.c + (s.len - 1) / 2 : s.c);
-    explode(c, true); ring(c, [255, 208, 144], 7, 1.3);
+    explode(c, true, 1, 1.1); ring(c, [255, 208, 144], 7, 1.3);
     let t = 0;
     anims.push({
       update(dt) {
@@ -4862,6 +6278,8 @@ function createCanvasRenderer(host, cb) {
     if (disposed || ep !== epoch) return;
     if (cb.settings().bulletTime) hitStop(0.3); onImpact && onImpact();
     const rm = cb.reducedMotion(); flash = rm ? 0.4 : 1; shake(24);
+    waterRings(to, 3.4);                                       // the sea gets the worst of it
+    for (let i = 0; i < (rm ? 2 : 5); i++) { const a = Math.random() * 6.28, d = 5 + Math.random() * 7; waterRings({ x: to.x + Math.cos(a) * d, y: to.y + Math.sin(a) * d }, 0.45); }
     for (let i = 0; i < (rm ? 60 : 140); i++) { const a = Math.random() * 6.28, sp = 1 + Math.random() * 8; spawn({ x: to.x, y: to.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, max: 0.8 + Math.random() * 0.9, s0: 0.5, s1: 1.4, c0: [255, 214, 120], c1: [176, 32, 0], drag: 1.6 }); }
     for (let i = 0; i < 12; i++) spawn({ x: to.x, y: to.y, max: 0.6, s0: 2.2, s1: 4.2, c0: [255, 255, 255], c1: [255, 224, 150] });
     ring(to, [255, 240, 208], 14, 1.4); ring(to, [255, 160, 80], 24, 2.2, 0.15); ring(to, [255, 106, 32], 32, 3, 0.4);
@@ -4880,7 +6298,7 @@ function createCanvasRenderer(host, cb) {
   }
 
   /* ---- loop ---- */
-  function cancelAll() { const l = anims.splice(0); for (const a of l) { try { a.cancel && a.cancel(); } catch (e) { /* ignore */ } } for (const d of [...pending]) d.resolve(); parts.length = 0; projs.length = 0; shakeAmp = 0; flash = 0; cine = null; hitStopT = 0; timeScale = 1; }
+  function cancelAll() { const l = anims.splice(0); for (const a of l) { try { a.cancel && a.cancel(); } catch (e) { /* ignore */ } } for (const d of [...pending]) d.resolve(); parts.length = 0; projs.length = 0; shakeAmp = 0; flash = 0; cine = null; hitStopT = 0; timeScale = 1; clearAir2(); }
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2); W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
@@ -4900,6 +6318,7 @@ function createCanvasRenderer(host, cb) {
     const rdt = dt; dt = dt * timeScale;
     for (let i = 0; i < anims.length; i++) if (anims[i].update(dt)) { anims.splice(i, 1); i--; }
     for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life += dt; if (p.life >= p.max) { parts.splice(i, 1); continue; } const dr = Math.exp(-p.drag * dt); p.vy += p.grav * dt; p.vx *= dr; p.vy *= dr; p.x += p.vx * dt; p.y += p.vy * dt; }
+    updateAir2(dt);
     // draw
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2b2449'); bg.addColorStop(0.3, '#14213a'); bg.addColorStop(1, '#05111c'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
@@ -4910,6 +6329,7 @@ function createCanvasRenderer(host, cb) {
     drawBoard('player'); drawBoard('enemy'); drawGhost(); drawReticle();
     drawParticles(false);
     for (const a of anims) if (a.ring) { const o = a.ring; if (o.t < 0) continue; const kk = Math.min(o.t / o.life, 1), e = 1 - Math.pow(1 - kk, 3); ctx.save(); if (o.add) ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgba(o.col, 0.85 * (1 - kk)); ctx.lineWidth = 0.08 + 0.1 * (1 - kk); ctx.beginPath(); ctx.arc(o.x, o.y, 0.2 + o.r1 * e, 0, 6.28); ctx.stroke(); ctx.restore(); }
+    drawAir();
     for (const pr of projs) drawRocket(pr);
     for (const a of anims) if (a.star) { const o = a.star, kk = Math.min(o.t / 0.42, 1); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(o.x, o.y); ctx.rotate(o.rot + kk * 0.6); ctx.globalAlpha = 1 - kk * kk; ctx.fillStyle = '#cfefff'; const R0 = (0.3 + kk * 1.8) * o.S; ctx.beginPath(); for (let i = 0; i < 28; i++) { const rr2 = i % 2 ? R0 * 0.25 : R0 * (0.8 + 0.2 * Math.sin(i * 7.3)); ctx.lineTo(Math.cos(i * Math.PI / 14) * rr2, Math.sin(i * Math.PI / 14) * rr2); } ctx.closePath(); ctx.fill(); ctx.restore(); }
     drawParticles(true);
@@ -4924,7 +6344,7 @@ function createCanvasRenderer(host, cb) {
   return {
     kind: '2d', applySettings() { /* 2D reads settings live */ }, rebuild, syncFleet, setupEnemy, placeEnemyShip, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
     setGhost(gs) { ghost = Object.assign({}, gs); }, clearGhost() { ghost = null; }, setHover(side, r, c) { hover = { side, r, c }; }, clearHover() { hover = null; },
-    cam: camApi, update, resize, dispose,
+    escort, heloVisit, cam: camApi, update, resize, dispose,
   };
 }
 
@@ -4997,6 +6417,7 @@ window.__BS = {
   Net, PVP, pvpFire, lockFleet, beginPvpBattle, applyRemoteResult, enterLobbyState, openCommandEntry, leaveRoom,
   requestRematch, renderRematch, reconcileBattle, reconcileTurn, repairPending, battleWatchdog,
   publishReveal, applyReveal, chaseReveal, renderEnemyDisposition,
+  escortWatch, SET, Sound,
 };
 boot();
 </script>

@@ -4,7 +4,7 @@
 
 A cinematic 3D take on the classic naval guessing game, built as a single self-contained HTML file. Deploy your fleet, hunt the enemy across a 10×10 grid at dusk, and finish the war with a nuclear strike that wipes the losing side's board off the sea.
 
-Play **solo against six AI commanders**, or **challenge a friend online** with a 4-digit room PIN.
+Play **solo against six AI commanders**, or **challenge a friend online** with a 4-digit room code.
 
 No install, no build step and no asset files. Open the page in a modern browser and play.
 
@@ -25,7 +25,7 @@ Operation Nightfall is a love letter to that game: rainy afternoons, a folding p
 
 The core is untouched: the classic five-ship fleet, one shot per turn, and the tension of calling a coordinate and waiting for the answer. Everything around it is new: a dusk ocean, detailed warships, missiles you can follow across the sky and a cinematic finishing strike for every ship you sink. It aims to feel the way the game felt in your imagination as a kid.
 
-And just like the original, it's best played against another person. Share a room PIN and your friend can sit across the table from you, wherever they are.
+And just like the original, it's best played against another person. Share a room code and your friend can sit across the table from you, wherever they are.
 
 ---
 
@@ -39,9 +39,11 @@ And just like the original, it's best played against another person. Share a roo
 
 ### Command Entry: solo or two-player
 The game opens on a **Command Entry** screen over the live ocean, with three choices:
-- **Create PvP Room:** get a 4-digit PIN to share, plus a one-click invite link.
-- **Join PvP Room:** type in a host's PIN, or just open their invite link and the PIN fills itself in.
-- **Play Solo vs. AI:** pick one of six enemy doctrines. No connection needed.
+- **Create Battle Room:** get a 4-digit room code to share, plus a one-click invite link.
+- **Join Battle Room:** type in a commander's code, or just open their invite link and the code fills itself in.
+- **Solo vs. Admiral AI:** pick one of six enemy doctrines. No connection needed.
+
+Below the choices, the **Fleet register** lists the rooms other commanders have open right now, live, with how far along each one is (Open, Deploying, In battle, Finished). Join a waiting room with one click, or close your own.
 
 ### Two-player online (PvP)
 - **Real-time matches** relayed through Firebase. Players don't need accounts, logins or installs.
@@ -49,8 +51,10 @@ The game opens on a **Command Entry** screen over the live ocean, with three cho
 - **Your view is always yours:** your fleet sits on the port board and your opponent's waters to starboard, whichever side you're on.
 - **No peeking:** your ship positions are never sent to your opponent's browser. Each shot is ruled on by the player being fired upon.
 - **Everything plays on both screens:** missile flights, the hit cam, finishing strikes, sinkings and the nuclear finale.
-- **Drop-outs are handled.** Refreshing the page rejoins the same room and restores the match. If your opponent disconnects, you can wait for them, or **Claim Victory** after a 45-second grace period.
-- **Rematch or leave** straight from the after-action report.
+- **See what you missed:** when the match ends, both fleets are revealed. The after-action report and the Comms Log list every enemy ship and exactly where it was, including the ones you never found.
+- **Instant rematch:** either commander can ask for one. The other sees it straight away and accepts with one click. You redeploy in the same room with the same code.
+- **Drop-outs are handled.** Refreshing the page rejoins the same room and restores the match. If your opponent disconnects, you can wait for them, or **Claim Victory** after a 45-second grace period. A match that stalls because a message got lost repairs itself, with no reload needed.
+- **Quit cleanly:** the ⏻ Quit button asks before ending anything, and says plainly what leaving will do to your opponent.
 
 ### Deployment
 - Your fleet starts in a random legal layout, so you can play immediately.
@@ -76,6 +80,11 @@ The game opens on a **Command Entry** screen over the live ocean, with three cho
   - a starburst as the flame ignites blue and **three smaller rockets branch off** alongside the main one;
   - a freeze-frame and an inverted impact flash on hit;
   - an orbiting shot of the ship tilting and going down.
+
+### Air units and living water
+- **Plane guard:** when the enemy carrier is one hit from going down, her escort helicopter takes off and circles over Enemy Waters. It stays over the board, never over the carrier itself, so it never gives away her position. It's still in the air when the finishing strike arrives, and one of the three sub-rockets breaks off and brings it down.
+- **Visitors:** now and then a helicopter lands on your own carrier, sits a while, and leaves.
+- **Blast–water interaction:** explosions punch a crater in the sea, throw up a column of water and send a wave rolling out.
 
 ### Clear damage reporting
 - **Hits:** layered fireballs, sparks, debris, smoke, shockwave rings, local lighting, camera shake and a **DIRECT HIT** callout.
@@ -115,23 +124,41 @@ Every doctrine plays fair. It uses only shot results and announced sinkings, nev
 
 ### Settings (⚙ cog)
 Every choice is saved on your device:
-- **Cinematics:** hit cam, bullet-time, the finishing-strike cinematic, and anime overlays (letterbox bars, speed lines, title cards, tracking frame).
+- **Cinematics:** hit cam, bullet-time, the finishing-strike cinematic, air units, blast–water interaction, and anime overlays (letterbox bars, speed lines, title cards, tracking frame).
 - **Effects:** camera shake, screen flashes and impact frames, reduced motion, and particle detail (low / medium / high).
 - **Graphics:** soft shadows, performance mode (lower resolution) and ship idle motion.
 - **Interface:** coordinate tooltip, DIRECT HIT / MISS callouts, radar sweep, collapsing the fleet panel when battle starts, and locking panel positions.
-- **Audio:** sound on/off and volume.
+- **Audio:** sound on/off, master volume, and a separate interface-sounds level. Drag it to zero to leave only the guns.
 - Buttons to reset the panel layout, restore the defaults, or switch to the 2D offline mode.
 
 ### HUD and accessibility
 - **Draggable panels:** move the Fleet, Radar, Camera and Comms Log panels by their headers. Positions are remembered, can be locked in Settings and can be reset.
 - Turn status, shots, accuracy, enemy ships sunk and friendly fleet count are always visible.
+- A ⏻ **Quit** button appears once a match is under way. Anything that can't be undone, such as quitting or closing a room, asks first. The safe choice has focus, and Escape means no.
 - Collapsible Fleet, Radar, Camera and Comms Log panels, plus a global Hide Panels button.
 - Keyboard targeting: type a coordinate such as **B7** in the Help panel.
 - Visible focus outlines and labelled buttons.
 - A **reduced-motion** option softens flashes, shake, particles and the cinematic camera.
 
-### Sound
-All audio is generated live with the Web Audio API: launches, hits, splashes, sinkings, the nuclear launch charge and the detonation rumble. Mute silences sounds that are already playing.
+### Sound design
+All audio is generated live with the Web Audio API, so there are no sound files.
+
+**Impacts follow a ladder of severity.** Each step is a bigger version of the same three-part shape (a sharp transient, a sub-bass drop and a noise tail), so your ear hears the stakes rising:
+
+| Step | Event | What you hear |
+|---|---|---|
+| 0 | **Miss** | A splash, with no sub-bass, so empty water never feels weighty |
+| 1 | **Hit** | A tight crack on armour plate with a short, dry sub-bass thud |
+| 1+ | **Killing blow** | An octave lower, with the hull left ringing, so you hear the sinking coming |
+| 2 | **Ship sunk** | Groaning steel, rivets letting go, water rushing in, rising air and a long tail |
+| 3 | **Nuclear finale** | A klaxon warning, then a distorted detonation that rolls away, echoes back off the water twice and returns as a pressure wave |
+
+- **Space grows with the stakes:** small events stay dry and close, and bigger ones open up into a shared hall reverb.
+- **Stereo matches the screen:** strikes on your fleet sound from the left (port), strikes on enemy waters from the right (starboard).
+- **Air and water:** a helicopter rotor follows the aircraft across the stereo field. There's also a dedicated sound for a helicopter being shot down and the crash of a column of water.
+- **Victory and defeat stings** land after the final blast has rolled away, not on top of it.
+- **Subtle interface sounds** on their own quieter channel: a soft breath on hover, a dry tick on click, plus distinct sounds for selecting, confirming, going back, switching tabs, typing a code, readying up and notifications. They're rate-limited so fast clicking never machine-guns.
+- Mute silences sounds that are already playing.
 
 ### Works offline
 If the Three.js CDN cannot be reached, WebGL is unavailable or the graphics context is lost, the game switches to a **fully playable Canvas 2D tactical mode**. It keeps the same rules, AI, counters, flame colours, finishing-strike cinematic, SUNK markers and nuclear finale. You can also choose offline mode from the loading screen.
@@ -143,13 +170,13 @@ Solo play needs no connection at all. Two-player matches need both players onlin
 ## Running it
 
 - **Online:** visit the GitHub Pages link at the top.
-- **With a friend:** choose **Create PvP Room**, then send them the PIN or the invite link. They choose **Join PvP Room** on their own device. Two tabs in the same browser count as the same player, so test with a second browser or a private window.
+- **With a friend:** choose **Create Battle Room**, then send them the code or the invite link. They choose **Join Battle Room** on their own device, or pick your room from the Fleet register. Two tabs in the same browser count as the same player, so test with a second browser or a private window.
 - **Locally:** download `index.html` and open it in Chrome, Edge, Firefox or Safari. The 3D mode loads Three.js r160 from a pinned CDN link. Without internet the game falls back to the 2D mode, and solo play still works.
 
 ### Hosting your own copy with PvP
 This repository is already connected to its own Firebase project. If you fork it, PvP needs a Firebase project of your own. It fits on the free Spark plan and takes about 10 minutes:
 1. Create a Firebase project and a **Realtime Database**, starting in locked mode.
-2. Publish the game's security rules in the database's **Rules** tab.
+2. Publish the game's security rules in the database's **Rules** tab. Republish them whenever they change: the Fleet register needs the current rules.
 3. Turn on **Anonymous** sign-in under Authentication.
 4. Register a web app and paste its config into the `firebaseConfig` block near the top of `index.html`.
 5. Add your Pages domain (for example `your-username.github.io`) under Authentication → Settings → **Authorized domains**.
@@ -159,8 +186,9 @@ If `firebaseConfig` still has its `YOUR_…` placeholders, the game works normal
 The Firebase web config in `index.html` is public by design. It identifies the project, and what protects the data is the database security rules plus the authorized-domain list.
 
 ### Fair play and known limits
-The security rules stop players from reading each other's fleets, moving ships after locking in, firing out of turn, firing twice at one cell, or ruling on their own shots. Two limits remain:
-- A 4-digit PIN can be guessed while a room is waiting for its second player.
+The security rules stop players from reading each other's fleets, moving ships after locking in, firing out of turn, firing twice at one cell, or ruling on their own shots. The Fleet register is kept in a separate public list that holds only each room's code, stage and seat count, never anything tactical. Three limits remain:
+- Waiting rooms are listed publicly, so a room goes to whoever reaches it first, not only the person you sent the code to.
+- A 4-digit code can be guessed while a room is waiting for its second player. Nothing a guesser does exposes a fleet.
 - Because each player rules on the shots fired at them, a modified copy of the game could lie about its own hits.
 
 That's fine for friendly matches, but not for anything competitive.
