@@ -88,6 +88,13 @@ Below the choices, the **Fleet register** shows the battles happening right now,
   - a freeze-frame and an inverted impact flash on hit;
   - an orbiting shot of the ship tilting and going down.
 
+### Moonlight
+Press **Moonlight** in the top bar (or **N**) and the sky turns over in about two seconds: the sun goes down, the moon rises over the starboard horizon, more stars come out, and the sea turns silver on black. The sound has its own soft, echoing transition. Switch back to dusk any time.
+
+In a two-player room the sky belongs to the room, so either commander can change it and both screens turn together. It's purely cosmetic: firing, water and odds are the same under either sky.
+
+Stay out under the moon long enough and you may catch something falling across the sky. Very occasionally, rather a lot of it at once.
+
 ### Air units and living water
 - **Plane guard:** when the enemy carrier is one hit from going down, her escort helicopter takes off and circles over Enemy Waters. It stays over the board, never over the carrier itself, so it never gives away her position. It's still in the air when the finishing strike arrives, and one of the three sub-rockets breaks off and brings it down.
 - **Visitors:** now and then a helicopter lands on your own carrier, sits a while, and leaves.
@@ -128,7 +135,7 @@ Every doctrine plays fair. It uses only shot results and announced sinkings, nev
 ### Camera and controls
 - **Drag** to orbit · **right-drag / Shift-drag** to pan · **wheel / pinch** to zoom.
 - Presets: Overview, Player Fleet, Enemy Waters, Tactical Top-Down, Zoom In/Out, **Fit to Screen** (keeps clear of the HUD) and Reset View.
-- **Esc / Space** reset the view · **R** rotates · **H** opens help · **M** mutes.
+- **Esc / Space** reset the view · **R** rotates · **H** opens help · **M** mutes · **N** toggles moonlight.
 - Click-versus-drag protection: dragging, wiggling back to the start or using two fingers never fires a shot.
 
 ### Settings (⚙ cog)

@@ -462,6 +462,19 @@ body.reduced .lb-knock{animation:none}
 #btnQuit{color:#ffcf86;border-color:rgba(255,197,107,.46);
   background:linear-gradient(180deg,rgba(217,138,26,.2),rgba(156,92,8,.14))}
 #btnQuit:hover{color:#1c0f00;border-color:#ffc56b;background:linear-gradient(180deg,#d98a1a,#9c5c08)}
+/* --- dusk ⇄ moonlight ---
+   The sky itself turns in the renderer; these are the parts of the page that
+   sit over it, taken across on the same slow count so the whole frame moves
+   together rather than the water changing under a dusk-coloured interface. */
+#btnNight{color:#cfe0ff;border-color:rgba(150,180,255,.34)}
+#btnNight:hover{color:#eaf2ff;border-color:rgba(170,200,255,.7);background:linear-gradient(180deg,rgba(70,96,180,.4),rgba(14,22,48,.92))}
+#btnNight[aria-pressed="true"]{color:#eef4ff;border-color:rgba(176,204,255,.6);
+  background:linear-gradient(180deg,rgba(74,100,186,.34),rgba(10,16,38,.9));box-shadow:0 0 14px rgba(150,180,255,.18)}
+#stage,#lobby{transition:background 1.8s ease}
+body.moonlit #stage{background:radial-gradient(120% 80% at 50% 0%,#141d42 0%,#060b1c 58%,#01030a 100%)}
+body.moonlit #lobby{background:radial-gradient(120% 85% at 50% -10%,rgba(26,36,78,.52),rgba(2,5,14,.86) 52%,rgba(0,1,5,.96))}
+body.moonlit #topbar{background:linear-gradient(180deg,rgba(2,5,16,.93),rgba(2,5,16,.56) 70%,rgba(2,5,16,0))}
+body.moonlit.lobby #topbar{background:linear-gradient(180deg,rgba(2,5,16,.74),rgba(2,5,16,0))}
 /* --- the one "are you sure" dialog --- */
 #confirm .card{max-width:420px;text-align:center}
 #cfTitle{font:800 17px/1.25 var(--ui);letter-spacing:.04em;color:#ffd79a}
@@ -672,6 +685,8 @@ body.oppgone #pvpBar{display:flex}
   <div class="tb-right">
     <span id="modeTag" title="Three.js unavailable — Canvas 2D renderer">Offline Tactical Mode</span>
     <button class="btn" id="btnSound" aria-pressed="false" aria-label="Mute sound"><span aria-hidden="true">🔊</span><span class="lbl">Sound</span></button>
+    <!-- The sky. In a PvP room it belongs to the room, so both ends turn together. -->
+    <button class="btn" id="btnNight" aria-pressed="false" aria-label="Switch the sky to moonlight"><span class="ic" aria-hidden="true">☾</span><span class="lbl">Moonlight</span></button>
     <button class="btn" id="btnPanels" aria-pressed="false" aria-label="Hide panels"><span aria-hidden="true">▣</span><span class="lbl">Hide Panels</span></button>
     <button class="btn" id="btnSettings" aria-haspopup="dialog" aria-label="Open settings"><span aria-hidden="true">⚙</span><span class="lbl">Settings</span></button>
     <button class="btn" id="btnHelp" aria-haspopup="dialog" aria-label="Open help and manual"><span aria-hidden="true">?</span><span class="lbl">Help</span></button>
@@ -798,7 +813,13 @@ body.oppgone #pvpBar{display:flex}
     <h3>Controls</h3>
     <ul>
       <li>Drag: orbit · Right-drag or Shift-drag: pan · Wheel / pinch: zoom · Click a cell: fire or place.</li>
-      <li><span class="kbd">R</span> rotate ship · <span class="kbd">Esc</span>/<span class="kbd">Space</span> reset view · <span class="kbd">H</span> help · <span class="kbd">M</span> mute.</li>
+      <li><span class="kbd">R</span> rotate ship · <span class="kbd">Esc</span>/<span class="kbd">Space</span> reset view · <span class="kbd">H</span> help · <span class="kbd">M</span> mute · <span class="kbd">N</span> moonlight.</li>
+    </ul>
+    <h3>Moonlight</h3>
+    <ul>
+      <li><b>Moonlight</b> in the top bar turns the sky over: the sun goes down, the moon comes up over the starboard horizon, the stars double and the sea goes to silver on black. It takes about two seconds and can be turned back at any time.</li>
+      <li>In a two-player room the sky belongs to the room, so either commander can change it and both ends turn together. It is cosmetic — nothing about the firing, the water or the odds changes with the light.</li>
+      <li>Stay out there under the moon long enough and you may catch something falling across the sky. Very occasionally, rather a lot of it at once.</li>
     </ul>
     <h3>Two-player matches</h3>
     <ul>
@@ -1531,6 +1552,23 @@ const Sound = (() => {
       }
       osc({ type: 'sine', f0: 1976, dur: 0.34, gain: 0.026, attack: 0.008, t: 0.38, send: 0.3 });
     },
+    /** The sky turning over. Long, soft attacks and a lot of reverb: the
+        transition takes the best part of two seconds out there, and a click
+        would make it read as a switch being thrown rather than as weather. */
+    moonrise() {
+      osc({ type: 'sine', f0: 196, f1: 98, dur: 1.7, gain: 0.05, attack: 0.35, send: 0.6 });
+      osc({ type: 'triangle', f0: 784, f1: 1176, dur: 1.3, gain: 0.019, attack: 0.3, t: 0.1, send: 0.55 });
+      osc({ type: 'sine', f0: 1568, dur: 1.1, gain: 0.009, attack: 0.35, t: 0.3, send: 0.55 });
+    },
+    moonset() {
+      osc({ type: 'sine', f0: 110, f1: 220, dur: 1.4, gain: 0.045, attack: 0.3, send: 0.55 });
+      osc({ type: 'triangle', f0: 880, f1: 660, dur: 1.1, gain: 0.017, attack: 0.25, t: 0.08, send: 0.5 });
+    },
+    /** A shower coming down: air, not impact. Nothing up there hits anything. */
+    meteor() {
+      nz({ type: 'bandpass', f0: 3200, f1: 620, Q: 1.3, dur: 0.75, gain: 0.022, attack: 0.09, send: 0.5 });
+      osc({ type: 'sine', f0: 2600, f1: 1300, dur: 0.6, gain: 0.006, attack: 0.1, t: 0.05, send: 0.5 });
+    },
     /** Something went wrong out there: the opponent dropped off the channel. */
     alarm() {
       for (let i = 0; i < 2; i++) {
@@ -1793,6 +1831,9 @@ const Sound = (() => {
          seq             number of shots recorded so far
          pending         key of a shot awaiting its result, else null
          winner          'host'|'guest' once decided
+         night           true while the room is fighting by moonlight. Purely
+                         cosmetic, and writable by EITHER commander: the sky is
+                         the one thing in a room that is nobody's turn.
        players/<role>/   readable by the two players only
          uid, online, lastSeen, readyRound, rematchRound
        fleets/<role>/    readable by ITS OWNER ONLY — the opponent can never
@@ -1950,8 +1991,9 @@ const Net = (() => {
 
   /**
    * Create a room on a free 4-digit PIN. Leading zeros are preserved (string key).
-   * @param {{listed?: boolean, name?: string}} [opts] whether to put it on the
-   *   public register, and what to call its host there.
+   * @param {{listed?: boolean, name?: string, battle?: string}} [opts] whether to
+   *   put it on the public register, and what to call its host and the
+   *   engagement there.
    */
   async function createRoom(opts) {
     await connect();
@@ -2193,6 +2235,9 @@ const Net = (() => {
   const setReady = round => fb.update(myRef, { readyRound: round });
   const setRematch = round => fb.update(myRef, { rematchRound: round });
   const setStatus = status => { announce({ status }); return upd('/lobby', { status }); };
+  /** Hand the other end the sky. Cosmetic, so a failed write is shrugged off:
+      the commander who pressed the button still gets their moonlight. */
+  const setNight = on => (pin && db ? upd('/lobby', { night: !!on }).catch(() => {}) : Promise.resolve());
 
   /** Atomic shot: append the move, bump seq, mark it pending and pass the turn.
       A single multi-path update, so the rules see a consistent picture. */
@@ -2247,7 +2292,7 @@ const Net = (() => {
     H, connect, configured, createRoom, joinRoom, resume, peek, loadRoom, attach, detach, leave,
     announce, unannounce, watchRooms, setListed, get listed() { return role === 'host' && listed; },
     knock, cancelKnock, watchKnocks, acceptKnock, declineKnock, get knocking() { return !!pendingKnock; },
-    uploadFleet, setReady, setRematch, setStatus, sendShot, sendResult, setReveal, getMove, claimWin, resetRoom,
+    uploadFleet, setReady, setRematch, setStatus, setNight, sendShot, sendResult, setReveal, getMove, claimWin, resetRoom,
     moveKey, otherRole,
     get pin() { return pin; }, get role() { return role; }, get uid() { return uid; },
   };
@@ -2271,6 +2316,43 @@ let R = null;           // active renderer (3D or Canvas 2D fallback) — same i
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(res => setTimeout(res, ms));
 const nextFrame = () => new Promise(res => requestAnimationFrame(() => res()));
+
+/* ---------- the sky: dusk, or moonlight ----------
+   Operation Nightfall has always been fought at dusk. This is the other half
+   of the evening: the sun goes down properly, the moon comes up, the stars
+   come out, and every so often something falls across them.
+
+   The renderers own the transition — they have the uniforms, the lights and
+   the frame clock — and this layer owns only the decision and, in a PvP room,
+   telling the other commander about it. A room's sky is written to
+   `lobby/night`, which either player may set, so neither has to wait for a
+   turn to change the weather. */
+const SKY = { night: false };
+function renderNightBtn() {
+  const b = $('#btnNight'); if (!b) return;
+  b.setAttribute('aria-pressed', String(SKY.night));
+  b.setAttribute('aria-label', SKY.night ? 'Return the sky to dusk' : 'Switch the sky to moonlight');
+  b.querySelector('.ic').textContent = SKY.night ? '☀' : '☾';
+  b.querySelector('.lbl').textContent = SKY.night ? 'Dusk' : 'Moonlight';
+}
+/** Turn the sky locally. `snap` skips the transition, for a renderer that has
+    only just been built and should open on the sky we are already under. */
+function applyNight(on, snap) {
+  SKY.night = !!on;
+  document.body.classList.toggle('moonlit', SKY.night);
+  if (R && R.setNight) R.setNight(SKY.night, !!snap);
+  renderNightBtn();
+}
+/** The button. Turns this end at once — a cosmetic change should never wait on
+    a round trip — and then hands the room the same sky. */
+function toggleNight() {
+  const on = !SKY.night;
+  Sound.unlock(); Sound.play(on ? 'moonrise' : 'moonset');
+  applyNight(on);
+  log(on ? 'Moonlight filter engaged — stand by, the sky is turning.' : 'Sky returned to dusk.', 'sys');
+  announce(on ? 'Moonlight' : 'Dusk');
+  if (G.mode === 'pvp' && PVP.pin) Net.setNight(on);
+}
 
 /**
  * Start a fresh deployment phase.
@@ -2564,6 +2646,7 @@ const PVP = {
   battle: '',              // what this engagement is called
   oppOnline: null,         // null = not yet reported, so the first reading always registers
   oppSeen: false,          // true once the opponent has been seen online at least once
+  skySeen: false,          // the room's sky has been read once, so a later change is the opponent's
   connected: false,
   waiters: new Map(),      // move key -> resolve fn for the result of my own shot
   seen: new Set(),         // move keys already acted on
@@ -3250,6 +3333,26 @@ Net.H.lobby = lob => {
   if (!PVP.pin) return;
   PVP.status = lob.status;
   PVP.turnRole = lob.turn || 'host';
+  // The room's sky. Read before any of the early returns below, so a snapshot
+  // that also carries a new round still brings the weather across with it.
+  /* The room's sky. Our own flip already turned this end before the write went
+     out, so by the time it echoes back the two agree and nothing here fires: a
+     difference at this point is the other commander's doing, and is worth
+     saying so. A room with no `night` at all is one opened before the field
+     existed — or a database whose rules have not been republished yet, which
+     will refuse the write — so there is nothing to adopt, and the host simply
+     offers the sky they are already in. */
+  const first = PVP.skySeen !== true;
+  PVP.skySeen = true;
+  if (typeof lob.night !== 'boolean') {
+    if (first && PVP.role === 'host') Net.setNight(SKY.night);
+  } else if (lob.night !== SKY.night) {
+    applyNight(lob.night);
+    if (!first) {
+      Sound.play(lob.night ? 'moonrise' : 'moonset');
+      log(lob.night ? `${oppLabel()} turned the sky to moonlight.` : `${oppLabel()} brought the sky back to dusk.`, 'sys');
+    }
+  }
   if (typeof lob.seq === 'number' && lob.seq > PVP.seq) PVP.seq = lob.seq;
   const round = lob.round || 0;
   if (round > PVP.round) { enterPvpRound(round); return; }
@@ -3791,7 +3894,7 @@ function readSession() {
  */
 async function enterRoom(fresh, seenKeys) {
   PVP.pin = Net.pin; PVP.role = Net.role;
-  PVP.oppOnline = null; PVP.oppSeen = false; PVP.claimable = false;
+  PVP.oppOnline = null; PVP.oppSeen = false; PVP.claimable = false; PVP.skySeen = false;
   PVP.seen.clear(); PVP.queue.length = 0; PVP.waiters.clear();
   regSeats = 0;
   if (seenKeys) for (const k of seenKeys) PVP.seen.add(k);
@@ -4565,7 +4668,7 @@ function drawRadar(now) {
 const VOICED = ['.lb-path', '.collapse-btn', '[role="switch"]', '[data-cam]', '#btnPanels', '#btnRotate',
   '#btnRandom', '#btnClear', '#btnStart', '#lbJoinBack', '#lbBusyBack', '#lbCancel',
   '#lbCopyPin', '#lbCopyLink', '#lbJoinGo',
-  '#btnQuit', '#btnLobby', '#btnLobby2', '#cfGo', '#cfNo', '#lbRoomsRefresh', '.lb-room .btn'].join(',');
+  '#btnQuit', '#btnLobby', '#btnLobby2', '#btnNight', '#cfGo', '#cfNo', '#lbRoomsRefresh', '.lb-room .btn'].join(',');
 function wireInterfaceSounds() {
   const CTRL = 'button,select,[role="button"],[role="switch"]';
   const ctrlAt = node => {
@@ -4603,6 +4706,8 @@ function initHUD() {
     onLayoutChange();
   });
   $('#btnSound').addEventListener('click', toggleSound);
+  $('#btnNight').addEventListener('click', toggleNight);
+  renderNightBtn();
   $('#btnHelp').addEventListener('click', () => openModal('help', '#coordIn'));
   $('#helpClose').addEventListener('click', () => closeModal('help'));
   $('#help').addEventListener('click', e => { if (e.target.id === 'help') closeModal('help'); });
@@ -4644,6 +4749,7 @@ function initHUD() {
     else if (e.key === 'r' || e.key === 'R') rotate();
     else if (e.key === 'h' || e.key === 'H' || e.key === '?') { isOpen('help') ? closeModal('help') : openModal('help', '#coordIn'); }
     else if (e.key === 'm' || e.key === 'M') toggleSound();
+    else if (e.key === 'n' || e.key === 'N') toggleNight();
   });
   wireInterfaceSounds();
   const unlock = () => Sound.unlock();
@@ -4688,6 +4794,16 @@ const RCB = {
     else if (type === 'track-off') document.body.classList.remove('tracking');
     // the renderer knows where things are on screen; the sound lives out here
     else if (type === 'water') Sound.play('waterColumn', { pan: arg.pan, power: clamp(arg.power, 0.3, 2.2) });
+    /* The easter egg. A single one is meant to be half-missed out of the corner
+       of your eye, so it arrives in silence; a shower earns a line in the log
+       and a breath of air, because by then it is worth looking up. */
+    else if (type === 'meteor') {
+      if (arg && arg.shower) {
+        Sound.play('meteor');
+        log(`Meteor shower over the fleet — ${arg.n || 'a dozen'} tracks across the sky, none of them ours.`, 'sys');
+        announce('Meteor shower');
+      }
+    }
     else if (type === 'helo-down') {
       Sound.play('heloDown', { pan: arg.pan });
       log('Enemy plane guard knocked down — a sub-rocket broke formation and took it.', 's');
@@ -4755,10 +4871,20 @@ function createThreeRenderer(THREE, host, cb) {
 
   const scene = new THREE.Scene();
   const FOG = new Col(0x5d4560);
-  scene.fog = new THREE.Fog(FOG, 90, 330); scene.background = FOG.clone();
+  scene.fog = new THREE.Fog(FOG, 90, 330);
+  const bgCol = FOG.clone(); scene.background = bgCol;
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 1200);
   const timeU = { value: 0 };
   const sunDir = new V3(-0.42, 0.07, -0.9).normalize();
+  /* The moon stands up and across from the sun, over the far horizon past the
+     starboard board, so it is in frame at the overview camera and its glitter
+     path lies on the water the fleets are fighting over. */
+  const moonDir = new V3(0.55, 0.30, -0.78).normalize();
+  /* 0 at dusk, 1 by moonlight. One uniform, shared by the sky and the sea so
+     they can never disagree about what time it is; the lights, the fog and the
+     meteors read the same number out here. */
+  const nightU = { value: 0 };
+  let nightGoal = 0;
   let disposed = false, epoch = 0, shakeAmp = 0;
   const anims = [], pending = new Set(), shared = new Set();
   const keep = o => { shared.add(o); return o; };
@@ -4769,13 +4895,58 @@ function createThreeRenderer(THREE, host, cb) {
   const randDir = (o = new V3()) => { const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u); return o.set(s * Math.cos(a), u, s * Math.sin(a)); };
 
   /* ---- lights ---- */
-  scene.add(new THREE.HemisphereLight(0xa9bdf0, 0x22192c, 1.05));
+  const hemi = new THREE.HemisphereLight(0xa9bdf0, 0x22192c, 1.05); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffc796, 2.1);
   sun.position.set(-24, 36, -20); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 13, bottom: -13, near: 1, far: 120 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.025; sun.shadow.radius = 3;
   scene.add(sun, sun.target);
   const fill = new THREE.DirectionalLight(0x7d9be0, 0.6); fill.position.set(30, 20, 34); scene.add(fill);
+
+  /* ---- dusk ⇄ moonlight ----
+     Two complete lighting states, crossfaded on one number. Moonlight is not
+     dusk with the brightness pulled down: the key light goes cold and loses
+     most of its punch, the bounce off the sky nearly disappears, the fog goes
+     blue-grey, and the exposure comes up a little to claw back the shadows a
+     real camera would have lost. Everything else in the scene — hulls, fires,
+     rockets, the SUNK plates — is lit by these lights, so the whole battle
+     changes colour without a single material being touched. */
+  const DUSK = {
+    fog: FOG.clone(), key: new Col(0xffc796), keyI: 2.1, keyPos: new V3(-24, 36, -20),
+    hemiSky: new Col(0xa9bdf0), hemiGnd: new Col(0x22192c), hemiI: 1.05,
+    fillC: new Col(0x7d9be0), fillI: 0.6, exposure: 1.1,
+  };
+  const NIGHT = {
+    fog: new Col(0x121a33), key: new Col(0xbfd4ff), keyI: 0.78, keyPos: new V3(26, 33, -30),
+    hemiSky: new Col(0x4a5f9c), hemiGnd: new Col(0x080d1a), hemiI: 0.46,
+    fillC: new Col(0x3f5a8c), fillI: 0.3, exposure: 1.22,
+  };
+  let EXPOSURE_BASE = DUSK.exposure;
+  function applySkyBlend() {
+    const k = nightU.value;
+    FOG.copy(DUSK.fog).lerp(NIGHT.fog, k);
+    scene.fog.color.copy(FOG); bgCol.copy(FOG);
+    sun.color.copy(DUSK.key).lerp(NIGHT.key, k);
+    sun.intensity = DUSK.keyI + (NIGHT.keyI - DUSK.keyI) * k;
+    sun.position.copy(DUSK.keyPos).lerp(NIGHT.keyPos, k);
+    hemi.color.copy(DUSK.hemiSky).lerp(NIGHT.hemiSky, k);
+    hemi.groundColor.copy(DUSK.hemiGnd).lerp(NIGHT.hemiGnd, k);
+    hemi.intensity = DUSK.hemiI + (NIGHT.hemiI - DUSK.hemiI) * k;
+    fill.color.copy(DUSK.fillC).lerp(NIGHT.fillC, k);
+    fill.intensity = DUSK.fillI + (NIGHT.fillI - DUSK.fillI) * k;
+    EXPOSURE_BASE = DUSK.exposure + (NIGHT.exposure - DUSK.exposure) * k;
+    if (moonGroup) {
+      moonGroup.visible = k > 0.002;
+      if (moonMats[0]) moonMats[0].opacity = k;
+      if (moonMats[1]) moonMats[1].opacity = k * 0.5;
+    }
+  }
+  /** The sky turns over about two seconds. `snap` is for a renderer that has
+      just been built into a game already being played by moonlight. */
+  function setNight(on, snap) {
+    nightGoal = on ? 1 : 0;
+    if (snap) { nightU.value = nightGoal; applySkyBlend(); }
+  }
   const flashLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 16, 2); l.userData = { peak: 0, t: 1, dur: 1 }; scene.add(l); return l; });
   let flashIdx = 0;
   function flashLight(pos, intensity, dur, color = 0xffb060, dist = 16) {
@@ -4891,16 +5062,31 @@ function createThreeRenderer(THREE, host, cb) {
   /* ---- sky dome ---- */
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uTop: { value: new Col(0x070b26) }, uMid: { value: new Col(0x33295a) }, uHor: { value: new Col(0xf08a5e) }, uFog: { value: FOG }, uSun: { value: sunDir }, uTime: timeU },
+    uniforms: { uTop: { value: new Col(0x070b26) }, uMid: { value: new Col(0x33295a) }, uHor: { value: new Col(0xf08a5e) },
+      /* the same three bands, after dark: almost black overhead, deep blue
+         through the middle, and a cold grey-blue sitting on the horizon where
+         the last of the light would be */
+      uTopN: { value: new Col(0x01030c) }, uMidN: { value: new Col(0x070f28) }, uHorN: { value: new Col(0x16284a) },
+      uFog: { value: FOG }, uSun: { value: sunDir }, uMoon: { value: moonDir }, uNight: nightU, uTime: timeU },
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position = p.xyww; }`,
-    fragmentShader: `varying vec3 vDir; uniform vec3 uTop,uMid,uHor,uFog,uSun; uniform float uTime;
+    fragmentShader: `varying vec3 vDir; uniform vec3 uTop,uMid,uHor,uTopN,uMidN,uHorN,uFog,uSun,uMoon; uniform float uTime,uNight;
       float hash(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
       void main(){ vec3 d = normalize(vDir); float h = d.y;
-        vec3 col = mix(uHor, uMid, smoothstep(0.02, 0.2, h)); col = mix(col, uTop, smoothstep(0.16, 0.78, h));
+        vec3 cTop = mix(uTop,uTopN,uNight), cMid = mix(uMid,uMidN,uNight), cHor = mix(uHor,uHorN,uNight);
+        vec3 col = mix(cHor, cMid, smoothstep(0.02, 0.2, h)); col = mix(col, cTop, smoothstep(0.16, 0.78, h));
         float sd = max(dot(d, uSun), 0.0);
-        col += vec3(1.0,0.5,0.28)*pow(sd,5.0)*0.5 + vec3(1.0,0.78,0.5)*pow(sd,60.0)*0.8 + vec3(1.0,0.92,0.75)*smoothstep(0.9992,0.9996,sd)*2.5;
-        vec3 sp = floor(d*380.0); float st = step(0.9978, hash(sp))*smoothstep(0.22,0.6,h);
-        col += vec3(0.8,0.86,1.0)*st*(0.55+0.45*sin(uTime*2.0+hash(sp)*40.0));
+        col += (vec3(1.0,0.5,0.28)*pow(sd,5.0)*0.5 + vec3(1.0,0.78,0.5)*pow(sd,60.0)*0.8 + vec3(1.0,0.92,0.75)*smoothstep(0.9992,0.9996,sd)*2.5)*(1.0-uNight);
+        /* The air around the moon: one wide cold wash and one tight corona. The
+           disc itself is geometry, so it can carry its maria instead of being a
+           dot, and this is only what the sky does with its light. */
+        float md = max(dot(d, uMoon), 0.0);
+        col += (vec3(0.42,0.56,0.95)*pow(md,14.0)*0.11 + vec3(0.74,0.84,1.0)*pow(md,260.0)*0.85)*uNight;
+        /* Stars. At dusk only the brightest are through. By moonlight the
+           threshold drops — about twice as many come out — they reach further
+           down toward the horizon, and they burn harder. */
+        vec3 sp = floor(d*380.0); float hs = hash(sp);
+        float st = step(0.9978 - uNight*0.0022, hs)*smoothstep(0.22 - uNight*0.15, 0.6, h);
+        col += vec3(0.8,0.86,1.0)*st*(0.55+0.45*sin(uTime*2.0+hs*40.0))*(1.0+uNight*2.4);
         col = mix(uFog, col, smoothstep(-0.015, 0.045, h));
         gl_FragColor = vec4(col,1.0);
         #include <tonemapping_fragment>
@@ -4908,6 +5094,100 @@ function createThreeRenderer(THREE, host, cb) {
       }`,
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 48, 24), skyMat); sky.renderOrder = -10; scene.add(sky);
+
+  /* ---- the moon ----
+     Geometry, not a highlight in the sky shader: a disc can carry a limb that
+     falls away and maria that give the eye something to hold, and a moon that
+     is just a bright dot reads as a lens flare. A soft halo sits behind it,
+     because a bright moon always has air around it. Neither writes depth and
+     neither tests it, so it paints over the dome and everything in the scene
+     paints over it, without anybody having to know it is there. */
+  const moonTex = canvasTex(256, 256, g => {
+    g.save(); g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.clip();
+    const grd = g.createRadialGradient(100, 96, 8, 128, 128, 128);
+    grd.addColorStop(0, '#ffffff'); grd.addColorStop(0.5, '#f4f7ff'); grd.addColorStop(0.86, '#ccd8ef'); grd.addColorStop(1, '#a7b6d3');
+    g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = 'rgba(124,140,176,0.28)';                     // the maria
+    for (const m of [[92, 104, 34], [151, 85, 20], [168, 149, 29], [103, 170, 24], [129, 128, 13], [196, 112, 12]]) { g.beginPath(); g.arc(m[0], m[1], m[2], 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = 'rgba(152,168,202,0.20)';                     // craters, scattered
+    for (let i = 0; i < 26; i++) { const a = Math.random() * Math.PI * 2, rr2 = Math.random() * 112; g.beginPath(); g.arc(128 + Math.cos(a) * rr2, 128 + Math.sin(a) * rr2, 2 + Math.random() * 7, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+    g.globalCompositeOperation = 'destination-in';              // soften the limb
+    const al = g.createRadialGradient(128, 128, 98, 128, 128, 126);
+    al.addColorStop(0, 'rgba(0,0,0,1)'); al.addColorStop(0.9, 'rgba(0,0,0,0.95)'); al.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = al; g.fillRect(0, 0, 256, 256);
+  });
+  let moonGroup = null, moonMats = [];
+  {
+    const MR = 460, MS = 34;
+    const disc = new THREE.Mesh(keep(new THREE.PlaneGeometry(MS, MS)),
+      new THREE.MeshBasicMaterial({ map: moonTex, transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false }));
+    const halo = new THREE.Mesh(keep(new THREE.PlaneGeometry(MS * 5.5, MS * 5.5)),
+      new THREE.MeshBasicMaterial({ map: glowTex, color: 0x9fc0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false }));
+    halo.position.z = -0.5;                                     // behind the disc, local +Z faces the field
+    disc.renderOrder = -9; halo.renderOrder = -9;
+    moonGroup = new THREE.Group(); moonGroup.add(halo, disc);
+    moonGroup.position.copy(moonDir).multiplyScalar(MR); moonGroup.lookAt(0, 0, 0);
+    moonGroup.visible = false; scene.add(moonGroup);
+    moonMats = [disc.material, halo.material];
+  }
+
+  /* ---- shooting stars ----
+     The easter egg: one every twenty seconds or so once the moon is up, and
+     once in a long while the whole sky comes down at once. A streak is a
+     camera-facing quad turned into its own direction of travel — a sprite
+     cannot be pointed along a path, and a line cannot be given a bright head
+     with a tail that thins out behind it. Nothing up here touches anything:
+     no light, no sound, no bearing to call. It is only weather. */
+  const streakTex = canvasTex(256, 32, g => {
+    g.clearRect(0, 0, 256, 32);
+    const gr = g.createLinearGradient(0, 0, 256, 0);       // head at +X, tail trailing
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(190,215,255,0.22)');
+    gr.addColorStop(0.88, 'rgba(235,245,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,1)');
+    g.fillStyle = gr;
+    g.beginPath(); g.moveTo(0, 16); g.lineTo(230, 5); g.lineTo(256, 16); g.lineTo(230, 27); g.closePath(); g.fill();
+    const hd = g.createRadialGradient(238, 16, 0, 238, 16, 15);
+    hd.addColorStop(0, 'rgba(255,255,255,1)'); hd.addColorStop(0.4, 'rgba(220,235,255,0.72)'); hd.addColorStop(1, 'rgba(160,200,255,0)');
+    g.fillStyle = hd; g.fillRect(222, 0, 34, 32);
+  });
+  const meteorGeo = keep(new THREE.PlaneGeometry(1, 1));
+  let meteorAt = rnd(10, 22);
+  function meteor(delay = 0, big = false) {
+    const R = 430, az = Math.random() * Math.PI * 2, el = 0.30 + Math.random() * 0.55;
+    const start = new V3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).multiplyScalar(R);
+    const up = new V3(0, 1, 0);
+    // across the sky and down: a path that skims, rather than one that dives at us
+    const dir = new V3().crossVectors(start, up).normalize().multiplyScalar(rnd(0.5, 1) * (Math.random() < 0.5 ? -1 : 1))
+      .add(up.clone().multiplyScalar(rnd(-0.85, -0.3))).normalize();
+    const len = big ? rnd(110, 170) : rnd(60, 110);
+    const speed = big ? rnd(260, 380) : rnd(190, 300), life = rnd(0.8, 1.4);
+    const mat = new THREE.MeshBasicMaterial({ map: streakTex, color: Math.random() < 0.18 ? 0xbfe2ff : 0xffffff,
+      transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, side: THREE.DoubleSide });
+    const m = new THREE.Mesh(meteorGeo, mat);
+    m.scale.set(len, len * 0.055, 1); m.renderOrder = -9; m.frustumCulled = false; m.visible = false;
+    scene.add(m);
+    const q = new THREE.Quaternion(), dc = new V3();
+    const done = () => { scene.remove(m); mat.dispose(); };
+    let t = -delay;
+    addAnim({
+      update(dt) {
+        t += dt; if (t < 0) return false;
+        if (t >= life) { done(); return true; }
+        m.visible = true;
+        m.position.copy(start).addScaledVector(dir, speed * t);
+        q.copy(camera.quaternion).invert(); dc.copy(dir).applyQuaternion(q);
+        m.quaternion.copy(camera.quaternion); m.rotateZ(Math.atan2(dc.y, dc.x));
+        mat.opacity = Math.sin((t / life) * Math.PI) * (big ? 0.95 : 0.8) * nightU.value;
+        return false;
+      },
+      cancel: done,
+    });
+  }
+  function meteorShower() {
+    const n = 7 + Math.floor(Math.random() * 10);
+    for (let i = 0; i < n; i++) meteor(Math.random() * 3.4, Math.random() < 0.3);
+    cb.fx && cb.fx('meteor', { shower: true, n });
+  }
 
   /* ---- animated ocean ----
      The surface is a radial disc rather than a uniform grid: vertices crowd
@@ -4985,12 +5265,18 @@ function createThreeRenderer(THREE, host, cb) {
   const oceanMat = new THREE.ShaderMaterial({
     fog: false, side: THREE.DoubleSide,
     uniforms: { uTime: timeU, uDeep: { value: new Col(0x041019) }, uShallow: { value: new Col(0x0f3142) }, uSkyH: { value: new Col(0xd97c62) }, uSkyT: { value: new Col(0x2b2a58) },
-      uSun: { value: sunDir }, uFog: { value: FOG }, uFogNear: { value: 50 }, uFogFar: { value: 330 }, uBlast: blastU, uBlastOn: blastOnU },
+      /* The same water by moonlight. The body of it goes nearly black — there
+         is no warm sky left to carry — and what the surface reflects is the
+         cold sky above it, so the sea reads by its highlights alone. */
+      uDeepN: { value: new Col(0x010509) }, uShallowN: { value: new Col(0x071c2c) },
+      uSkyHN: { value: new Col(0x1a2746) }, uSkyTN: { value: new Col(0x0a1130) },
+      uSun: { value: sunDir }, uMoon: { value: moonDir }, uNight: nightU,
+      uFog: { value: FOG }, uFogNear: { value: 50 }, uFogFar: { value: 330 }, uBlast: blastU, uBlastOn: blastOnU },
     vertexShader: `uniform float uTime; varying vec3 vW;
       ${BLAST_GLSL}
       float wave(vec2 p){ return sin(p.x*0.16+uTime*0.7)*0.16 + sin(p.y*0.21-uTime*0.9)*0.13 + sin((p.x+p.y)*0.11+uTime*0.5)*0.12; }
       void main(){ vec4 w = modelMatrix*vec4(position,1.0); w.y += wave(w.xz) + blastH(w.xz); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform float uTime, uFogNear, uFogFar; uniform vec3 uDeep,uShallow,uSkyH,uSkyT,uSun,uFog; varying vec3 vW;
+    fragmentShader: `uniform float uTime, uFogNear, uFogFar, uNight; uniform vec3 uDeep,uShallow,uSkyH,uSkyT,uDeepN,uShallowN,uSkyHN,uSkyTN,uSun,uMoon,uFog; varying vec3 vW;
       ${BLAST_GLSL}
       vec2 grad(vec2 p, float det){ vec2 g = vec2(0.0);
         g.x += 0.0256*cos(p.x*0.16+uTime*0.7); g.y += 0.0273*cos(p.y*0.21-uTime*0.9);
@@ -5011,15 +5297,24 @@ function createThreeRenderer(THREE, host, cb) {
         vec3 n = normalize(vec3(-g.x,1.0,-g.y));
         vec3 v = normalize(cameraPosition - vW);
         float fres = 0.04 + 0.86*pow(1.0-max(dot(n,v),0.0),5.0);
-        vec3 r = reflect(-v,n); vec3 skyc = mix(uSkyH, uSkyT, smoothstep(0.0,0.45,r.y));
-        vec3 water = mix(uDeep, uShallow, clamp(0.45 + n.x*3.0 + n.z*2.0, 0.0, 1.0)*0.7);
+        vec3 r = reflect(-v,n);
+        vec3 skyc = mix(mix(uSkyH,uSkyHN,uNight), mix(uSkyT,uSkyTN,uNight), smoothstep(0.0,0.45,r.y));
+        vec3 water = mix(mix(uDeep,uDeepN,uNight), mix(uShallow,uShallowN,uNight), clamp(0.45 + n.x*3.0 + n.z*2.0, 0.0, 1.0)*0.7);
         vec3 col = mix(water, skyc, fres);
-        float sd = max(dot(r,uSun),0.0); col += vec3(1.0,0.72,0.48)*pow(sd,240.0)*2.6 + vec3(0.9,0.42,0.28)*pow(sd,16.0)*0.13;
+        float sd = max(dot(r,uSun),0.0);
+        col += (vec3(1.0,0.72,0.48)*pow(sd,240.0)*2.6 + vec3(0.9,0.42,0.28)*pow(sd,16.0)*0.13)*(1.0-uNight);
+        /* The glitter path. Tighter and colder than the sun's, and allowed to
+           blow out a little on the crests: by moonlight this track across the
+           water is most of what tells you the sea is moving at all. */
+        float mg = max(dot(r,uMoon),0.0);
+        col += (vec3(0.84,0.90,1.0)*pow(mg,300.0)*3.1 + vec3(0.40,0.54,0.92)*pow(mg,15.0)*0.14)*uNight;
         /* Churned water goes white, but only where it is genuinely breaking:
            blanket the crests and the sea turns into poured plaster. Keep it to
            the tops and the steepest faces, and let the water read through. */
         float foam = smoothstep(0.55, 1.70, max(bh, 0.0))*0.50 + smoothstep(0.90, 2.40, length(g))*0.30;
-        col = mix(col, vec3(0.80,0.90,0.95), clamp(foam, 0.0, 0.60));
+        /* foam keeps its own colour temperature: white water at dusk, and by
+           moonlight something closer to the sky that is lighting it */
+        col = mix(col, mix(vec3(0.80,0.90,0.95), vec3(0.60,0.70,0.92), uNight), clamp(foam, 0.0, 0.60));
         col = mix(col, uFog, smoothstep(uFogNear, uFogFar, dist));
         gl_FragColor = vec4(col,1.0);
         #include <tonemapping_fragment>
@@ -6506,7 +6801,22 @@ function createThreeRenderer(THREE, host, cb) {
     }
     for (const l of flashLights) { const u = l.userData; if (u.peak > 0) { u.t += dt; const k = Math.max(0, 1 - u.t / u.dur); l.intensity = u.peak * k * k; if (k <= 0) u.peak = 0; } }
     updateAir(dt, t); updateBlasts(dt);
-    renderer.toneMappingExposure = EXPOSURE + exposureKick; exposureKick *= Math.exp(-dt * 1.5);
+    /* The sky turning. Two seconds, linear, on real time rather than the
+       time-scaled clock: a transition that stalled in bullet-time would read
+       as a bug, and the sun does not care that a rocket is in the air. */
+    if (nightU.value !== nightGoal) {
+      const step = dt / 2.0;
+      nightU.value = nightGoal > nightU.value ? Math.min(nightGoal, nightU.value + step) : Math.max(nightGoal, nightU.value - step);
+      applySkyBlend();
+    }
+    if (nightU.value > 0.45) {                 // only once there is a night to see them against
+      meteorAt -= dt;
+      if (meteorAt <= 0) {
+        if (Math.random() < 0.085) { meteorShower(); meteorAt = rnd(110, 190); }
+        else { meteor(); meteorAt = rnd(12, 28) * (cb.reducedMotion() ? 1.8 : 1); }
+      }
+    }
+    renderer.toneMappingExposure = EXPOSURE_BASE + exposureKick; exposureKick *= Math.exp(-dt * 1.5);
     if (hitStopT > 0) { hitStopT -= dt; timeScale = 0.08; } else timeScale = Math.min(1, timeScale + dt * 3.5);
     const sdt = dt * timeScale;
     for (let i = 0; i < anims.length; i++) if (anims[i].update(sdt)) { anims.splice(i, 1); i--; }
@@ -6531,8 +6841,9 @@ function createThreeRenderer(THREE, host, cb) {
   resize(); camApi.preset('overview', true);
   return {
     kind: '3d', applySettings, rebuild, syncFleet, setupEnemy, placeEnemyShip, setGhost, clearGhost, setHover, clearHover, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
-    escort: escortSet, heloVisit, cam: camApi, update, resize, dispose,
+    escort: escortSet, heloVisit, setNight, cam: camApi, update, resize, dispose,
     _debug: { boards, shipObjs, camera, cam, anims, fires, A, N, renderer, scene, V3,
+      night: () => nightU.value, meteor, meteorShower,
       air: () => ({ escort, visitor, debris, blasts }), water: (x, z, power) => waterImpact(new V3(x, -0.3, z), power) },
   };
 }
@@ -6552,6 +6863,18 @@ function createCanvasRenderer(host, cb) {
   const anims = [], pending = new Set(), parts = [], projs = [];
   let bs = { player: mkB(), enemy: mkB() }, ghost = null, hover = null;
   function mkB() { return { marks: new Map(), ships: {}, gone: false, frags: null, fade: 1, destroyed: false }; }
+
+  /* ---- dusk ⇄ moonlight ----
+     Offline mode has no sky dome, no lights and no shaders: its whole sky is
+     the one gradient behind the boards. So the same two seconds are spent
+     crossfading that gradient, bringing the stars up over it, and putting the
+     moon where the 3D renderer keeps it — up and to starboard — so switching
+     renderers mid-match does not move the sky. */
+  let nk = 0, nGoal = 0, meteorAt = 10 + Math.random() * 14;
+  const stars2 = [];
+  for (let i = 0; i < 170; i++) stars2.push({ x: Math.random(), y: Math.random() * 0.58, r: 0.4 + Math.random() * 1.4, p: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.6 });
+  const meteors2 = [];
+  function setNight(on, snap) { nGoal = on ? 1 : 0; if (snap) nk = nGoal; }
   function deferred() { let res; const p = new Promise(r => { res = r; }); const d = { p, done: false, resolve(v) { if (d.done) return; d.done = true; pending.delete(d); res(v); } }; pending.add(d); return d; }
   function waitMs(ms) { const d = deferred(); setTimeout(() => d.resolve(), ms); return d.p; }
   const rnd = (a = -1, b = 1) => a + Math.random() * (b - a);
@@ -7167,6 +7490,71 @@ function createCanvasRenderer(host, cb) {
 
   /* ---- loop ---- */
   function cancelAll() { const l = anims.splice(0); for (const a of l) { try { a.cancel && a.cancel(); } catch (e) { /* ignore */ } } for (const d of [...pending]) d.resolve(); parts.length = 0; projs.length = 0; shakeAmp = 0; flash = 0; cine = null; hitStopT = 0; timeScale = 1; clearAir2(); }
+  /** Meteors, in screen space: a bright head with a tail drawn back along its
+      own heading. The easter egg is the same as in 3D — the odd one on its own,
+      and once in a long while the whole sky at once. */
+  function meteor2(delay, big) {
+    const dirx = Math.random() < 0.5 ? 1 : -1, ang = 0.35 + Math.random() * 0.5;
+    const sp = (big ? 1000 : 700) * (0.8 + Math.random() * 0.5);
+    meteors2.push({ x: Math.random() * W, y: Math.random() * H * 0.3, vx: Math.cos(ang) * sp * dirx, vy: Math.sin(ang) * sp,
+      t: -(delay || 0), life: 0.7 + Math.random() * 0.6, len: big ? 180 : 115 });
+  }
+  function meteorShower2() {
+    const n = 7 + Math.floor(Math.random() * 10);
+    for (let i = 0; i < n; i++) meteor2(Math.random() * 3.4, Math.random() < 0.3);
+    cb.fx && cb.fx('meteor', { shower: true, n });
+  }
+  /** The sky, and everything in it. `dt` here is real time, not the time-scaled
+      clock: a sky that stalled during a bullet-time hit would read as a bug. */
+  function drawSky2(dt) {
+    if (nk !== nGoal) { const s = dt / 2.0; nk = nGoal > nk ? Math.min(nGoal, nk + s) : Math.max(nGoal, nk - s); }
+    const top = mix(hex(0x2b2449), hex(0x05081c), nk), midc = mix(hex(0x14213a), hex(0x070f26), nk), bot = mix(hex(0x05111c), hex(0x01030a), nk);
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, rgba(top)); bg.addColorStop(0.3, rgba(midc)); bg.addColorStop(1, rgba(bot));
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    if (nk > 0.01) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#dce9ff';
+      for (const s of stars2) {
+        ctx.globalAlpha = nk * (0.55 + 0.45 * Math.sin(time * s.sp + s.p)) * 0.9;
+        ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, 6.28); ctx.fill();
+      }
+      const mx = W * 0.8, my = H * 0.17, mr = Math.min(W, H) * 0.052;
+      const halo = ctx.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 6);
+      halo.addColorStop(0, `rgba(170,200,255,${0.3 * nk})`); halo.addColorStop(0.4, `rgba(120,160,230,${0.1 * nk})`); halo.addColorStop(1, 'rgba(90,130,200,0)');
+      ctx.globalAlpha = 1; ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(mx, my, mr * 6, 0, 6.28); ctx.fill();
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = nk;
+      const face = ctx.createRadialGradient(mx - mr * 0.25, my - mr * 0.3, mr * 0.1, mx, my, mr);
+      face.addColorStop(0, '#ffffff'); face.addColorStop(0.6, '#eef3ff'); face.addColorStop(1, '#b9c6e0');
+      ctx.fillStyle = face; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.28); ctx.fill();
+      ctx.fillStyle = 'rgba(120,138,176,0.26)';
+      for (const m of [[-0.28, -0.18, 0.3], [0.18, -0.34, 0.16], [0.3, 0.16, 0.24], [-0.2, 0.33, 0.19]]) { ctx.beginPath(); ctx.arc(mx + m[0] * mr, my + m[1] * mr, m[2] * mr, 0, 6.28); ctx.fill(); }
+      ctx.restore();
+    }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    for (let i = meteors2.length - 1; i >= 0; i--) {
+      const m = meteors2[i]; m.t += dt;
+      if (m.t >= m.life) { meteors2.splice(i, 1); continue; }
+      if (m.t < 0) continue;
+      const px = m.x + m.vx * m.t, py = m.y + m.vy * m.t;
+      const L = Math.hypot(m.vx, m.vy) || 1, ux = m.vx / L, uy = m.vy / L;
+      const a = Math.sin((m.t / m.life) * Math.PI) * nk;
+      const g2 = ctx.createLinearGradient(px, py, px - ux * m.len, py - uy * m.len);
+      g2.addColorStop(0, `rgba(255,255,255,${a})`); g2.addColorStop(0.35, `rgba(205,228,255,${a * 0.5})`); g2.addColorStop(1, 'rgba(160,200,255,0)');
+      ctx.strokeStyle = g2; ctx.lineWidth = m.len > 150 ? 3 : 2;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - ux * m.len, py - uy * m.len); ctx.stroke();
+      ctx.globalAlpha = a; ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(px, py, m.len > 150 ? 2.4 : 1.8, 0, 6.28); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    if (nk > 0.45) {
+      meteorAt -= dt;
+      if (meteorAt <= 0) {
+        if (Math.random() < 0.085) { meteorShower2(); meteorAt = 110 + Math.random() * 80; }
+        else { meteor2(0, false); meteorAt = (12 + Math.random() * 16) * (cb.reducedMotion() ? 1.8 : 1); }
+      }
+    }
+  }
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2); W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
@@ -7189,8 +7577,8 @@ function createCanvasRenderer(host, cb) {
     updateAir2(dt);
     // draw
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2b2449'); bg.addColorStop(0.3, '#14213a'); bg.addColorStop(1, '#05111c'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(140,180,220,0.05)'; ctx.lineWidth = 1;
+    drawSky2(rdt);
+    ctx.strokeStyle = `rgba(140,180,220,${0.05 - 0.022 * nk})`; ctx.lineWidth = 1;
     for (let i = 0; i < 26; i++) { const yy = (i / 26) * H + ((t * 8) % (H / 26)); ctx.beginPath(); for (let x = 0; x <= W; x += 24) { const y = yy + Math.sin(x * 0.012 + t * 0.8 + i) * 4; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
     const sx = rnd() * shakeAmp, sy = rnd() * shakeAmp; shakeAmp *= Math.exp(-dt * 4.5);
     ctx.save(); ctx.translate(W / 2 + sx, H / 2 + sy); ctx.scale(view.s, view.s); ctx.translate(-view.cx, -view.cy);
@@ -7212,7 +7600,7 @@ function createCanvasRenderer(host, cb) {
   return {
     kind: '2d', applySettings() { /* 2D reads settings live */ }, rebuild, syncFleet, setupEnemy, placeEnemyShip, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
     setGhost(gs) { ghost = Object.assign({}, gs); }, clearGhost() { ghost = null; }, setHover(side, r, c) { hover = { side, r, c }; }, clearHover() { hover = null; },
-    escort, heloVisit, cam: camApi, update, resize, dispose,
+    escort, heloVisit, setNight, cam: camApi, update, resize, dispose,
   };
 }
 
@@ -7233,6 +7621,7 @@ function hideLoading() { $('#loading').classList.add('gone'); }
 function hasWebGL() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 function startGame() {
   hideLoading(); R.applySettings && R.applySettings(SET);
+  applyNight(SKY.night, true);        // open under whatever sky we are already in
   // The ocean renders behind the Command Entry overlay; no match starts until a path is chosen.
   openCommandEntry(); R.cam.preset('overview', true);
   if (!loopStarted) { loopStarted = true; lastT = performance.now(); requestAnimationFrame(loop); }
@@ -7248,7 +7637,7 @@ function switchToFallback(reason) {
   try { old && old.dispose(); } catch (e) { console.warn(e); }       // resolves pending animations; game flow continues safely
   document.body.classList.add('offline');
   R = createCanvasRenderer($('#stage'), RCB);
-  R.applySettings(SET); R.rebuild(G); R.cam.preset(G.phase === 'deploy' ? 'overview' : 'overview', true);
+  R.applySettings(SET); applyNight(SKY.night, true); R.rebuild(G); R.cam.preset(G.phase === 'deploy' ? 'overview' : 'overview', true);
   if (G.phase === 'deploy') refreshGhost();
   hideLoading(); log(`Switched to Offline Tactical Mode — ${reason}.`, 'sys');
   if (!loopStarted) { loopStarted = true; requestAnimationFrame(loop); }
@@ -7293,6 +7682,8 @@ window.__BS = {
   // naming the engagement, and the door requests go through
   battleName, cleanBattle, myBattleName, askToBattle,
   KN, startKnockWatch, stopKnockWatch, renderKnocks, goToLobby,
+  // the sky
+  SKY, toggleNight, applyNight, renderNightBtn,
 };
 boot();
 </script>
