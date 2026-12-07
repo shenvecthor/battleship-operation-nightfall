@@ -212,14 +212,42 @@ body.cine #cine .lb{transform:scaleY(1)}
 body.cine #focus{opacity:.28;animation:focusJit .14s steps(2) infinite}
 body.cine.burst #focus{opacity:.75}
 @keyframes focusJit{0%{transform:rotate(0deg) scale(1)}100%{transform:rotate(2.4deg) scale(1.02)}}
-#titleCard{position:absolute;left:0;top:calc(10vh + 14px);display:flex;align-items:center;gap:14px;padding:10px 56px 10px 26px;opacity:0;
-  transform:translateX(-110%) skewX(-14deg);clip-path:polygon(0 0,100% 0,93% 100%,0 100%);background:linear-gradient(90deg,#0d7f8f,#1f5bff 70%,#46c6ff)}
-#titleCard.enemy{background:linear-gradient(90deg,#8f2a0d,#ff6a10 70%,#ffb340)}
-#titleCard.alert{background:linear-gradient(90deg,#4a0008,#d0142a 65%,#ff6a6a)}
-body.cine #titleCard{animation:tcIn .55s cubic-bezier(.2,.9,.25,1.15) forwards}
-@keyframes tcIn{0%{opacity:1;transform:translateX(-110%) skewX(-14deg)}100%{opacity:1;transform:translateX(0) skewX(-14deg)}}
-#titleCard .tc-main{font:italic 950 clamp(20px,4.2vw,46px)/1 var(--font);letter-spacing:.05em;color:#fff;-webkit-text-stroke:2px #0a0410;paint-order:stroke fill;text-shadow:4px 4px 0 #0a0410;text-transform:uppercase;white-space:nowrap}
-#titleCard .tc-stamp{font:900 clamp(16px,2.6vw,28px)/1 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;color:#fff;border:3px solid #fff;padding:4px 6px;transform:skewX(14deg) rotate(-6deg);background:rgba(0,0,0,.25)}
+/* The title card: a slab of ink driven in from the left edge. The seal leads,
+   because it is the first thing on screen and a kanji reads before a word
+   does; the romaji under the headline says what it reads. Each kind sets two
+   stops and an ink, and the gradient starts from the ink rather than from a
+   mid tone — that near-black leading edge is the whole difference between a
+   title card and a sweet wrapper. */
+#titleCard{--tcA:#1746d8;--tcB:#58d2ff;--tcInk:#04101c;
+  position:absolute;left:0;top:calc(10vh + 14px);display:flex;align-items:center;gap:15px;padding:0 42px 0 18px;opacity:0;
+  max-width:calc(100vw - 12px);overflow:hidden;
+  transform:translateX(-112%) skewX(-11deg);clip-path:polygon(0 0,100% 0,95% 100%,0 100%);
+  background:repeating-linear-gradient(68deg,rgba(255,255,255,.075) 0 2px,transparent 2px 7px),
+    linear-gradient(100deg,var(--tcInk) 0,var(--tcA) 46%,var(--tcB) 100%);
+  box-shadow:0 12px 30px rgba(0,0,0,.6)}
+#titleCard.enemy{--tcA:#c23c05;--tcB:#ffb340;--tcInk:#1a0600}
+#titleCard.alert{--tcA:#b00c22;--tcB:#ff7a6a;--tcInk:#1b0005}
+body.cine #titleCard{animation:tcIn .5s cubic-bezier(.16,.9,.2,1.22) forwards}
+@keyframes tcIn{0%{opacity:0;transform:translateX(-112%) skewX(-11deg)}22%{opacity:1}
+  70%{transform:translateX(2.2%) skewX(-11deg)}100%{opacity:1;transform:translateX(0) skewX(-11deg)}}
+#titleCard .tc-txt{display:flex;flex-direction:column;gap:5px;min-width:0;padding:12px 0 13px}
+#titleCard .tc-main{font:italic 950 clamp(17px,4vw,44px)/1 var(--font);letter-spacing:.04em;color:#fff;text-transform:uppercase;white-space:nowrap;
+  -webkit-text-stroke:2px var(--tcInk);paint-order:stroke fill;text-shadow:3px 3px 0 rgba(3,10,20,.92)}
+/* The reading, so the seal is a word to everybody and not only a shape. */
+#titleCard .tc-sub{font:800 clamp(9px,1.25vw,12px)/1 var(--font);font-style:normal;letter-spacing:.4em;text-transform:uppercase;
+  color:rgba(255,255,255,.84);white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#titleCard .tc-sub:empty{display:none}
+/* Counter-skewed, so the glyphs stand upright on a bar that does not. */
+#titleCard .tc-stamp{flex:none;font:900 clamp(19px,3.1vw,33px)/1 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;letter-spacing:.09em;
+  color:#fff;padding:7px 10px 8px 12px;background:rgba(3,8,14,.8);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.92),0 4px 14px rgba(0,0,0,.55);transform:skewX(11deg) rotate(-4deg)}
+body.cine #titleCard .tc-stamp{animation:tcSeal .42s .14s cubic-bezier(.2,1.7,.36,1) both}
+@keyframes tcSeal{0%{transform:skewX(11deg) rotate(-26deg) scale(2.2);opacity:0}54%{opacity:1}
+  100%{transform:skewX(11deg) rotate(-4deg) scale(1);opacity:1}}
+body.cine #titleCard .tc-sub{animation:tcSub .5s .18s ease both}
+@keyframes tcSub{0%{opacity:0;letter-spacing:.95em}100%{opacity:1;letter-spacing:.4em}}
+body.reduced #titleCard .tc-stamp,body.reduced #titleCard .tc-sub{animation:none}
+@media (prefers-reduced-motion:reduce){#titleCard .tc-stamp,#titleCard .tc-sub{animation:none!important}}
 #imp1,#imp2{position:fixed;inset:0;pointer-events:none;z-index:43;opacity:0}
 #imp1{background:#fff;mix-blend-mode:difference}
 #imp2{background:radial-gradient(circle,#fff 0%,#fff 40%,rgba(255,255,255,.4) 100%)}
@@ -954,7 +982,7 @@ body.oppgone #pvpBar{display:flex}
 
 <div id="callout" aria-hidden="true"></div>
 <div id="banner" aria-hidden="true"><div class="stamp" hidden></div><div class="bt"></div><div class="bs"></div></div>
-<div id="cine" aria-hidden="true"><div id="focus"></div><div class="lb top"></div><div class="lb bot"></div><div id="titleCard"><span class="tc-main"></span><span class="tc-stamp"></span></div></div>
+<div id="cine" aria-hidden="true"><div id="focus"></div><div class="lb top"></div><div class="lb bot"></div><div id="titleCard"><span class="tc-stamp"></span><span class="tc-txt"><b class="tc-main"></b><i class="tc-sub"></i></span></div></div>
 <div id="imp1"></div><div id="imp2"></div>
 
 <!-- The ordnance bar. Built from whatever the mods folder registered, so
@@ -3904,7 +3932,7 @@ async function soloFire(r, c, mod, modInfo) {
   log(mod ? `${mod.name} on ${cn} — canister away.` : `Fire mission: ${cn}.`, 'p');
   updateStatsOnly(true);
   shotVoice(mod, PAN.enemy, res.result === 'sunk');
-  if (res.result === 'sunk') cineOn('Finishing Strike', '必殺', 'player');
+  if (res.result === 'sunk') cineOn('Finishing Strike', '撃沈', 'player', 'gekichin · sunk');
   await shotFx(mod, { target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, ring: mod ? modScan(mod, t) : [] });
   if (tok !== G.token) return;
   G.pending = null; R.mark('enemy', r, c, hit ? 'hit' : 'miss');
@@ -4070,7 +4098,7 @@ async function aiTurn(tok) {
   setStatus(mod ? `Incoming ${mod.name} → ${cn}` : `Incoming missile → ${cn}`, 'enemy');
   log(mod ? `Enemy ${mod.name} inbound on ${cn}.` : `Enemy launch detected — inbound ${cn}.`, 'e');
   shotVoice(mod, PAN.player, res.result === 'sunk');
-  if (res.result === 'sunk') cineOn('Enemy Finishing Strike', '必殺', 'enemy');
+  if (res.result === 'sunk') cineOn('Hull Going Down', '沈没', 'enemy', 'chinbotsu · foundering');
   await shotFx(mod, { target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, ring: mod ? modScan(mod, mt) : [] });
   if (tok !== G.token) return;
   G.pending = null; R.mark('player', r, c, dec ? 'decoy' : hit ? 'hit' : 'miss');
@@ -4111,7 +4139,7 @@ async function finale(defeated, r, c, res, tok) {
   announce(win ? 'Terminal payload authorized' : 'Enemy terminal payload inbound');
   await R.nuke({
     target: defeated, r, c, ship: res.ship,
-    onLaunch: () => { if (tok === G.token) { Sound.play('nukeLaunch'); hideBanner(); cineOn('Terminal Payload', '終', 'alert'); } },
+    onLaunch: () => { if (tok === G.token) { Sound.play('nukeLaunch'); hideBanner(); cineOn('Terminal Payload', '全滅', 'alert', 'zenmetsu · annihilation'); } },
     onImpact: () => {
       if (tok !== G.token) return;
       hideBanner(); Sound.play('nukeBlast'); flashDOM(); shockDOM(true);
@@ -4466,7 +4494,7 @@ async function playOutgoing(r, c, ruling, tok, mod, t) {
   setStatus(mod ? `${mod.name} away → ${cn}` : `Missile away → ${cn}`, 'player');
   updateStatsOnly();
   shotVoice(mod, PAN.enemy, res.result === 'sunk');
-  if (res.result === 'sunk') cineOn('Finishing Strike', '必殺', 'player');
+  if (res.result === 'sunk') cineOn('Finishing Strike', '撃沈', 'player', 'gekichin · sunk');
   await shotFx(mod, { target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, ring: mod ? modScan(mod, t || modTarget(r, c)) : [] });
   if (tok !== G.token) return;
   G.pending = null; R.mark('enemy', r, c, hit ? 'hit' : 'miss');
@@ -4605,7 +4633,7 @@ async function playIncoming(r, c, res, tok, mod, mt) {
   setStatus(mod ? `Incoming ${mod.name} → ${cn}` : `Incoming missile → ${cn}`, 'enemy');
   log(mod ? `Opponent ${mod.name} inbound on ${cn}.` : `Opponent launch detected — inbound ${cn}.`, 'e');
   shotVoice(mod, PAN.player, res.result === 'sunk');
-  if (res.result === 'sunk') cineOn('Enemy Finishing Strike', '必殺', 'enemy');
+  if (res.result === 'sunk') cineOn('Hull Going Down', '沈没', 'enemy', 'chinbotsu · foundering');
   await shotFx(mod, { target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, ring: mod ? modScan(mod, mt) : [] });
   if (tok !== G.token) return;
   G.pending = null; R.mark('player', r, c, dec ? 'decoy' : hit ? 'hit' : 'miss');
@@ -6269,8 +6297,20 @@ function sunkBanner(side, ship, cn) {
     mine ? 'loss' : 'kill', mine ? 'hull lost' : 'sunk');
 }
 /* anime cinematic overlay: letterbox, focus lines, title card, impact frames */
-function cineOn(title, stamp, kind) {
-  const tc = $('#titleCard'); tc.className = kind; tc.querySelector('.tc-main').textContent = title; tc.querySelector('.tc-stamp').textContent = stamp;
+/**
+ * The title card. `stamp` is the seal — naval Japanese, because the words for
+ * what is happening to a ship exist there and are two characters long:
+ *   撃沈 gekichin, a hull sunk by gunfire — the one we just put down
+ *   沈没 chinbotsu, foundering            — the one of ours going down
+ *   全滅 zenmetsu, annihilation           — a fleet, not a ship
+ * `sub` is its reading, so the seal is a word to everybody and not only a
+ * shape. Passed nothing, the reading line collapses.
+ */
+function cineOn(title, stamp, kind, sub) {
+  const tc = $('#titleCard'); tc.className = kind;
+  tc.querySelector('.tc-main').textContent = title;
+  tc.querySelector('.tc-stamp').textContent = stamp;
+  tc.querySelector('.tc-sub').textContent = sub || '';
   hideTip(); document.body.classList.remove('cine'); void tc.offsetWidth; document.body.classList.add('cine');
 }
 function cineOff() { document.body.classList.remove('cine', 'burst'); }
@@ -8745,11 +8785,28 @@ function createThreeRenderer(THREE, host, cb) {
       o.pos.copy(to).add(off); o.pos.y = TOP + 3.6; o.look.copy(to); o.look.y = TOP + 0.25;
     };
     const rm = cb.reducedMotion(), useCam = ST.finisherCam;
+    /* The chase used to sit behind her along the tangent and look further along
+       it still, which on the climb is a shot straight up the exhaust: half the
+       flight was empty sky and nothing else. Two changes fix it. The camera
+       rides a FLATTENED tangent, so it stays abeam of her instead of dropping
+       underneath; and the look target leans on the cell she is going to, which
+       keeps the board and the water she is crossing in the bottom of the frame
+       the whole way up.
+
+       Flattening has to fall back to the bearing rather than scale the tangent,
+       because scaling a vertical one leaves it vertical — and the tangent IS
+       vertical for the whole ignition hold, when onPose has not run yet and it
+       is still its initial straight up. That was the camera sitting under the
+       water looking at the sky for the first half second of every finisher. */
+    const tanF = new V3();
     if (useCam) startCine(o => {
       impactPose(ip);
       if (rm) { o.pos.copy(ip.pos); o.look.copy(ip.look); return; }
-      cp.copy(shot.pos).addScaledVector(shot.tan, -4.2).addScaledVector(side, 2.3); cp.y += 1.6;
-      cl.copy(shot.pos).addScaledVector(shot.tan, 2.6);
+      tanF.set(shot.tan.x, 0, shot.tan.z);
+      if (tanF.lengthSq() < 1e-6) tanF.copy(dir);          // straight up, or still on the pad: use the bearing
+      tanF.normalize(); tanF.y = shot.tan.y * 0.22; tanF.normalize();
+      cp.copy(shot.pos).addScaledVector(tanF, -5).addScaledVector(side, 2.6); cp.y += 2.4;
+      cl.copy(shot.pos).addScaledVector(tanF, 3).lerp(to, 0.44);
       const w = smooth(0.6, 0.9, shot.k); o.pos.lerpVectors(cp, ip.pos, w); o.look.lerpVectors(cl, ip.look, w);
     });
     // Only the strike that finishes the carrier goes after her plane guard.
@@ -10092,11 +10149,19 @@ function createCanvasRenderer(host, cb) {
       if (cam0) setTimeout(() => { if (!disposed && ep === epoch) { endCine(); cb.fx && cb.fx('track-off'); } }, 650);
       return;
     }
-    const shot = { x: from.x, y: from.y, k: 0 }, rm = cb.reducedMotion();
-    if (ST.finisherCam) startCine(() => { const w = rm ? 1 : smooth(0.6, 0.9, shot.k); return { x: shot.x + (to.x - shot.x) * w, y: shot.y + (to.y - shot.y) * w, z: rm ? 1.3 : 1.8 }; });
+    const shot = { x: from.x, y: from.y, gx: from.x, gy: from.y, k: 0 }, rm = cb.reducedMotion();
+    /* Same correction as the 3D chase. Here the altitude is baked into the
+       plotted y, so following it centred the view a third of a board above the
+       water and panned off into sky; the altitude now counts for a third, and
+       the centre already leans on the cell she is going to. */
+    if (ST.finisherCam) startCine(() => {
+      const axx = shot.gx + (shot.x - shot.gx) * 0.34, ayy = shot.gy + (shot.y - shot.gy) * 0.34;
+      const w = rm ? 1 : 0.34 + smooth(0.55, 0.92, shot.k) * 0.66;
+      return { x: axx + (to.x - axx) * w, y: ayy + (to.y - ayy) * w, z: rm ? 1.3 : 1.65 };
+    });
     // Only the strike that finishes the carrier goes after her plane guard.
     const divert = shipId === 'carrier' ? () => (guard && guard.side === target ? guardTarget() : null) : null;
-    await flyRocket({ from, to, peak: 4.5 + dist * 0.3, dur: 2.4 + dist * 0.02, kind: 'finisher', outcome: 'hit', branch: true, splitAt: 0.48, divert, onPose: (pr, k) => { shot.x = pr.x; shot.y = pr.y; shot.k = k; } });
+    await flyRocket({ from, to, peak: 4.5 + dist * 0.3, dur: 2.4 + dist * 0.02, kind: 'finisher', outcome: 'hit', branch: true, splitAt: 0.48, divert, onPose: (pr, k) => { shot.x = pr.x; shot.y = pr.y; shot.gx = pr.gx; shot.gy = pr.gy; shot.k = k; } });
     if (disposed || ep !== epoch) return;
     if (ST.bulletTime) hitStop(0.42); cb.fx && cb.fx('impact'); explode(to, true, 1, 1.25);
     if (cine) cine.fn = () => ({ x: to.x, y: to.y, z: rm ? 1.3 : 1.6 });
