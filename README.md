@@ -57,7 +57,8 @@ Below the choices, the **Fleet register** lists the rooms other commanders have 
 - **See what you missed:** when the match ends, both fleets are revealed. The after-action report and the Comms Log list every enemy ship and exactly where it was, including the ones you never found.
 - **Instant rematch:** either commander can ask for one. The other sees it straight away and accepts with one click. You redeploy in the same room with the same code.
 - **Drop-outs are handled.** Refreshing the page rejoins the same room and restores the match. If your opponent disconnects, you can wait for them, or **Claim Victory** after a 45-second grace period. A match that stalls because a message got lost repairs itself, with no reload needed.
-- **Quit cleanly:** the ⏻ Quit button asks before ending anything, and says plainly what leaving will do to your opponent.
+- **Quit cleanly:** while a match is live, the ⏻ Quit button asks before ending anything and says plainly what leaving will do to your opponent. In the waiting room, the room's own Leave button is the way out. Once the match is decided, the same button simply takes you back to the menu.
+- **An honest register:** a listed room's entry on the Fleet register keeps its seat count up to date. A guest who drops offline still counts as present.
 
 ### Deployment
 - Your fleet starts in a random legal layout, so you can play immediately.
@@ -101,6 +102,8 @@ Below the choices, the **Fleet register** lists the rooms other commanders have 
 Sinking the last ship on either side launches a **terminal payload**:
 - a giant nuclear missile with warning-stripe insignia, which also splits into three;
 - a fireball, mushroom cloud and expanding shockwaves;
+- an anime-style flash: a long horizontal lens flare, a starburst, spears of light thrown off the core, and rings of light like a sonic boom;
+- pressure waves that balloon out and fade, with the sea cratering and throwing up water around the impact;
 - the **losing side's entire field disintegrating**: board, grid, labels, markers and ships.
 
 The victory or defeat report appears only after the destruction has fully played out.
@@ -137,7 +140,7 @@ Every choice is saved on your device:
 ### HUD and accessibility
 - **Draggable panels:** move the Fleet, Radar, Camera and Comms Log panels by their headers. Positions are remembered, can be locked in Settings and can be reset.
 - Turn status, shots, accuracy, enemy ships sunk and friendly fleet count are always visible.
-- A ⏻ **Quit** button appears once a match is under way. Anything that can't be undone, such as quitting or closing a room, asks first. The safe choice has focus, and Escape means no.
+- A ⏻ **Quit** button appears once a match is under way, and becomes a way back to the menu once the match is decided. Anything that can't be undone, such as quitting or closing a room, asks first. The safe choice has focus, and Escape means no.
 - Collapsible Fleet, Radar, Camera and Comms Log panels, plus a global Hide Panels button.
 - Keyboard targeting: type a coordinate such as **B7** in the Help panel.
 - Visible focus outlines and labelled buttons.
