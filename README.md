@@ -43,10 +43,13 @@ The game opens on a **Command Entry** screen over the live ocean, with three cho
 - **Join Battle Room:** type in a commander's code, or just open their invite link and the code fills itself in.
 - **Solo vs. Admiral AI:** pick one of six enemy doctrines. No connection needed.
 
-Below the choices, the **Fleet register** lists the rooms other commanders have open right now, live, with how far along each one is (Open, Deploying, In battle, Finished). Join a waiting room with one click, or close your own.
+Below the choices, the **Fleet register** shows the battles happening right now, live, with how far along each one is (Open, Deploying, In battle, Finished).
 
-- **Commander name:** optionally enter a name (up to 16 characters) that your opponent sees during the match. It's remembered between visits and cleaned as you type, so hidden or text-flipping characters can't be used to fake a name.
-- **Public or code-only rooms:** when creating a room, choose whether to **list it publicly** on the Fleet register or keep it **code-only**, so only people you send the code to can find it. You can switch either way while you wait for an opponent. Only the host decides, and a room whose host disappears is taken off the register.
+- **Commander name:** your name (up to 16 characters), which your opponent and anyone you ask to battle will see. It's remembered between visits and cleaned as you type, so hidden or text-flipping characters can't be used to fake a name.
+- **Named engagements:** every battle room gets a name, up to 36 characters, shown on the register and in the waiting room. One is picked for you. The ⚄ dice rolls a new one, or you can type your own.
+- **Public rooms take requests:** a public room shows its code on the register, but nobody can just walk in. Other commanders press **Ask to battle**, and their request appears at the host's door with their name. The host chooses **Accept** or **Decline**. Accepting one turns the others away, so nobody is left waiting for a seat that's gone. A request can be withdrawn at any time and expires after two minutes.
+- **Private (code-only) rooms:** still appear on the register, so others can see a battle is under way, but **without their code**. Only someone you send the code to can get in.
+- **The host decides:** you can switch your room between taking requests and code-only while you wait. A room whose host disappears is taken off the register.
 
 ### Two-player online (PvP)
 - **Real-time matches** relayed through Firebase. Players don't need accounts, logins or installs.
@@ -176,7 +179,7 @@ Solo play needs no connection at all. Two-player matches need both players onlin
 ## Running it
 
 - **Online:** visit the GitHub Pages link at the top.
-- **With a friend:** choose **Create Battle Room**, then send them the code or the invite link. They choose **Join Battle Room** on their own device, or pick your room from the Fleet register. Two tabs in the same browser count as the same player, so test with a second browser or a private window.
+- **With a friend:** choose **Create Battle Room**, then send them the code or the invite link. They choose **Join Battle Room** on their own device. If your room is public, they can also find it on the Fleet register and **Ask to battle**, and you accept them. Two tabs in the same browser count as the same player, so test with a second browser or a private window.
 - **Locally:** download `index.html` and open it in Chrome, Edge, Firefox or Safari. The 3D mode loads Three.js r160 from a pinned CDN link. Without internet the game falls back to the 2D mode, and solo play still works.
 
 ### Hosting your own copy with PvP
@@ -192,9 +195,13 @@ If `firebaseConfig` still has its `YOUR_…` placeholders, the game works normal
 The Firebase web config in `index.html` is public by design. It identifies the project, and what protects the data is the database security rules plus the authorized-domain list.
 
 ### Fair play and known limits
-The security rules stop players from reading each other's fleets, moving ships after locking in, firing out of turn, firing twice at one cell, or ruling on their own shots. The Fleet register is kept in a separate public list that holds only each room's code, stage and seat count, never anything tactical. Three limits remain:
-- A publicly listed waiting room goes to whoever reaches it first, not only the person you sent the code to. Make the room code-only if you want to play someone specific.
-- A 4-digit code can be guessed while a room is waiting for its second player, even if it isn't listed. Nothing a guesser does exposes a fleet.
+The security rules stop players from reading each other's fleets, moving ships after locking in, firing out of turn, firing twice at one cell, or ruling on their own shots.
+
+The Fleet register is kept in a separate public list holding only a battle's name, stage and seat count, never anything tactical. Each entry is tied to its host's account, so nobody can list, edit or remove someone else's battle. The rules only accept a room code on an entry marked public, so a private battle can never publish its own way in, even from a modified copy of the game. Only the host can seat a guest in a public room, and only someone who actually asked.
+
+Some limits remain:
+- A private room seats by code alone, so a 4-digit code can be guessed while it waits for its second player. Nothing a guesser does exposes a fleet.
+- Anonymous sign-in makes new identities cheap, so a determined nuisance could send a host many requests. The game shows only the most recent few, and the host can close the room, but there's no server-side rate limit without a paid Firebase function.
 - A room becomes free for anyone to claim once it's 6 hours old. That's how codes are recycled on the free plan without a paid cleanup job.
 - Because each player rules on the shots fired at them, a modified copy of the game could lie about its own hits.
 

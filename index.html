@@ -378,6 +378,15 @@ body.inspecting #inspectBar{display:flex}
   font:650 13px/1.3 var(--ui);letter-spacing:.02em}
 .lb-name input::placeholder{color:#5f7589;font-weight:500}
 .lb-name:focus-within{border-color:rgba(62,230,210,.5);box-shadow:0 0 0 3px rgba(62,230,210,.12)}
+/* Asked for a callsign and sent back to the empty field: say so for a beat. */
+.lb-name input.want{animation:wantPulse 1.3s ease-out 1}
+@keyframes wantPulse{0%,100%{box-shadow:none}18%,58%{box-shadow:0 0 0 3px rgba(255,179,64,.3)}}
+.lb-dice{flex:0 0 auto;width:26px;height:26px;display:grid;place-items:center;cursor:pointer;
+  font-size:15px;line-height:1;border-radius:7px;color:#9fc0d6;
+  border:1px solid rgba(120,160,190,.26);background:rgba(8,18,30,.7);
+  transition:color .15s,border-color .15s,background .15s,transform .12s}
+.lb-dice:hover{color:var(--teal);border-color:rgba(62,230,210,.5);background:rgba(10,32,40,.8)}
+.lb-dice:active{transform:rotate(-18deg)}
 .lb-toggle{display:flex;align-items:flex-start;gap:11px;text-align:left;cursor:pointer;
   padding:9px 11px;border-radius:10px;border:1px solid rgba(120,160,190,.22);
   background:rgba(8,16,25,.6);color:inherit;font:inherit}
@@ -418,11 +427,35 @@ body.inspecting #inspectBar{display:flex}
 .lb-room .meta{min-width:0}
 .lb-room .meta .s{display:block;font-size:11.5px;font-weight:700;color:#cfe3f1}
 .lb-room .meta .a{display:block;font:600 9.5px/1.5 var(--mono);letter-spacing:.07em;color:var(--mute);margin-top:2px}
+/* An engagement may be named up to 36 characters; the row is not that wide. */
+.lb-room .meta .s,.lb-room .meta .a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rm-chip{display:inline-block;margin-right:6px;padding:2px 6px;border-radius:999px;vertical-align:1px;
   font:800 8px/1.5 var(--mono);letter-spacing:.14em;text-transform:uppercase}
 .rm-chip.open{color:#8ff0e2;background:rgba(62,230,210,.14);border:1px solid rgba(62,230,210,.42)}
 .rm-chip.live{color:#ffc877;background:rgba(255,179,64,.14);border:1px solid rgba(255,179,64,.42)}
 .rm-chip.done{color:#a9bccb;background:rgba(150,180,200,.1);border:1px solid rgba(150,180,200,.3)}
+.rm-chip.priv{color:#c9b9ea;background:rgba(150,130,210,.13);border:1px solid rgba(150,130,210,.38)}
+/* A private battle is on the board without its code. Showing the shape of
+   what is withheld reads better than leaving a hole in the row. */
+.lb-room .code.sealed b{color:#5d7183;background:rgba(6,14,22,.5);border-style:dashed;font-size:11px}
+/* ---- the host's door: who is asking for the seat ---- */
+.lb-knocks{margin-top:14px;border-top:1px solid rgba(255,179,64,.26);padding-top:12px;text-align:left}
+.lb-knocks .lb-rooms-h .t{color:#ffc877}
+.lb-knock-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;
+  max-height:208px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(120,160,190,.4) transparent}
+.lb-knock{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;
+  padding:9px 11px;border-radius:10px;border:1px solid rgba(255,179,64,.34);
+  background:linear-gradient(180deg,rgba(44,32,16,.72),rgba(28,20,10,.74));
+  animation:lbIn .28s cubic-bezier(.2,.8,.2,1) both}
+.lb-knock .meta{min-width:0}
+.lb-knock .meta .s{display:block;font-size:12.5px;font-weight:700;color:#ffe2b4}
+.lb-knock .meta .a{display:block;font:600 9.5px/1.5 var(--mono);letter-spacing:.07em;color:var(--mute);margin-top:2px}
+.kn-act{display:flex;gap:6px;flex:0 0 auto}
+body.reduced .lb-knock{animation:none}
+@media (prefers-reduced-motion:reduce){.lb-knock{animation:none}.lb-name input.want{animation:none}}
+/* The engagement's name, over the code plates in the waiting room. */
+.lb-battle{margin:0 0 10px;text-align:center;font-weight:800;font-size:15px;letter-spacing:.04em;color:#cfe3f1}
+.lb-battle:empty{display:none}
 .lb-rooms .empty{font:600 11px/1.6 var(--mono);color:var(--mute);text-align:center;padding:14px 4px}
 /* The way out should be unmistakable without shouting over the battle: amber,
    but outlined rather than filled, so it reads as an exit and not as an alarm. */
@@ -913,7 +946,14 @@ body.oppgone #pvpBar{display:flex}
             <label class="lb-name" for="lbName">
               <span class="k">Commander</span>
               <input id="lbName" maxlength="16" spellcheck="false" autocomplete="nickname"
-                     placeholder="Optional — your opponent sees this">
+                     placeholder="Your opponent sees this">
+            </label>
+            <!-- Named for the host unless they type over it. The dice hands
+                 them another one; emptying the field earns a fresh one too. -->
+            <label class="lb-name" for="lbBattle">
+              <span class="k">Engagement</span>
+              <input id="lbBattle" maxlength="36" spellcheck="false" autocomplete="off">
+              <button class="lb-dice" id="lbBattleRoll" type="button" aria-label="Suggest another name">⚄</button>
             </label>
             <button class="lb-toggle" id="lbListed" type="button" role="switch" aria-checked="true">
               <span class="track" aria-hidden="true"><i></i></span>
@@ -938,6 +978,7 @@ body.oppgone #pvpBar{display:flex}
 
       <!-- view: host waiting room -->
       <div class="lb-view" id="lbWait">
+        <p class="lb-battle" id="lbWaitBattle"></p>
         <p class="pin-cap">Room code — signal it to your opponent</p>
         <div class="pin-plates" id="lbPin" aria-live="polite" aria-label="Room code">
           <b>-</b><b>-</b><b>-</b><b>-</b>
@@ -952,6 +993,14 @@ body.oppgone #pvpBar{display:flex}
         <!-- The listing decision is still the host's while they wait. -->
         <p class="lb-listing"><span id="lbListingTxt">On the register</span>
           <button class="btn ghost sm" id="lbListingGo" type="button">Make it code-only</button></p>
+        <!-- Who is at the door. Hidden until somebody is. -->
+        <section class="lb-knocks" id="lbKnocks" hidden aria-labelledby="lbKnocksCap">
+          <div class="lb-rooms-h">
+            <span class="t" id="lbKnocksCap">Requests to battle</span>
+            <span class="lb-count" id="lbKnockCount">—</span>
+          </div>
+          <ul class="lb-knock-list" id="lbKnockList"></ul>
+        </section>
         <p class="lb-msg" id="lbWaitMsg" aria-live="polite"></p>
         <div class="lb-row"><button class="btn ghost" id="lbCancel">✕ Stand down &amp; close room</button></div>
       </div>
@@ -975,7 +1024,7 @@ body.oppgone #pvpBar{display:flex}
       <div class="lb-view" id="lbBusy">
         <div class="lb-wait" style="margin-top:24px"><i aria-hidden="true"></i><span id="lbBusyTxt">Opening a secure channel…</span></div>
         <p class="lb-msg" id="lbBusyMsg" aria-live="polite"></p>
-        <div class="lb-row"><button class="btn ghost" id="lbBusyBack">✕ Cancel</button></div>
+        <div class="lb-row"><button class="btn ghost" id="lbBusyBack"><span class="ic" aria-hidden="true">✕</span><span class="lbl">Cancel</span></button></div>
       </div>
     </div>
 
@@ -1472,6 +1521,16 @@ const Sound = (() => {
       osc({ type: 'sine', f0: 1320, dur: 0.32, gain: 0.055, attack: 0.004, t: 0.13, send: 0.26 });
       osc({ type: 'sine', f0: 1760, dur: 0.22, gain: 0.018, t: 0.13, send: 0.2 });
     },
+    /** Somebody is at the door: a commander asking for the guest seat. Two
+        rising pairs, like a bosun's call — it has to carry across a room the
+        host may have wandered away from, without sounding like an alarm. */
+    hail() {
+      for (let i = 0; i < 2; i++) {
+        osc({ type: 'triangle', f0: 740, f1: 1180, dur: 0.11, gain: 0.075, attack: 0.006, t: i * 0.19, send: 0.26 });
+        osc({ type: 'triangle', f0: 1480, f1: 1760, dur: 0.1, gain: 0.03, attack: 0.004, t: i * 0.19 + 0.02, send: 0.2 });
+      }
+      osc({ type: 'sine', f0: 1976, dur: 0.34, gain: 0.026, attack: 0.008, t: 0.38, send: 0.3 });
+    },
     /** Something went wrong out there: the opponent dropped off the channel. */
     alarm() {
       for (let i = 0; i < 2; i++) {
@@ -1807,40 +1866,45 @@ const Net = (() => {
      separate node that carries nothing but what a room is willing to say about
      itself in public — its code, how far along it is, and how many seats are
      taken. Nothing tactical ever goes in here. */
-  const regRef = p => fb.ref(db, `register/${p}`);
-  /* Listing is the host's call and nobody else's: a guest never writes the
-     register, so it can never put a room back on the list that its owner
-     chose to keep private. The rules say the same thing independently. */
+  /* Keyed by the HOST'S UID, not by the room code, and that is the whole
+     design. An ongoing private battle still belongs on the board — onlookers
+     should see that the water is busy — but the one thing it must never
+     publish is the way in. Keyed by uid, the code becomes an ordinary field,
+     and the rules refuse that field unless the battle is public. So a private
+     entry holds nothing a stranger could use to reach the room. */
+  const regRef = u => fb.ref(db, `register/${u || uid}`);
+  /* Listing is the host's call and nobody else's: a client can only write its
+     own register key, so a guest can neither publish nor delist a battle. */
   let listed = true;
   /** Best effort, always: a register that will not update is a cosmetic fault
       and must never take a working room down with it. */
   function announce(patch) {
-    if (!pin || !db || role !== 'host' || !listed) return Promise.resolve();
-    return fb.update(regRef(pin), Object.assign({ updatedAt: Date.now() }, patch)).catch(() => {});
+    if (!pin || !db || role !== 'host' || !uid) return Promise.resolve();
+    return fb.update(regRef(), Object.assign({ updatedAt: Date.now() }, patch)).catch(() => {});
   }
   /**
-   * List this room publicly, or take it off the register.
+   * Open the battle to requests, or close it to the code alone. Either way it
+   * stays on the board — taking it private removes the pin, not the entry.
    * @param {boolean} on
-   * @param {object} [summary] what to say about it when switching listing on.
+   * @param {object} [summary] anything else to restate while we are here.
    */
   async function setListed(on, summary) {
     listed = !!on;
     if (role !== 'host' || !pin) return;
-    if (!listed) { await unannounce(); return; }
-    await announce(Object.assign({ status: 'waiting', createdAt: Date.now(), round: 0, players: 1 }, summary));
+    await fb.update(regRef(), Object.assign({ updatedAt: Date.now(), public: listed, pin: listed ? pin : null }, summary)).catch(() => {});
+    await fb.update(lobbyRef(pin), { public: listed }).catch(() => {});
     armRegisterCleanup();
   }
-  /* A host whose tab dies would otherwise leave a room on the register for the
+  /* A host whose tab dies would otherwise leave a battle on the board for the
      full six hours. onDisconnect has the server drop the entry the moment the
      socket does, which is the only way to get this right from a client. */
   function armRegisterCleanup() {
-    if (!pin || !db || role !== 'host' || !listed) return;
-    try { fb.onDisconnect(regRef(pin)).remove(); } catch (e) { /* best effort */ }
+    if (!pin || !db || role !== 'host' || !uid) return;
+    try { fb.onDisconnect(regRef()).remove(); } catch (e) { /* best effort */ }
   }
-  function unannounce(p) {
-    const t = p || pin;
-    if (!t || !db) return Promise.resolve();
-    return fb.remove(regRef(t)).catch(() => {});
+  function unannounce(u) {
+    if (!db || !(u || uid)) return Promise.resolve();
+    return fb.remove(regRef(u)).catch(() => {});
   }
   /** Watch the whole register. Resolves to an unsubscribe function. */
   async function watchRooms(onRooms) {
@@ -1903,7 +1967,9 @@ const Net = (() => {
         if (existing && !expired(existing) && existing.status !== 'closed') continue;   // PIN in use
         res = await fb.runTransaction(lobbyRef(p), cur => {
           if (cur && !expired(cur) && cur.status !== 'closed') return;     // undefined aborts: PIN taken
-          return { status: 'waiting', hostUid: uid, guestUid: null, createdAt: Date.now(), round: 0, turn: 'host', seq: 0, pending: null, winner: null };
+          // `public` rides in the lobby too, because that is what the rules
+          // read to decide whether a newcomer may seat themselves at all.
+          return { status: 'waiting', hostUid: uid, guestUid: null, createdAt: Date.now(), round: 0, turn: 'host', seq: 0, pending: null, winner: null, public: listed };
         });
       } catch (e) { throw err('permission', e && e.message); }
       finally { off(); }
@@ -1911,8 +1977,12 @@ const Net = (() => {
       // The PIN is ours: clear anything a long-dead room left under it.
       try { await fb.set(fb.ref(db, roomPath(p)), { lobby: res.snapshot.val() }); } catch (e) { /* stale subtree is harmless */ }
       pin = p; role = 'host';
-      const name = (opts && opts.name) || '';
-      announce(Object.assign({ status: 'waiting', createdAt: Date.now(), round: 0, players: 1 }, name ? { host: name } : {}));
+      const name = (opts && opts.name) || '', battle = (opts && opts.battle) || '';
+      const entry = { status: 'waiting', createdAt: Date.now(), round: 0, players: 1, public: listed };
+      if (listed) entry.pin = p;                       // the way in, and only when there is one to give
+      if (name) entry.host = name;
+      if (battle) entry.name = battle;
+      announce(entry);
       armRegisterCleanup();
       return p;
     }
@@ -1939,6 +2009,10 @@ const Net = (() => {
       if (expired(lob) || lob.status === 'closed') throw err('expired');
       if (lob.hostUid === uid) throw err('own-room');
       const mine = lob.guestUid === uid;
+      // A public room's seat is the host's to give. Caught here so the player
+      // gets the request flow rather than a bare permission error from the
+      // rules, which refuse the self-seating write for exactly this reason.
+      if (lob.public === true && !mine) throw err('request-only');
       // 'waiting' means nobody ever finished joining, so the seat is up for grabs
       // even if a previous attempt left a uid behind. Past that, only our own seat lets us back in.
       if (lob.status !== 'waiting' && !mine) throw err(lob.guestUid ? 'full' : 'in-progress');
@@ -1970,6 +2044,93 @@ const Net = (() => {
     pin = p; role = 'guest';
     listed = false;                       // a guest never writes the register
     return p;
+  }
+
+  /* ---------- requests for a public room's seat ----------
+     A stranger cannot seat themselves in a public room, so they leave a card
+     instead: a name, under their own uid, where only the host can read the
+     queue. The host answers by hand — seating that uid, or marking the one
+     card 'declined', which the asker alone can read back. */
+  const knockRef = (p, u) => fb.ref(db, `rooms/${p}/knocks/${u}`);
+  let pendingKnock = null;              // the one request we have in flight, if any
+
+  /**
+   * Ask a public room's host for the seat, and wait for their answer.
+   * @returns {Promise<'seated'|'declined'|'timeout'|'taken'|'closed'>}
+   */
+  async function knock(p, name, ms = 120000) {
+    await connect();
+    const lob = await peek(p);
+    if (!lob) throw err('not-found');
+    if (expired(lob) || lob.status === 'closed') throw err('expired');
+    if (lob.hostUid === uid) throw err('own-room');
+    // Already seated — a refresh mid-request, or the host answered while we asked.
+    if (lob.guestUid === uid) { pin = p; role = 'guest'; listed = false; return 'seated'; }
+    if (lob.status !== 'waiting') throw err(lob.guestUid ? 'full' : 'in-progress');
+    try {
+      await fb.set(knockRef(p, uid), { name: String(name == null ? '' : name).slice(0, 16), at: Date.now(), state: 'waiting' });
+    } catch (e) { throw err('knock-failed', e && e.message); }
+    // A tab closed mid-wait should not leave a card on the host's desk.
+    try { fb.onDisconnect(knockRef(p, uid)).remove(); } catch (e) { /* best effort */ }
+
+    const offs = [];
+    let settled = false, timer = 0;
+    const stop = () => { clearTimeout(timer); for (const o of offs) { try { o(); } catch (e) { /* already gone */ } } offs.length = 0; };
+    const out = await new Promise(resolve => {
+      const finish = r => {
+        if (settled) return;
+        settled = true; stop();
+        try { fb.onDisconnect(knockRef(p, uid)).cancel(); } catch (e) { /* ignore */ }
+        if (r === 'seated') { pin = p; role = 'guest'; listed = false; }
+        else fb.remove(knockRef(p, uid)).catch(() => {});
+        resolve(r);
+      };
+      pendingKnock = { pin: p, cancel: () => finish('cancelled') };
+      timer = setTimeout(() => finish('timeout'), ms);
+      // Being seated shows up in the lobby; being refused shows up on our card.
+      offs.push(fb.onValue(lobbyRef(p), s => {
+        const l = s.val();
+        if (!l) return;
+        if (l.guestUid === uid) finish('seated');
+        else if (l.status === 'closed') finish('closed');
+        else if (l.guestUid) finish('taken');
+      }, () => {}));
+      offs.push(fb.onValue(knockRef(p, uid), s => {
+        const k = s.val();
+        if (k && k.state === 'declined') finish('declined');
+      }, () => {}));
+    });
+    pendingKnock = null;
+    return out;
+  }
+  /** Abandon a request in flight. Safe to call when there is none. */
+  function cancelKnock() { if (pendingKnock) pendingKnock.cancel(); }
+
+  /** Watch the queue of commanders asking for the seat. Host only. */
+  async function watchKnocks(cb) {
+    await connect();
+    if (!pin || role !== 'host') return () => {};
+    const off = fb.onValue(fb.ref(db, `rooms/${pin}/knocks`), s => cb(s.val() || {}), () => cb({}));
+    return () => { try { off(); } catch (e) { /* already gone */ } };
+  }
+  /**
+   * Give the seat to one of them. Everybody else is told no on the way, so
+   * nobody is left waiting on a seat that has already gone.
+   */
+  async function acceptKnock(u) {
+    if (role !== 'host' || !pin) throw err('not-host');
+    try {
+      const s = await fb.get(fb.ref(db, `rooms/${pin}/knocks`));
+      const all = s.exists() ? (s.val() || {}) : {};
+      for (const k of Object.keys(all)) if (k !== u) await fb.update(knockRef(pin, k), { state: 'declined' }).catch(() => {});
+    } catch (e) { /* best effort: a decline that fails costs the asker a timeout */ }
+    await fb.update(lobbyRef(pin), { guestUid: u, status: 'deploying' });
+    announce({ status: 'deploying', players: 2 });
+    fb.remove(knockRef(pin, u)).catch(() => {});
+  }
+  function declineKnock(u) {
+    if (role !== 'host' || !pin) return Promise.resolve();
+    return fb.update(knockRef(pin, u), { state: 'declined' }).catch(() => {});
   }
 
   /** Re-enter a room we already hold a seat in (page refresh). */
@@ -2069,8 +2230,12 @@ const Net = (() => {
     if (!pin) return;
     const p = pin, r = role;
     detach();
-    // Take it off the register first, so nobody walks into a room on its way out.
-    if (r === 'host') await unannounce(p);
+    // Take it off the board first, so nobody walks into a room on its way out,
+    // and clear the queue so nobody is left waiting on a seat that is gone.
+    if (r === 'host') {
+      await unannounce();
+      try { await fb.remove(fb.ref(db, `rooms/${p}/knocks`)); } catch (e) { /* best effort */ }
+    }
     try {
       if (r === 'host') await fb.update(fb.ref(db, `rooms/${p}/lobby`), { status: 'closed', createdAt: 0 });
       else await fb.update(fb.ref(db, `rooms/${p}/players/guest`), { online: false, lastSeen: Date.now() });
@@ -2081,6 +2246,7 @@ const Net = (() => {
   return {
     H, connect, configured, createRoom, joinRoom, resume, peek, loadRoom, attach, detach, leave,
     announce, unannounce, watchRooms, setListed, get listed() { return role === 'host' && listed; },
+    knock, cancelKnock, watchKnocks, acceptKnock, declineKnock, get knocking() { return !!pendingKnock; },
     uploadFleet, setReady, setRematch, setStatus, sendShot, sendResult, setReveal, getMove, claimWin, resetRoom,
     moveKey, otherRole,
     get pin() { return pin; }, get role() { return role; }, get uid() { return uid; },
@@ -2395,6 +2561,7 @@ const PVP = {
   turnRole: 'host', seq: 0, status: 'waiting',
   myReady: false, oppReady: false, myRematch: false, oppRematch: false,
   myName: '', oppName: '', // what the two commanders go by, '' when unnamed
+  battle: '',              // what this engagement is called
   oppOnline: null,         // null = not yet reported, so the first reading always registers
   oppSeen: false,          // true once the opponent has been seen online at least once
   connected: false,
@@ -2811,7 +2978,7 @@ function applyReveal(ships) {
    rather than trusted: control characters out, runs of whitespace collapsed,
    and a hard 16 to keep it from crowding the panel it is drawn in. */
 const CALLSIGN_KEY = 'bs_nightfall_callsign';
-function cleanName(raw) {
+function cleanText(raw, max) {
   // Walked by code point rather than matched by a character class: every
   // character being stripped here is invisible, and a regex literal that
   // holds them is a line nobody can safely edit afterwards.
@@ -2825,7 +2992,27 @@ function cleanName(raw) {
     if (n === 0xfeff) continue;                              // byte-order mark
     out += ch;
   }
-  return out.replace(/\s+/g, ' ').trim().slice(0, 16);
+  return out.replace(/\s+/g, ' ').trim().slice(0, max);
+}
+const cleanName = raw => cleanText(raw, 16);
+/** What the engagement is called. Longer than a callsign, still a label. */
+const cleanBattle = raw => cleanText(raw, 36);
+
+/* ---------- naming the engagement ----------
+   A room with a code is a phone number; a room with a name is a story. The
+   host is given one for free and can type straight over it. */
+const BN_ADJ = ['Black', 'Iron', 'Silent', 'Burning', 'Frozen', 'Crimson', 'Hollow', 'Drowned',
+  'Shattered', 'Bitter', 'Pale', 'Starless', 'Salt', 'Grey', 'Last', 'Long', 'Broken', 'Cold'];
+const BN_PLACE = ['Reef', 'Shoal', 'Strait', 'Trench', 'Narrows', 'Sound', 'Channel', 'Lagoon',
+  'Atoll', 'Headland', 'Roads', 'Banks', 'Passage', 'Anchorage', 'Shelf', 'Basin', 'Gulf'];
+const BN_OP = ['Nightfall', 'Stormbreak', 'Dead Reckoning', 'Hard Rain', 'Iron Tide', 'Blacklight',
+  'Longshot', 'Coldwater', 'Riptide', 'Brass Lantern', 'Last Bearing', 'Thunderhead',
+  'Saltmarsh', 'Deep Keel', 'Red Horizon', 'Quiet Harbour', 'Grey Dawn', 'Running Light'];
+function battleName() {
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  return Math.random() < 0.7
+    ? `Battle of the ${pick(BN_ADJ)} ${pick(BN_PLACE)}`
+    : `Operation ${pick(BN_OP)}`;
 }
 function myCallsign() {
   try { return cleanName(localStorage.getItem(CALLSIGN_KEY) || ''); } catch (e) { return ''; }
@@ -2850,20 +3037,30 @@ try { wantListed = localStorage.getItem(LISTED_KEY) !== '0'; } catch (e) { /* pr
 function regSummary() {
   const s = { players: PVP.oppOnline ? 2 : 1, round: PVP.round || 0 };
   if (PVP.myName) s.host = PVP.myName;
+  if (PVP.battle) s.name = PVP.battle;
   return s;
+}
+/** Whatever is in the engagement field, or a fresh one if they emptied it. */
+function myBattleName() {
+  const el = $('#lbBattle');
+  const typed = cleanBattle(el ? el.value : '');
+  if (typed) return typed;
+  const made = battleName();
+  if (el) el.value = made;
+  return made;
 }
 function renderListing() {
   const t = $('#lbListed');
   if (!t) return;
   t.setAttribute('aria-checked', wantListed ? 'true' : 'false');
   $('#lbListedNote').textContent = wantListed
-    ? 'Anyone can find it in the fleet register and join.'
-    : 'Only a commander you send the code to can join.';
+    ? 'Anyone on the register can ask you for the seat.'
+    : 'Still shown on the register, but without its code — only a commander you send it to gets in.';
   // The waiting room reports the register itself, not the preference: the two
   // can disagree, and what a host needs to know is which of them is true now.
   const live = Net.listed;
-  $('#lbListingTxt').textContent = live ? 'On the public register' : 'Code-only — not listed';
-  $('#lbListingGo').textContent = live ? 'Make it code-only' : 'List it publicly';
+  $('#lbListingTxt').textContent = live ? 'Taking requests' : 'Code-only — no requests';
+  $('#lbListingGo').textContent = live ? 'Make it code-only' : 'Take requests';
 }
 function toggleListing(on) {
   wantListed = on === undefined ? !wantListed : !!on;
@@ -3029,7 +3226,7 @@ function enterPvpRound(round) {
 }
 async function leaveRoom() {
   clearTimeout(PVP.graceTimer); clearTimeout(PVP.rematchTimer); clearTimeout(PVP.revealTimer);
-  stopBattleWatchdog();
+  stopBattleWatchdog(); stopKnockWatch(); Net.cancelKnock();
   G.token++; clearQueue();
   try { await Net.leave(); } catch (e) { /* best effort */ }
   try { sessionStorage.removeItem(PVP_SESSION_KEY); } catch (e) { /* ignore */ }
@@ -3059,6 +3256,7 @@ Net.H.lobby = lob => {
   reconcileBattle(lob);
   // The guest has arrived: both clients move into deployment together.
   if (G.phase === 'lobby' && lob.guestUid && (lob.status === 'deploying' || lob.status === 'battle')) {
+    stopKnockWatch();
     lobbyMsg('lbWaitMsg', 'Opponent joined — deploying.', 'ok');
     Sound.play('notify');
     log('Opponent joined the room.', 'sys');
@@ -3260,7 +3458,7 @@ async function goToLobby() {
 }
 /** Tear down our own room and come back to the register. */
 async function closeOwnRoom() {
-  stopBattleWatchdog();
+  stopBattleWatchdog(); stopKnockWatch();
   try { await Net.leave(); } catch (e) { /* best effort */ }
   try { sessionStorage.removeItem(PVP_SESSION_KEY); } catch (e) { /* private mode */ }
   PVP.pin = null; PVP.role = null; PVP.started = false; PVP.finished = false;
@@ -3309,69 +3507,104 @@ function agoText(ms) {
   if (m < 60) return `${m} min ago`;
   return `${Math.floor(m / 60)}h ${m % 60}m ago`;
 }
-/** The rooms worth showing: alive, not stale, newest and joinable first. */
+/** The battles worth showing: alive, not stale, the ones taking asks first. */
 function liveRooms() {
   const now = Date.now(), out = [];
   for (const key of Object.keys(RM.rooms || {})) {
     const r = RM.rooms[key];
-    if (!/^\d{4}$/.test(key) || !r || typeof r !== 'object') continue;
+    if (!key || !r || typeof r !== 'object') continue;
     const created = typeof r.createdAt === 'number' ? r.createdAt : 0;
     if (!created || now - created > ROOM_TTL_MS) continue;          // outlived its code
     const status = String(r.status || 'waiting');
     if (status === 'closed') continue;
-    // A finished room is worth a glance for a few minutes, then it is history.
+    // A finished battle is worth a glance for a few minutes, then it is history.
     if (status === 'over' && now - (r.updatedAt || created) > 10 * 60 * 1000) continue;
-    out.push({ pin: key, status, created, players: r.players === 2 ? 2 : 1, round: r.round || 0 });
+    /* A private battle is on the board without a way into it, and the rules
+       see to it that there is no pin here to find. So the pin itself is the
+       test: no pin, nothing anyone can do but watch. */
+    const pin = /^\d{4}$/.test(String(r.pin || '')) ? String(r.pin) : '';
+    out.push({
+      key, pin, open: !!pin && r.public === true,
+      status, created, updated: r.updatedAt || created,
+      players: r.players === 2 ? 2 : 1, round: r.round || 0,
+      host: cleanName(r.host || ''), name: cleanBattle(r.name || ''),
+    });
   }
-  const rank = r => (r.status === 'waiting' ? 0 : r.status === 'over' ? 2 : 1);
+  // Asking is the only action, so the rooms that take an ask come first.
+  const rank = r => (r.status === 'waiting' ? (r.open ? 0 : 1) : r.status === 'over' ? 3 : 2);
   out.sort((a, b) => rank(a) - rank(b) || b.created - a.created);
   return out.slice(0, 24);
 }
 function renderRooms() {
   const box = $('#lbRooms'); if (!box || box.hidden) return;
   const list = $('#lbRoomList'), rooms = liveRooms();
-  const open = rooms.filter(r => r.status === 'waiting' && r.pin !== PVP.pin).length;
+  const open = rooms.filter(r => r.open && r.status === 'waiting' && r.key !== Net.uid).length;
   const live = rooms.filter(r => r.status === 'deploying' || r.status === 'battle').length;
-  $('#lbRoomCount').textContent = `${open} open · ${live} in battle`;
+  $('#lbRoomCount').textContent = `${open} taking asks · ${live} in battle`;
   list.textContent = '';
   if (!rooms.length) {
     const li = document.createElement('li');
     li.className = 'empty';
-    li.textContent = 'Nothing on the net right now. Open a room and it appears here for everyone.';
+    li.textContent = 'Quiet water. Open a room and it appears here for everyone.';
     list.append(li);
     return;
   }
   for (const r of rooms) {
-    const mine = r.pin === PVP.pin;
+    const mine = r.key === Net.uid;
     const li = document.createElement('li');
     li.className = 'lb-room' + (mine ? ' mine' : '');
-    const code = document.createElement('div'); code.className = 'code';
-    for (const ch of r.pin) { const b = document.createElement('b'); b.textContent = ch; code.append(b); }
+
+    /* The code plates, or four sealed ones where a private battle keeps it.
+       Showing the shape of what is withheld reads better than a gap. */
+    const code = document.createElement('div');
+    code.className = 'code' + (r.pin ? '' : ' sealed');
+    if (r.pin) for (const ch of r.pin) { const b = document.createElement('b'); b.textContent = ch; code.append(b); }
+    else {
+      for (let i = 0; i < 4; i++) { const b = document.createElement('b'); b.textContent = '•'; code.append(b); }
+      code.title = 'Private engagement — the code is not published';
+    }
+
     const meta = document.createElement('div'); meta.className = 'meta';
     const line = document.createElement('span'); line.className = 's';
     const [cls, label] = RM_CHIP[r.status] || RM_CHIP.waiting;
-    const chip = document.createElement('i'); chip.className = 'rm-chip ' + cls; chip.textContent = label;
-    line.append(chip, document.createTextNode(
-      mine ? 'Your room' : r.players === 2 ? 'Two commanders aboard' : 'One commander waiting'));
+    // "Open" and "Private" together would be a contradiction, so a waiting
+    // room that takes no requests simply says the one true thing about itself.
+    const priv = r.status === 'waiting' && !r.open;
+    const chip = document.createElement('i');
+    chip.className = 'rm-chip ' + (priv ? 'priv' : cls);
+    chip.textContent = priv ? 'Private' : label;
+    line.append(chip, document.createTextNode(r.name || (mine ? 'Your engagement' : 'Unnamed engagement')));
+
     const sub = document.createElement('span'); sub.className = 'a';
-    sub.textContent = `Opened ${agoText(r.created)}${r.round ? ` · round ${r.round + 1}` : ''}`;
+    const bits = [];
+    if (mine) bits.push('Yours');
+    else if (r.host) bits.push(r.host);
+    bits.push(r.players === 2 ? 'Two commanders' : 'One commander waiting');
+    if (r.round) bits.push(`round ${r.round + 1}`);
+    bits.push(agoText(r.created));
+    sub.textContent = bits.join(' · ');
     meta.append(line, sub);
+
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'btn sm';
     if (mine) {
       btn.classList.add('warn'); btn.textContent = '✕ Close';
       btn.addEventListener('click', async () => {
         const ok = await confirmAsk({
-          title: 'Close your room?', body: `Room ${r.pin} is taken off the register and nobody can join it.`,
+          title: 'Close your room?', body: 'It comes off the board and nobody can reach it.',
           go: 'Close the room', stay: 'Keep it open',
         });
         if (ok) { Sound.play('back'); closeOwnRoom(); }
       });
+    } else if (r.status === 'waiting' && r.open && r.players < 2) {
+      btn.classList.add('primary'); btn.textContent = 'Ask to battle';
+      btn.addEventListener('click', () => { Sound.unlock(); Sound.play('select'); askToBattle(r); });
     } else if (r.status === 'waiting') {
-      btn.classList.add('primary'); btn.textContent = 'Join';
-      btn.addEventListener('click', () => { Sound.unlock(); Sound.play('select'); joinRoomByPin(r.pin); });
+      // Visible, not reachable: this is the private case, and it is deliberate.
+      btn.disabled = true; btn.textContent = 'By code';
+      btn.title = 'This commander is waiting for someone they sent the code to.';
     } else {
-      btn.disabled = true; btn.textContent = r.status === 'over' ? 'Finished' : 'In progress';
+      btn.disabled = true; btn.textContent = r.status === 'over' ? 'Finished' : 'In battle';
     }
     li.append(code, meta, btn);
     list.append(li);
@@ -3408,6 +3641,91 @@ async function startRoomWatch() {
 function stopRoomWatch() {
   if (RM.off) { try { RM.off(); } catch (e) { /* already gone */ } RM.off = null; }
   clearInterval(RM.timer); RM.timer = 0;
+}
+
+/* ---------- the host's door ----------
+   Requests arrive while the host waits, each one a name. Answering is a
+   decision, so nothing here happens on its own: the host accepts or declines,
+   and everybody they did not pick is told so rather than left hanging. */
+const KN = { off: null, list: {}, seen: new Set(), timer: 0 };
+async function startKnockWatch() {
+  stopKnockWatch();
+  if (Net.role !== 'host' || !Net.pin) return;
+  try {
+    KN.off = await Net.watchKnocks(all => {
+      KN.list = all || {};
+      // Forget anyone who has gone, so a commander who withdraws and asks
+      // again is heard the second time too.
+      for (const u of Array.from(KN.seen)) if (!KN.list[u]) KN.seen.delete(u);
+      // A name we have not seen before is somebody at the door; the rest is a redraw.
+      let newest = null;
+      for (const u of Object.keys(KN.list)) {
+        const k = KN.list[u];
+        if (!k || typeof k !== 'object' || k.state === 'declined') continue;
+        if (!KN.seen.has(u)) { KN.seen.add(u); newest = cleanName(k.name) || 'An unnamed commander'; }
+      }
+      renderKnocks();
+      if (newest) {
+        Sound.play('hail');
+        log(`Request to battle from ${newest}.`, 'sys');
+        announce(`${newest} is asking to battle`);
+      }
+    });
+  } catch (e) { console.warn('watchKnocks', e); return; }
+  clearInterval(KN.timer);
+  KN.timer = setInterval(renderKnocks, 20000);     // keep "asked 2 min ago" honest
+}
+function stopKnockWatch() {
+  if (KN.off) { try { KN.off(); } catch (e) { /* already gone */ } KN.off = null; }
+  clearInterval(KN.timer); KN.timer = 0;
+  KN.list = {}; KN.seen.clear();
+  const box = $('#lbKnocks'); if (box) box.hidden = true;
+}
+function renderKnocks() {
+  const box = $('#lbKnocks'); if (!box) return;
+  const waiting = Object.keys(KN.list || {})
+    .map(u => ({ uid: u, k: KN.list[u] }))
+    .filter(x => x.k && typeof x.k === 'object' && x.k.state !== 'declined' && x.k.name !== undefined)
+    .sort((a, b) => (a.k.at || 0) - (b.k.at || 0))
+    .slice(0, 12);                                 // a nuisance with many sign-ins cannot fill the panel
+  box.hidden = !waiting.length;
+  $('#lbKnockCount').textContent = waiting.length === 1 ? '1 waiting' : `${waiting.length} waiting`;
+  const list = $('#lbKnockList'); list.textContent = '';
+  for (const { uid, k } of waiting) {
+    const who = cleanName(k.name) || 'Unnamed commander';
+    const li = document.createElement('li'); li.className = 'lb-knock';
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const n = document.createElement('span'); n.className = 's'; n.textContent = who;
+    const ago = document.createElement('span'); ago.className = 'a';
+    ago.textContent = `asked ${agoText(k.at || Date.now())}`;
+    meta.append(n, ago);
+    const act = document.createElement('div'); act.className = 'kn-act';
+    const yes = document.createElement('button');
+    const no = document.createElement('button');
+    yes.type = 'button'; yes.className = 'btn sm primary'; yes.textContent = 'Accept';
+    no.type = 'button'; no.className = 'btn sm'; no.textContent = 'Decline';
+    yes.addEventListener('click', async () => {
+      yes.disabled = no.disabled = true;
+      Sound.play('confirm');
+      try { await Net.acceptKnock(uid); } catch (e) {
+        console.warn('acceptKnock', e);
+        lobbyMsg('lbWaitMsg', netError(e), 'bad'); Sound.play('error');
+        yes.disabled = no.disabled = false; return;
+      }
+      log(`${who} accepted into the engagement.`, 'sys');
+      stopKnockWatch();
+    });
+    no.addEventListener('click', async () => {
+      yes.disabled = no.disabled = true;
+      Sound.play('back');
+      await Net.declineKnock(uid);
+      KN.seen.delete(uid);                         // if they ask again, that is a new knock
+      log(`${who} declined.`, 'sys');
+    });
+    act.append(yes, no);
+    li.append(meta, act);
+    list.append(li);
+  }
 }
 /** Paint a room code across the four display plates. */
 function renderPin(pin) {
@@ -3451,6 +3769,9 @@ const NET_ERRORS = {
   'in-progress': 'That engagement is already under way.',
   'own-room': 'That is your own room — open the invite link in another browser or device.',
   'seat-lost': 'Your seat in that room was taken. Returning to command entry.',
+  'request-only': 'That room gives its seat by request. Ask to battle from the fleet register.',
+  'knock-failed': 'The request would not go through. Try again in a moment.',
+  'not-host': 'Only the room\'s host can answer a request.',
 };
 const netError = e => NET_ERRORS[e && e.code] || `Comms fault${e && e.code ? ' (' + e.code + ')' : ''}. Please try again.`;
 
@@ -3482,18 +3803,24 @@ async function enterRoom(fresh, seenKeys) {
 
 async function createRoom() {
   lobbyView('lbBusy'); $('#lbBusyTxt').textContent = 'Opening a secure channel…'; lobbyMsg('lbBusyMsg', '');
+  $('#lbBusyBack').querySelector('.lbl').textContent = 'Cancel';
   try {
-    const p = await Net.createRoom({ listed: wantListed, name: PVP.myName });
+    PVP.battle = myBattleName();
+    const p = await Net.createRoom({ listed: wantListed, name: PVP.myName, battle: PVP.battle });
     PVP.round = 0; PVP.started = false; PVP.finished = false;
     await enterRoom(true);
     G.mode = 'pvp';
     renderPin(p);
-    $('#lbWaitTxt').textContent = 'Waiting for opponent to join…';
+    $('#lbWaitTxt').textContent = wantListed
+      ? 'Listening for a request to battle…'
+      : 'Waiting for the commander you sent the code to…';
+    $('#lbWaitBattle').textContent = PVP.battle;
     lobbyMsg('lbWaitMsg', '');
     lobbyView('lbWait', '#lbCopyPin');
     renderListing();
+    startKnockWatch();
     Sound.play('confirm');
-    log(`Room ${p} opened${wantListed ? ' and listed on the register' : ' — code-only'}. Waiting for a second commander.`, 'sys');
+    log(`${PVP.battle} — room ${p} opened${wantListed ? ' and taking requests' : ' — code only'}.`, 'sys');
   } catch (e) {
     console.warn('createRoom', e);
     lobbyView('lbHome'); lobbyMsg('lbHomeMsg', netError(e), 'bad');
@@ -3506,6 +3833,16 @@ async function joinRoomByPin(raw) {
   $('#lbJoinGo').disabled = true;
   lobbyMsg('lbJoinMsg', `Contacting room ${p}…`);
   try {
+    /* A public room's seat is its host's to give, so the code alone is not a
+       way in: look first, and route to the request flow if that is what this
+       room wants. A private room still seats by code, as it always did. */
+    const lob = await Net.peek(p);
+    if (lob && lob.public === true && lob.guestUid !== Net.uid) {
+      lobbyMsg('lbJoinMsg', '');
+      $('#lbJoinGo').disabled = false;
+      await askToBattle({ pin: p, name: '', host: '' });
+      return;
+    }
     await Net.joinRoom(p);
     PVP.round = 0; PVP.started = false; PVP.finished = false;
     await enterRoom(true);
@@ -3520,6 +3857,75 @@ async function joinRoomByPin(raw) {
     lobbyMsg('lbJoinMsg', netError(e), 'bad');
     Sound.play('error');
   } finally { $('#lbJoinGo').disabled = false; }
+}
+
+/* ---------- asking for a seat ----------
+   A public room is not walked into. You give a name, the host sees it, and
+   they answer. Everything below is the waiting that sits between those. */
+
+/**
+ * Ask a room's host for their seat. Insists on a callsign first: the whole
+ * point of a request is that the host knows who is at the door.
+ * @param {{pin: string, name?: string, host?: string}} room
+ */
+async function askToBattle(room) {
+  if (!room || !room.pin) return;
+  if (!requireCallsign()) return;
+  const title = room.name || `Room ${room.pin}`;
+  lobbyView('lbBusy');
+  $('#lbBusyTxt').textContent = `Requesting a seat — ${title}`;
+  lobbyMsg('lbBusyMsg', room.host ? `${room.host} has been hailed. Waiting for an answer…` : 'Waiting for the host to answer…');
+  $('#lbBusyBack').querySelector('.lbl').textContent = 'Withdraw request';
+  let out;
+  try {
+    out = await Net.knock(room.pin, PVP.myName);
+  } catch (e) {
+    console.warn(`knock(${room.pin}) failed — code="${e && e.code}"`, e);
+    lobbyView('lbHome'); lobbyMsg('lbHomeMsg', netError(e), 'bad');
+    Sound.play('error');
+    return;
+  }
+  if (out !== 'seated') {
+    const why = {
+      declined: 'That commander declined the engagement.',
+      timeout: 'No answer. They may have stepped away from the bridge.',
+      taken: 'Somebody else was given the seat.',
+      closed: 'That room closed before the request was answered.',
+      cancelled: 'Request withdrawn.',
+    }[out] || 'The request went unanswered.';
+    lobbyView('lbHome');
+    lobbyMsg('lbHomeMsg', why, out === 'cancelled' ? '' : 'bad');
+    Sound.play(out === 'cancelled' ? 'back' : 'error');
+    log(`${title}: ${why}`, 'sys');
+    return;
+  }
+  // Seated. From here it is an ordinary join.
+  try {
+    PVP.round = 0; PVP.started = false; PVP.finished = false;
+    await enterRoom(true);
+    G.mode = 'pvp';
+    Sound.play('confirm');
+    log(`Request accepted — joined ${title} as Player 2.`, 'sys');
+    if (G.phase === 'lobby') newGame('pvp');
+  } catch (e) {
+    console.warn('enterRoom after knock', e);
+    lobbyView('lbHome'); lobbyMsg('lbHomeMsg', netError(e), 'bad');
+    Sound.play('error');
+  }
+}
+
+/**
+ * A request has to carry a name. If the field is empty, send them back to it
+ * with the point made rather than filing an anonymous ask.
+ */
+function requireCallsign() {
+  if (PVP.myName) return true;
+  Sound.play('error');
+  lobbyView('lbHome');
+  lobbyMsg('lbHomeMsg', 'Put a callsign in before asking — the host decides by who is asking.', 'bad');
+  const el = $('#lbName');
+  if (el) { el.focus(); el.classList.add('want'); setTimeout(() => el.classList.remove('want'), 1400); }
+  return false;
 }
 
 /**
@@ -3549,7 +3955,12 @@ async function resumeSession(sess) {
   // Still in the waiting room: nothing to restore.
   if (lob.status === 'waiting' && PVP.role === 'host') {
     renderPin(PVP.pin);
+    // The register still holds the name; the field is the host's own copy.
+    PVP.battle = PVP.battle || cleanBattle((RM.rooms[Net.uid] || {}).name || '');
+    $('#lbWaitBattle').textContent = PVP.battle;
     lobbyView('lbWait', '#lbCopyPin');
+    renderListing();
+    startKnockWatch();                 // anyone who asked while we were away is still at the door
     log(`Rejoined room ${PVP.pin}. Waiting for an opponent.`, 'sys');
     return;
   }
@@ -3663,7 +4074,12 @@ function initLobby() {
     lobbyMsg('lbJoinMsg', ''); lobbyView('lbJoinView', '#lbPinIn');
   });
   $('#lbJoinBack').addEventListener('click', () => { Sound.play('back'); lobbyMsg('lbHomeMsg', ''); lobbyView('lbHome', '#lbCreate'); });
-  $('#lbBusyBack').addEventListener('click', () => { Sound.play('back'); lobbyMsg('lbHomeMsg', ''); lobbyView('lbHome', '#lbCreate'); });
+  $('#lbBusyBack').addEventListener('click', () => {
+    // A request in flight withdraws itself and puts the view back on its own
+    // way out; otherwise this is the plain cancel it has always been.
+    if (Net.knocking) { Net.cancelKnock(); return; }
+    Sound.play('back'); lobbyMsg('lbHomeMsg', ''); lobbyView('lbHome', '#lbCreate');
+  });
   $('#lbJoinGo').addEventListener('click', () => { Sound.unlock(); joinRoomByPin($('#lbPinIn').value); });
   $('#lbJoinForm').addEventListener('submit', e => { e.preventDefault(); Sound.unlock(); joinRoomByPin($('#lbPinIn').value); });
   const pinIn = $('#lbPinIn');
@@ -3711,6 +4127,16 @@ function initLobby() {
   // makes the field feel broken.
   nameIn.addEventListener('input', e => { PVP.myName = saveCallsign(e.target.value); });
   nameIn.addEventListener('change', e => { e.target.value = PVP.myName = saveCallsign(e.target.value); });
+
+  // The engagement arrives already named; the dice offers another, and an
+  // empty field is filled again the moment the room opens.
+  const battleIn = $('#lbBattle');
+  battleIn.value = battleName();
+  battleIn.addEventListener('change', e => { e.target.value = cleanBattle(e.target.value); });
+  $('#lbBattleRoll').addEventListener('click', () => {
+    Sound.unlock(); Sound.play('click');
+    battleIn.value = battleName();
+  });
   renderListing();
 
   const copy = async (text, btn, okLabel) => {
@@ -6864,6 +7290,9 @@ window.__BS = {
   renderRoomInfo, cleanName, myCallsign, saveCallsign, myLabel, oppLabel,
   renderListing, toggleListing, regSummary, get wantListed() { return wantListed; },
   quitMatch, closeOwnRoom, liveRooms, renderRooms, startRoomWatch, stopRoomWatch,
+  // naming the engagement, and the door requests go through
+  battleName, cleanBattle, myBattleName, askToBattle,
+  KN, startKnockWatch, stopKnockWatch, renderKnocks, goToLobby,
 };
 boot();
 </script>
