@@ -24,9 +24,19 @@
      uses      how many a commander gets, per match. Enforced on both
                ends: the shooter's bar stops at zero, and the defender
                refuses an over-used mod outright.
+     side      'enemy' — it is aimed across the water. The default.
+               'own'   — it acts on your own grid.
+     cost      'turn' — using it ends your turn. The default.
+               'free' — it does not. Only safe for an own-side mod: an
+                        enemy-side one has to cross the relay, and the
+                        relay is what passes the turn.
      aim       'cell' — one cell, or
                'line' — a whole row or column, the commander picks which
                with R. The target is then {r, c, axis:'row'|'col'}.
+
+   ---------------------------------------------------------------------
+   AN ENEMY-SIDE MOD describes cells, and nothing more.
+
      strikes   true  → the aimed cell resolves as a live shot and can
                        hit, sink, and end the match.
                false → nothing in the water is touched. It still costs
@@ -50,13 +60,41 @@
                {contacts: [cell index, ...], count: number} — contacts
                is empty under 'count', where only the number came back.
 
+   ---------------------------------------------------------------------
+   AN OWN-SIDE MOD names a verb instead.
+
+   Describing cells is enough to aim a shot, because a shot only ever
+   asks a question. Changing your own water is not a question, and no
+   description can perform it — so the game offers a short list of verbs
+   it knows how to do, and the mod picks one:
+
+     effect    'decoy'      → moor a buoy on one empty cell of your grid.
+                              A round that lands there is called a hit.
+               'repair'     → patch one hit on a hull still afloat. The
+                              cell opens back up, publicly.
+               'reposition' → move one unholed hull to open water, onto
+                              cells neither side has fired into.
+
+   The verb carries its own targeting rules, because those rules *are*
+   the verb — what counts as a legal cell for a repair is the definition
+   of a repair. A new mod that reuses a verb is a drop-in file; a new
+   kind of defence is a new verb, in the game.
+
+     log(info, api) → string
+               Optional, and only the wording. `info` carries whichever
+               of {at, ship, from, to} the verb produced.
+
+   ---------------------------------------------------------------------
    `api` is {SIZE, ROWS, inB, idx, rc, coordName}. Nothing else is
    offered, and nothing else is needed.
    ===================================================================== */
 import reconNuke from './recon-nuke.js';
 import sonarSweep from './sonar-sweep.js';
+import decoyBuoy from './decoy-buoy.js';
+import damageControl from './damage-control.js';
+import scuttleMove from './scuttle.js';
 
-export const MODS = [reconNuke, sonarSweep];
+export const MODS = [reconNuke, sonarSweep, decoyBuoy, damageControl, scuttleMove];
 
 /** Called once at boot. Returns how many mods went in. */
 export function install(api) {

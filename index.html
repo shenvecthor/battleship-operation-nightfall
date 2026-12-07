@@ -44,6 +44,15 @@ button,select,input{font:inherit;color:inherit}
 #stats{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-family:var(--mono);font-size:11px;color:var(--mute);
   background:rgba(7,18,34,.6);padding:3px 12px;border-radius:999px;border:1px solid var(--line)}
 #stats b{color:var(--text);font-weight:700}
+/* The score leads the strip and is the only figure on it that is not a count,
+   so it is the only one allowed a colour. It flicks when it climbs; it never
+   flicks when it falls, because a decoy or a patch taking points back is not
+   something to celebrate. */
+#stats .st-score{color:#8fe0d4}
+#stats .st-score b{color:var(--teal);font-size:12.5px;letter-spacing:.02em}
+#stats .st-score b.bump{animation:scoreBump .42s cubic-bezier(.2,1.5,.4,1)}
+@keyframes scoreBump{0%{transform:scale(1)}30%{transform:scale(1.26);text-shadow:0 0 12px rgba(62,230,210,.9)}100%{transform:scale(1)}}
+body.reduced #stats .st-score b.bump{animation:none}
 .tb-right{display:flex;gap:6px;flex:0 0 auto;padding-top:4px;flex-wrap:wrap;justify-content:flex-end}
 #modeTag{display:none;font-size:10px;letter-spacing:.16em;font-weight:800;color:#ffd79a;border:1px solid rgba(255,179,64,.6);
   background:rgba(60,35,5,.7);padding:4px 8px;border-radius:6px;text-transform:uppercase;align-self:center}
@@ -71,7 +80,9 @@ body.offline #modeTag{display:inline-block}
 .panel-h h2{margin:0;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);font-weight:800;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .collapse-btn{flex:0 0 auto}
 .panel-h h2 i{font-style:normal;color:var(--teal)}
-.panel-b{padding:0 12px 12px;overflow:auto;min-height:0}
+/* Vertical only. A panel is a fixed column, so anything wide enough to need a
+   horizontal bar is a sizing mistake, not something to scroll. */
+.panel-b{padding:0 12px 12px;overflow-x:hidden;overflow-y:auto;min-height:0}
 .panel.collapsed .panel-b{display:none}
 .collapse-btn{width:26px;height:24px;border-radius:6px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);cursor:pointer;font-size:15px;line-height:1;font-weight:800}
 .collapse-btn:hover{border-color:var(--teal)}
@@ -106,7 +117,10 @@ body.panels-hidden .panel.hideable{display:none}
 .orient{font-family:var(--mono);font-size:11px;color:var(--teal)}
 
 /* radar */
-#radar{display:block;width:176px;height:176px;margin:0 auto 6px;border-radius:50%;background:#03141a;box-shadow:0 0 0 1px rgba(255,179,64,.35),0 0 18px rgba(255,179,64,.12) inset}
+/* Sized by the panel it sits in, not by a number that has to be kept in step
+   with it: a fixed 176px inside a 200px panel overflows once the padding is
+   counted, and that was the horizontal scrollbar. */
+#radar{display:block;width:100%;max-width:176px;height:auto;aspect-ratio:1/1;margin:0 auto 6px;border-radius:50%;background:#03141a;box-shadow:0 0 0 1px rgba(255,179,64,.35),0 0 18px rgba(255,179,64,.12) inset}
 .legend{display:flex;gap:8px;justify-content:center;font-size:10px;color:var(--mute);flex-wrap:wrap}
 .legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--c)}
 
@@ -199,6 +213,22 @@ body.lock-panels .panel-h{cursor:default} body.lock-panels .panel-h .grip{displa
 .panel.dragging .panel-h{cursor:grabbing}
 /* settings */
 #settings .card{width:min(620px,100%)}
+/* Grouped behind tabs, so one group is on screen at a time and the card stops
+   being a scroll. The actions sit at the TOP, where they are reachable without
+   first travelling through twenty switches to find them. */
+.set-top{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 10px;padding-bottom:11px;border-bottom:1px solid rgba(120,200,230,.14)}
+.set-top .btn{font-size:11px;padding:6px 10px}
+.set-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 4px}
+.set-tab{padding:7px 12px;border-radius:9px 9px 0 0;border:1px solid transparent;border-bottom:2px solid transparent;background:transparent;cursor:pointer;
+  color:var(--mute);font:800 10.5px/1 var(--mono);letter-spacing:.17em;text-transform:uppercase;white-space:nowrap}
+.set-tab:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.set-tab[aria-selected="true"]{color:var(--teal);border-bottom-color:var(--teal);background:rgba(62,230,210,.08)}
+.set-tab:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.set-pane{border-top:1px solid rgba(120,200,230,.14);padding-top:2px}
+.set-pane[hidden]{display:none}
+/* Each pane is short enough not to scroll; this is only a floor-level guard so
+   the card never jumps height as you move between tabs. */
+#setBody{min-height:272px}
 .set-sec{margin:14px 0 4px;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);font-weight:800}
 .set-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:9px 2px;border-bottom:1px dashed rgba(120,200,230,.12)}
 .set-row .sl{font-size:13px;color:var(--text);font-weight:650}
@@ -244,6 +274,37 @@ body.reduced #track s{display:none}
    arm a mod while it is away, and the status line still says which. */
 body.panels-hidden #modBar{display:none}
 #modBar .mb-k{font:800 10px/1 var(--mono);letter-spacing:.22em;color:#7f9ad0;text-transform:uppercase;flex:0 0 auto}
+#modBar .mb-sq{flex:0 0 auto;width:22px;height:22px;border-radius:6px;cursor:pointer;border:1px solid rgba(132,176,255,.3);
+  background:rgba(255,255,255,.04);color:#a8c0e8;font-size:12px;line-height:1;font-weight:800;display:grid;place-items:center;padding:0}
+#modBar .mb-sq:hover{border-color:rgba(170,200,255,.72);color:#eaf2ff}
+#modBar .mb-sum{font:700 11px/1 var(--mono);letter-spacing:.08em;color:#9fb8e4}
+#modBar .mb-sum[hidden]{display:none}
+/* Folded away: the label, what is left, and the two square controls. */
+#modBar.min #modList,#modBar.min #modHint{display:none}
+#modBar.min{padding:5px 9px}
+#modBar.min #modMin{transform:rotate(180deg)}
+/* the briefing */
+#modsInfo .card{width:min(680px,100%)}
+.mi-lede{margin:10px 0 2px;font-size:12.5px;line-height:1.55;color:var(--mute)}
+.mi-mod{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:12px 2px;border-bottom:1px dashed rgba(120,200,230,.14)}
+.mi-ic{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font-size:19px;
+  border:1px solid rgba(132,176,255,.4);background:linear-gradient(180deg,rgba(26,38,76,.8),rgba(8,13,30,.9));color:#cfe0ff}
+.mi-mod.own .mi-ic{border-color:rgba(62,230,210,.45);color:#9ff0e6;background:linear-gradient(180deg,rgba(14,60,58,.7),rgba(4,18,20,.9))}
+.mi-hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mi-nm{font-size:14px;font-weight:750;color:var(--text)}
+.mi-tag{font:800 9.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;border-radius:999px;
+  border:1px solid rgba(132,176,255,.4);color:#a8c6ff}
+.mi-tag.own{border-color:rgba(62,230,210,.5);color:#8fe8dc}
+.mi-tag.free{border-color:rgba(255,186,90,.55);color:#ffd08a}
+.mi-tag.left{border-color:rgba(255,255,255,.2);color:var(--mute)}
+.mi-bl{margin:5px 0 0;font-size:12.5px;line-height:1.55;color:#c3d3e6}
+.mi-use{margin:5px 0 0;font-size:11.5px;line-height:1.5;color:var(--mute);font-family:var(--mono)}
+.mi-rules{margin-top:14px;padding-top:4px;border-top:1px solid rgba(120,200,230,.14)}
+.mi-rules h3{margin:10px 0 6px;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal)}
+.mi-rules ul{margin:0;padding-left:18px;font-size:12px;line-height:1.6;color:var(--mute)}
+.mi-rules li{margin-bottom:5px}
+.mi-none{margin:14px 0;padding:14px;border-radius:10px;border:1px dashed rgba(255,179,64,.4);background:rgba(60,40,8,.3);
+  font-size:12.5px;line-height:1.6;color:#ffd9a0}
 #modList{display:flex;gap:7px;flex-wrap:wrap}
 .mod-btn{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:9px;cursor:pointer;
   border:1px solid rgba(132,176,255,.3);background:linear-gradient(180deg,rgba(26,38,76,.7),rgba(8,13,30,.9));
@@ -257,10 +318,24 @@ body.panels-hidden #modBar{display:none}
   box-shadow:0 0 16px rgba(255,179,64,.3)}
 .mod-btn[aria-pressed="true"] .mu i{background:#ffc264;box-shadow:0 0 5px rgba(255,194,100,.85)}
 .mod-btn:disabled{opacity:.4;cursor:not-allowed;filter:saturate(.4)}
+/* A mod aimed at our own grid wears the friendly colour, because clicking it
+   asks for one of our cells — the bar should never have to be read twice to
+   work out which board a button is pointing at. */
+.mod-btn.own{border-color:rgba(62,230,210,.34);background:linear-gradient(180deg,rgba(12,52,52,.68),rgba(4,14,20,.9));color:#b8ece4}
+.mod-btn.own:hover:not(:disabled){color:#eafffb;border-color:rgba(62,230,210,.75);background:linear-gradient(180deg,rgba(18,82,80,.74),rgba(4,18,24,.94))}
+.mod-btn.own .mu i{background:#5fd8c8;box-shadow:0 0 5px rgba(95,216,200,.8)}
+.mod-btn.own[aria-pressed="true"]{color:#eafffb;border-color:rgba(62,230,210,.85);background:linear-gradient(180deg,rgba(14,92,88,.7),rgba(2,22,26,.94));
+  box-shadow:0 0 16px rgba(62,230,210,.3)}
+.mod-btn.own[aria-pressed="true"] .mu i{background:#7ff0e0;box-shadow:0 0 5px rgba(127,240,224,.85)}
 #modHint{font:700 11px/1.3 var(--mono);letter-spacing:.05em;color:#8ea8da;max-width:30ch}
 /* Armed: the whole stage says so, because the next click is not an ordinary shot. */
 body.armed #stage{box-shadow:inset 0 0 0 2px rgba(255,179,64,.3),inset 0 0 90px rgba(255,140,30,.1)}
 body.armed #modBar{border-color:rgba(255,186,90,.5)}
+/* ...and when it is one of the defensive three, it says which way, in the
+   friendly colour, so nobody clicks the wrong ocean. */
+body.arm-own #stage{box-shadow:inset 0 0 0 2px rgba(62,230,210,.3),inset 0 0 90px rgba(30,200,180,.1)}
+body.arm-own #modBar{border-color:rgba(62,230,210,.55)}
+body.arm-own #modHint{color:#8fe0d4}
 @media (max-width:560px){#modBar{bottom:26px;padding:5px 9px;gap:7px}#modHint{display:none}.mod-btn .mn{display:none}}
 
 /* ---------- modals ---------- */
@@ -282,6 +357,30 @@ body.armed #modBar{border-color:rgba(255,186,90,.5)}
 #resTitle.win{color:#c9fff8;text-shadow:0 0 24px rgba(62,230,210,.8)}
 #resTitle.lose{color:#ffd0c4;text-shadow:0 0 24px rgba(255,70,40,.8)}
 #resSub{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
+/* ---------- the score block on the after-action report ----------
+   Every line that made the total is on screen beside it. A score you cannot
+   add up yourself is a score you have to take on faith. */
+#resScore{margin:14px 0 4px;padding:12px 14px;border-radius:12px;border:1px solid rgba(62,230,210,.3);
+  background:linear-gradient(180deg,rgba(10,46,46,.5),rgba(4,16,22,.6))}
+#resScore[hidden]{display:none}
+.rs-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.rs-cap{font:800 10px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--mute);flex:1 1 auto}
+.rs-total{font-family:var(--mono);font-size:30px;line-height:1;font-weight:700;color:var(--teal);text-shadow:0 0 22px rgba(62,230,210,.4)}
+.rs-best{font:800 9.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mute);
+  border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 8px;align-self:center}
+.rs-best:empty{display:none}
+.rs-best.new{color:#06231f;background:var(--teal);border-color:var(--teal);box-shadow:0 0 16px rgba(62,230,210,.5)}
+.rs-lines{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:1px}
+.rs-lines li{display:flex;align-items:baseline;gap:8px;font-family:var(--mono);font-size:11.5px;padding:3px 0;
+  border-bottom:1px dotted rgba(120,200,230,.14)}
+.rs-lines li:last-child{border-bottom:0}
+.rs-n{flex:1 1 auto;min-width:0;color:var(--mute)}
+.rs-lines b{flex:0 0 auto;color:#cfe8e2;font-weight:700}
+.rs-career{margin:10px 0 0;font:700 10.5px/1.5 var(--mono);letter-spacing:.04em;color:var(--mute)}
+.rs-career:empty{display:none}
+.lb-career{flex:0 0 auto;margin:0;font:700 10px/1.5 var(--mono);letter-spacing:.05em;color:#7f9ab0;text-align:right}
+.lb-career[hidden]{display:none}
+@media (max-width:560px){.lb-career{display:none}.rs-total{font-size:25px}}
 .res-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
 .res-grid div{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:10px}
 .res-grid b{display:block;font-size:22px;font-family:var(--mono)}
@@ -655,7 +754,7 @@ body.oppgone #pvpBar{display:flex}
 
 @media (max-width:820px){
   .wm-sub{display:none} .wm{font-size:17px;letter-spacing:.22em}
-  #fleetPanel{width:224px;top:118px} #radarPanel{width:164px;top:118px} #radar{width:140px;height:140px}
+  #fleetPanel{width:224px;top:118px} #radarPanel{width:164px;top:118px} #radar{max-width:140px}
   #cameraPanel{width:170px} #logPanel{width:230px} #log{max-height:74px}
   #topbar{flex-wrap:wrap} #statusWrap{order:3;flex-basis:100%;padding-top:0}
 }
@@ -715,7 +814,7 @@ body.oppgone #pvpBar{display:flex}
   <div id="statusWrap">
     <div id="status" role="status" aria-live="polite">Initializing fleet command…</div>
     <div id="stats" aria-label="Battle statistics">
-      <span>Shots <b id="stShots">0</b></span><span>Accuracy <b id="stAcc">—</b></span><span>Enemy sunk <b id="stSunk">0/5</b></span><span>Fleet <b id="stFleet">5/5</b></span>
+      <span class="st-score">Score <b id="stScore">0</b></span><span>Shots <b id="stShots">0</b></span><span>Accuracy <b id="stAcc">—</b></span><span>Enemy sunk <b id="stSunk">0/5</b></span><span>Fleet <b id="stFleet">5/5</b></span>
     </div>
   </div>
   <div class="tb-right">
@@ -823,11 +922,38 @@ body.oppgone #pvpBar{display:flex}
 <div id="imp1"></div><div id="imp2"></div>
 
 <!-- The ordnance bar. Built from whatever the mods folder registered, so
-     nothing here names a mod. Arm one, then click a cell in Enemy Waters. -->
+     nothing here names a mod. Arm one, then click a cell — on Enemy Waters
+     for the ones aimed across, on Friendly Fleet for the ones aimed at us. -->
 <div id="modBar" class="hideable" hidden aria-label="Mods">
+  <button class="mb-sq" id="modMin" type="button" aria-expanded="true" aria-controls="modList" aria-label="Minimize the mod bar">▾</button>
   <span class="mb-k">Mods</span>
+  <!-- What is left, for when the bar is folded away. -->
+  <span class="mb-sum" id="modSum" hidden></span>
   <div id="modList" role="group" aria-label="Available mods"></div>
   <span id="modHint" aria-live="polite"></span>
+  <button class="mb-sq" id="modInfo" type="button" aria-haspopup="dialog" aria-label="What each mod does">ⓘ</button>
+</div>
+
+<!-- ===================== MODS BRIEFING =====================
+     Generated from whatever the mods folder registered, so it can never fall
+     out of step with what is actually loaded. -->
+<div class="modal" id="modsInfo" role="dialog" aria-modal="true" aria-labelledby="miTitle">
+  <div class="card">
+    <button class="btn sm close" id="modsInfoClose" aria-label="Close the mods briefing">✕ Close</button>
+    <h2 id="miTitle">◆ Mods Briefing</h2>
+    <p class="mi-lede" id="miLede"></p>
+    <div id="miList"></div>
+    <div class="mi-rules">
+      <h3>How they work</h3>
+      <ul>
+        <li><b>Anything aimed across the water costs your turn</b>, whether it fires a round or not. Information is never free. <b>Anything aimed at your own grid is free</b> — it does not end your turn, so you can use one and fire in the same breath.</li>
+        <li><b>The defender decides.</b> Every mod is resolved on the machine that owns the water it touches, so no client ever holds a copy of the other's fleet. One that reports a count works the count out there and sends only the number; the bearings never go on the wire.</li>
+        <li><b>Uses are enforced at both ends.</b> Your bar stops at zero, and the other client independently refuses one you have already spent.</li>
+        <li><b>A defence shows up eventually, and that is not a balance tax.</b> A ship sinks only when every one of its cells has been hit, and a cell can be fired into once. So a repair that quietly healed a hull while leaving the square spent would make that hull unsinkable for the rest of the match, and a hull moored on an already-spent square could never be sunk either. Both of those have to be visible, so both are announced on the next ruling you publish — a repair names its square, a reposition says only that <em>something</em> moved.</li>
+        <li><b>The Decoy Buoy is the exception, and only for one shot.</b> It is a miss wearing a hit's clothes: nothing of yours is there, so nothing is owed. The round that finds it is ruled a hit and there is nothing on your opponent's screen or in the message they receive that says otherwise — their chart never shows how many times each ship has been hit, and a hit has never named the ship it found. Their <em>following</em> round comes back carrying the correction.</li>
+      </ul>
+    </div>
+  </div>
 </div>
 <div id="track" aria-hidden="true"><i></i><i></i><i></i><i></i><s></s><b>TRACKING</b></div>
 <div id="shock"></div><div id="flash"></div>
@@ -858,15 +984,29 @@ body.oppgone #pvpBar{display:flex}
     <ul>
       <li>Drag: orbit · Right-drag or Shift-drag: pan · Wheel / pinch: zoom · Click a cell: fire or place.</li>
       <li><span class="kbd">R</span> rotate ship · <span class="kbd">Esc</span>/<span class="kbd">Space</span> reset view · <span class="kbd">H</span> help · <span class="kbd">M</span> mute · <span class="kbd">N</span> moonlight.</li>
-      <li>With mods on: <span class="kbd">1</span>…<span class="kbd">9</span> arm one · <span class="kbd">R</span> swings a sonar array between a row and a column · <span class="kbd">Esc</span> stands it down.</li>
+      <li>With mods on: <span class="kbd">1</span>…<span class="kbd">9</span> arm one · <span class="kbd">R</span> swings a sonar array between a row and a column, or turns a hull Scuttle has in hand · <span class="kbd">Esc</span> stands it down.</li>
+    </ul>
+    <h3>Score</h3>
+    <ul>
+      <li>Your score climbs on the status strip as you earn it, and the after-action report shows every line that made the total. Nothing is deducted for a miss — accuracy is paid as a bonus at the end instead, so a careful game is worth more than a cautious one.</li>
+      <li><b>During the match:</b> +100 a hit · +50 per cell of each hull you sink (a destroyer is worth 100, a carrier 250) · +150 when one of your decoy buoys takes a round meant for a ship · +75 when damage control takes a hit back off the board.</li>
+      <li><b>When it ends:</b> up to +1000 for accuracy, scaled — 62% accurate pays 620. A win adds +1000, then +150 for every hull you still have afloat, and an economy bonus of +20 for each shot under eighty that you did not need.</li>
+      <li>A defeat keeps everything you earned and the accuracy bonus. There is no bonus for losing briskly.</li>
+      <li>If a decoy or a repair takes a hit back off your chart, the points go with it — the running total only ever counts what is actually true of the board.</li>
+      <li>Your record is kept on this device and shown at Command Entry. Solo and battle rooms are counted separately, because the Admiral and a human commander are not the same opponent.</li>
     </ul>
     <h3>Mods</h3>
     <ul>
-      <li>Off by default. The switch is at Command Entry, beside your callsign, and covers both a battle room and a match against the Admiral AI. Arm one from the bar at the bottom of the screen, then click a cell in <b>Enemy Waters</b>; the pointer shows you every cell the shot will cover before you commit.</li>
+      <li>Off by default. The switch is at Command Entry, beside your callsign, and covers both a battle room and a match against the Admiral AI. Arm one from the bar at the bottom of the screen; the pointer then shows every cell it will touch before you commit. <b>ⓘ</b> on the bar opens the full briefing, which is written from the mods actually loaded — so it is never out of date.</li>
+      <li>The bar folds away with <b>▾</b> at its left end, down to its name and a tally of what you have left. The number keys still arm a mod while it is folded.</li>
+      <li><b>Aimed across the water</b> — these cost your turn, whether they fire anything or not. Information is never free.</li>
       <li><b>Recon Nuke</b> — one per match. A canister straight down on one cell: the centre is a live strike that hits and sinks like any round, and the eight cells around it come back marked, open water or contact. Those eight are <em>not</em> spent — you still have to fire into a contact to sink what is under it.</li>
       <li><b>Sonar Sweep</b> — two per match. A towed array down one row or column. It returns how many of those ten cells hold hull, never which ones, and the number is parked at the end of the line so you do not have to go looking for it in the log. It fires nothing and still costs your turn.</li>
-      <li>Every mod costs the turn, whether it fires anything or not. That is the whole trade: information is never free.</li>
-      <li>In a room the loadout is the host's call at creation and both commanders carry the same. Against the Admiral, so does the Admiral.</li>
+      <li><b>Aimed at your own grid</b> — these are free. They do not end your turn, so you can use one and fire in the same breath, and they click on <b>Friendly Fleet</b>, to port.</li>
+      <li><b>Decoy Buoy</b> — one per match. Moor it on any empty cell of your own. The next round that lands there is ruled a hit, and the commander who fired it cannot tell the difference: their chart says hit, their log says hit, and nothing on their screen or on the wire says otherwise. They find out with their <em>following</em> shot, which comes back carrying the news. Moored beside real damage it reads as a second hit on the same hull and sends them down an axis that is not there.</li>
+      <li><b>Damage Control</b> — one per match. Patch one hit on one of your own ships that is still afloat. The hit stops counting and the hull needs one more round to sink. The square opens back up and your opponent is <em>told which one</em> — a repair cannot be hidden, because a ship sinks only when every cell has been hit and a cell can be fired into only once. A secret patch would make that hull unsinkable, so there are no secret patches.</li>
+      <li><b>Scuttle &amp; Reposition</b> — one per match. Move one of your own undamaged ships. Click the hull, then her new bow cell; <span class="kbd">R</span> swings her round. She cannot moor on any square either side has fired into, and she has to be unholed — a holed hull carries damage with no cells to put it in. Your opponent is told that <em>a</em> hull moved, never which or where, so their readings are written off rather than quietly lying to them.</li>
+      <li>In a room the loadout is the host's call at creation and both commanders carry the same. Against the Admiral, so does the Admiral — including all three of the defensive ones.</li>
     </ul>
     <h3>Moonlight</h3>
     <ul>
@@ -903,12 +1043,16 @@ body.oppgone #pvpBar{display:flex}
     <button class="btn sm close" id="settingsClose" aria-label="Close settings">✕ Close</button>
     <h2 id="setTitle">⚙ Settings</h2>
     <p style="margin:0;color:var(--mute);font-size:11px;letter-spacing:.18em;text-transform:uppercase">Saved on this device</p>
-    <div id="setBody"></div>
-    <div class="set-actions">
+    <!-- The things you came here to press, before the things you came here to
+         read. Previously at the bottom of a twenty-row scroll. -->
+    <div class="set-top">
       <button class="btn" id="btnResetLayout">⤺ Reset panel layout</button>
-      <button class="btn" id="btnResetSettings">Restore defaults</button>
-      <button class="btn warn" id="btnOffline3">Switch to Offline Mode (2D)</button>
+      <button class="btn" id="btnResetSettings">↺ Restore defaults</button>
+      <button class="btn" id="btnModsInfo2">◆ Mods briefing</button>
+      <button class="btn warn" id="btnOffline3">Offline Mode (2D)</button>
     </div>
+    <div class="set-tabs" id="setTabs" role="tablist" aria-label="Settings groups"></div>
+    <div id="setBody"></div>
   </div>
 </div>
 
@@ -917,6 +1061,17 @@ body.oppgone #pvpBar{display:flex}
     <div id="resSub">Operation Nightfall · After-action report</div>
     <div id="resTitle">VICTORY</div>
     <div id="resDoctrine" style="font-size:12px;color:var(--mute)"></div>
+    <!-- The score, with every line of it shown. A total nobody can account for
+         is a total nobody trusts. -->
+    <div id="resScore">
+      <div class="rs-head">
+        <span class="rs-cap">Final score</span>
+        <b class="rs-total" id="rScore">0</b>
+        <span class="rs-best" id="rScoreBest"></span>
+      </div>
+      <ul class="rs-lines" id="rScoreLines"></ul>
+      <p class="rs-career" id="rScoreCareer"></p>
+    </div>
     <div class="res-grid">
       <div><b id="rShots">0</b><span>Shots fired</span></div>
       <div><b id="rAcc">0%</b><span>Accuracy</span></div>
@@ -1112,6 +1267,9 @@ body.oppgone #pvpBar{display:flex}
     <footer class="lb-rail">
       <span class="dot" id="lbLinkDot" aria-hidden="true"></span>
       <p class="lb-note" id="lbNote">Checking the comms channel…</p>
+      <!-- What this device has done so far. Stays out of the way until there
+           is a record to show, which is the first time it says anything. -->
+      <p class="lb-career" id="lbCareer" hidden></p>
     </footer>
   </div>
 </div>
@@ -1222,7 +1380,91 @@ function makeBoard() {
      0 nothing known, 1 known open water, 2 known contact. Kept apart from
      `shots` on purpose — a cell a sweep has read is still a cell you have
      to fire into, and every rule in the game reads `shots` alone. */
-  return { ships: FLEET.map(f => ({ ...f, r: -1, c: -1, horiz: true, placed: false, hits: 0, sunk: false })), shots: new Uint8Array(SIZE * SIZE), recon: new Uint8Array(SIZE * SIZE), sweeps: [], occ: null };
+  return {
+    ships: FLEET.map(f => ({ ...f, r: -1, c: -1, horiz: true, placed: false, hits: 0, sunk: false })),
+    shots: new Uint8Array(SIZE * SIZE), recon: new Uint8Array(SIZE * SIZE), sweeps: [], occ: null,
+    decoy: -1,              // cell holding our buoy, -1 for none
+    news: freshNews(),      // what this board owes whoever is shooting at it
+  };
+}
+/**
+ * News a board owes its attacker. A defensive mod changes our own water and
+ * the other end has to find out — but only afterwards, and only the part that
+ * affects what they may legally fire at. It rides out on the next ruling we
+ * publish, which is the first moment we are entitled to speak at all.
+ */
+function freshNews() { return { decoy: -1, patch: -1, moved: false }; }
+const hasNews = n => !!n && (n.decoy >= 0 || n.patch >= 0 || n.moved);
+/** Take whatever a board owes, and clear it. */
+function takeNews(board) {
+  if (!hasNews(board.news)) return null;
+  const out = { ...board.news };
+  board.news = freshNews();
+  return out;
+}
+/**
+ * Resolve one shot against a board, defensive mods included. The single place
+ * every incoming round goes through, on whichever machine owns that water.
+ * @returns the same shape as fireAt, with `decoy` set when a buoy answered.
+ */
+function resolveShot(board, r, c) {
+  const i = idx(r, c);
+  if (board.decoy === i && !board.shots[i]) {
+    board.shots[i] = 1;         // really a miss: nothing of ours is there
+    board.decoy = -1;
+    board.news.decoy = i;       // ...but they only learn that on their next shot
+    return { result: 'hit', decoy: true };
+  }
+  return fireAt(board, r, c);
+}
+
+/* ---------- the three defensive verbs, performed on our own water ----------
+   These are the only things a mod on our own side can actually do, and they
+   live here rather than in a mod file because changing the board is the
+   game's business. A mod names one of them and supplies the words. */
+
+/** Moor the buoy. It is not a ship and it holds nothing. */
+function plantDecoy(board, i) { board.decoy = i; board.news.decoy = -1; }
+/**
+ * Patch one hit. BOTH halves have to happen — the cell goes back to unshot
+ * water and the hull's hit count comes down — because a hull sinks when every
+ * cell has been hit and a cell can only be fired into once. Heal the count and
+ * leave the cell spent, and that ship is unsinkable for the rest of the match.
+ * Which is also why the other end gets told: see board.news.
+ */
+function patchCell(board, i) {
+  const [r, c] = rc(i);
+  const s = shipAtCell(board, r, c);
+  if (!s || s.sunk || board.shots[i] !== 2) return null;
+  board.shots[i] = 0;
+  s.hits = Math.max(0, s.hits - 1);
+  board.news.patch = i;
+  return s;
+}
+/**
+ * Can this hull moor here? Ordinary placement rules, plus one more: not a
+ * single cell either side has fired into. A spent cell under a hull is a cell
+ * nobody can ever fill in, and a hull with one of those can never be sunk.
+ */
+function berthClear(board, id, r, c, horiz) {
+  const s = board.ships.find(x => x.id === id);
+  if (!s) return { valid: false, why: 'No such hull.' };
+  const chk = placementCheck(board, id, r, c, horiz);
+  if (!chk.valid) return { valid: false, why: chk.inBounds ? 'She would foul another hull.' : 'She would run off the board.' };
+  for (const [rr, cc] of shipCells(r, c, s.len, horiz)) {
+    if (board.shots[idx(rr, cc)]) return { valid: false, why: `${coordName(rr, cc)} has been fired into — she cannot moor on spent water.` };
+  }
+  return { valid: true, why: '' };
+}
+/** Slip the moorings. Tells the other end that something moved, never what. */
+function moveHull(board, id, r, c, horiz) {
+  if (!berthClear(board, id, r, c, horiz).valid) return null;
+  const s = board.ships.find(x => x.id === id);
+  const from = coordName(s.r, s.c);
+  Object.assign(s, { r, c, horiz, placed: true });
+  board.occ = null;
+  board.news.moved = true;
+  return { ship: s, from, to: coordName(r, c) };
 }
 /** Occupancy map: ship index per cell, -1 empty. Optionally excludes one ship (for repositioning checks). */
 function occupancy(board, excludeId) {
@@ -1371,6 +1613,19 @@ class FleetAI {
     const left = count - known;
     if (left <= 0) { for (const i of unknown) rk[i] = 1; return; }
     if (left >= unknown.length) for (const i of unknown) rk[i] = 2;
+  }
+  /**
+   * Take something back. The Admiral is lied to by a decoy and told the truth
+   * afterwards, exactly as a human commander is, and it has to be able to act
+   * on the correction or the mod is not a trick but a cheat.
+   * @param {{decoy:number,patch:number,moved:boolean}} news
+   */
+  forget(news) {
+    if (!news) return;
+    if (news.decoy >= 0) this.k[news.decoy] = 1;          // a miss after all
+    if (news.patch >= 0) { this.k[news.patch] = 0; this.recon[news.patch] = 0; }  // back in play
+    // A hull moved. Every reading that has not been cashed in is now a guess.
+    if (news.moved) for (let i = 0; i < SIZE * SIZE; i++) if (this.k[i] === 0) this.recon[i] = 0;
   }
   /** A cell known to hold hull that nobody has fired into yet. */
   freeContact() {
@@ -1935,6 +2190,58 @@ const Sound = (() => {
         osc({ type: 'sine', f0: 784 + i * 46, dur: 0.22, gain: 0.03, attack: 0.004, t: i * 0.1, pan: pan + (Math.random() - 0.5) * 0.4, send: 0.65 });
       }
       osc({ type: 'sine', f0: 196, dur: 0.7, gain: 0.05, attack: 0.03, t: 0.05, pan, send: 0.3 });
+    },
+
+    /* ---------- the defensive three ----------
+       All quiet, all close, all on our own side of the field. None of them is
+       ordnance: a buoy going over the rail, a crew with a plate and a welder,
+       and a hull under her own power. The loudest of the four is the one we
+       hear when a round we called a hit turns out to have been a lie. */
+    /** A canister over the rail: a scrape, a splash, and the chain going down. */
+    buoyDrop({ pan = 0 } = {}) {
+      nz({ type: 'bandpass', f0: 900, f1: 420, Q: 1.4, dur: 0.14, gain: 0.1, attack: 0.002, pan });
+      nz({ type: 'lowpass', f0: 1400, f1: 260, dur: 0.5, gain: 0.2, attack: 0.01, t: 0.1, pan, send: 0.3 });
+      osc({ type: 'sine', f0: 150, f1: 70, dur: 0.6, gain: 0.07, attack: 0.012, t: 0.1, pan });
+      for (let i = 0; i < 4; i++) osc({ type: 'square', f0: 2100 + i * 160, dur: 0.03, gain: 0.009, attack: 0.001, t: 0.18 + i * 0.07, pan, send: 0.3 });
+    },
+    /** Our own buoy taking a round. A hollow ring, and no secondary. */
+    decoyTake({ pan = 0 } = {}) {
+      nz({ type: 'lowpass', f0: 2200, f1: 220, dur: 0.4, gain: 0.3, attack: 0.001, drive: 1.3, pan, send: 0.3 });
+      osc({ type: 'sine', f0: 320, f1: 120, dur: 0.7, gain: 0.08, attack: 0.004, pan, send: 0.25 });
+      osc({ type: 'triangle', f0: 880, f1: 660, dur: 0.5, gain: 0.025, attack: 0.02, t: 0.07, pan, send: 0.45 });
+    },
+    /** Damage control: the welder, then the plate ringing true. */
+    repairDone({ pan = 0 } = {}) {
+      nz({ type: 'bandpass', f0: 3200, Q: 1.1, dur: 0.34, gain: 0.07, attack: 0.004, pan, send: 0.2 });
+      osc({ type: 'square', f0: 240, dur: 0.3, gain: 0.018, attack: 0.006, pan });
+      osc({ type: 'sine', f0: 523, dur: 0.3, gain: 0.05, attack: 0.004, t: 0.3, pan, send: 0.4 });
+      osc({ type: 'sine', f0: 784, dur: 0.42, gain: 0.035, attack: 0.006, t: 0.38, pan, send: 0.5 });
+    },
+    /** Moorings slipped: chain through the hawse, then screws biting. */
+    moorings({ pan = 0 } = {}) {
+      for (let i = 0; i < 7; i++) nz({ type: 'bandpass', f0: 1500 + Math.random() * 1600, Q: 2.4, dur: 0.05, gain: 0.05, attack: 0.001, t: i * 0.055, pan });
+      osc({ type: 'sawtooth', f0: 48, f1: 86, dur: 0.9, gain: 0.05, attack: 0.25, t: 0.2, pan });
+      nz({ type: 'lowpass', f0: 500, f1: 900, dur: 0.8, gain: 0.08, attack: 0.3, t: 0.25, pan, send: 0.3 });
+    },
+    /* ---------- on the pad ----------
+       Only heard with the spool-up on, where it replaces the launch roar at
+       the trigger and the roar moves to the moment she actually leaves. A
+       turbopump winding up under a hold-down clamp: a rising whine, a wide
+       hiss of vented gas, and the clamp itself complaining. */
+    ignite({ pan = 0, big = false } = {}) {
+      const S = big ? 1.5 : 1;
+      nz({ type: 'bandpass', f0: 260, f1: 900, Q: 0.6, dur: 0.52 * S, gain: 0.2, attack: 0.3, pan, send: 0.3 });
+      osc({ type: 'sawtooth', f0: 70, f1: 210, dur: 0.56 * S, gain: 0.055 * S, attack: 0.36, pan });
+      osc({ type: 'triangle', f0: 420, f1: 1340, dur: 0.5 * S, gain: 0.022, attack: 0.34, t: 0.04, pan, send: 0.35 });
+      nz({ type: 'highpass', f0: 2600, dur: 0.46 * S, gain: 0.05, attack: 0.3, t: 0.06, pan, send: 0.25 });
+      // the clamp
+      nz({ type: 'bandpass', f0: 1500, Q: 5, dur: 0.05, gain: 0.07, attack: 0.001, t: 0.02, pan });
+    },
+    /** The correction arriving: two notes going the wrong way. */
+    unmask({ pan = 0 } = {}) {
+      osc({ type: 'sine', f0: 988, dur: 0.16, gain: 0.04, attack: 0.004, pan, send: 0.4 });
+      osc({ type: 'sine', f0: 659, dur: 0.34, gain: 0.045, attack: 0.006, t: 0.14, pan, send: 0.5 });
+      nz({ type: 'bandpass', f0: 2600, Q: 3, dur: 0.07, gain: 0.05, attack: 0.002, t: 0.14, pan, send: 0.3 });
     },
 
     /* ---------- verdicts ---------- */
@@ -2548,7 +2855,7 @@ const G = {
   locked: false,        // PvP: fleet committed, board edits refused
   player: makeBoard(), enemy: makeBoard(), selected: 'carrier', horiz: true, hoverCell: null,
   aiChoice: 'random', profile: null, ai: null,
-  stats: { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0 },
+  stats: { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0, saves: 0 },
   pending: null,        // shot in flight: its result must not be shown before impact
   destroyed: null,      // side whose field was disintegrated by the finale
   result: null, reduced: false,
@@ -2616,19 +2923,89 @@ function toggleNight() {
      Information is never free. Every mod costs the turn, whether it fires
      anything or not. A sweep is a shot you chose not to take.
    ===================================================================== */
+/**
+ * The verbs the host knows how to perform on your OWN water.
+ *
+ * An enemy-side mod is pure description — which cells it covers, what comes
+ * back — and the host needs to know nothing else. A mod that changes your own
+ * board cannot work that way: altering the water is something only the host
+ * can do. So the host offers verbs and a mod picks one, supplying the name,
+ * the icon, the count and all the words. Adding a mod that reuses a verb is
+ * still just a file; a genuinely new kind of defence is a new verb here.
+ *
+ *   target  what you click on your own board to use it
+ *   pick    is this a legal target — returns an error string, or '' for yes
+ *   tells   whether the other end has to be told afterwards, and about what
+ */
+const OWN_EFFECTS = {
+  /* A false contact planted on empty water. Rules a shot into it as a HIT —
+     indistinguishable from a real one on screen and on the wire, because a
+     plain hit never carries a ship with it — and unmasks on their next shot. */
+  decoy: {
+    target: 'empty-cell',
+    pick(t) {
+      const i = idx(t.r, t.c);
+      if (G.player.shots[i]) return `${coordName(t.r, t.c)} has already been fired into.`;
+      if (shipAtCell(G.player, t.r, t.c)) return `${coordName(t.r, t.c)} is under one of our own hulls.`;
+      if (G.player.decoy === i) return 'The buoy is already there.';
+      if (G.player.decoy >= 0) return 'Our buoy is already in the water.';
+      return '';
+    },
+  },
+  /* Damage control parties patch one hit cell. It has to be made public, or
+     the hull could never be sunk at all: a cell marked spent that no longer
+     counts as a hit is a cell nobody can ever fill in. So the other end is
+     told which cell is back in play — and has to spend a shot on it again. */
+  repair: {
+    target: 'hit-cell',
+    pick(t) {
+      const i = idx(t.r, t.c);
+      if (G.player.shots[i] !== 2) return `${coordName(t.r, t.c)} is not a hit on our fleet.`;
+      const s = shipAtCell(G.player, t.r, t.c);
+      if (!s) return 'Nothing of ours is there.';
+      if (s.sunk) return `The ${s.name} is gone. Damage control cannot raise her.`;
+      return '';
+    },
+    tells: 'patch',
+  },
+  /* A hull that has not been touched slips its moorings and moves. The other
+     end is never told where — only that a hull moved, so their own recon has
+     to be written off rather than quietly lying to them. */
+  reposition: {
+    target: 'own-ship',
+    pick(t) {
+      const s = shipAtCell(G.player, t.r, t.c);
+      if (!s) return 'Click one of our own hulls.';
+      if (s.sunk) return `The ${s.name} is gone.`;
+      if (countHits(s) > 0) return `The ${s.name} is already holed — she is not going anywhere.`;
+      return '';
+    },
+    tells: 'moved',
+  },
+};
 const Mods = (() => {
   const defs = new Map(), order = [];
   /** Called by the mod package, once per mod, at boot. */
   function register(def) {
     if (!def || typeof def.id !== 'string' || !def.id) throw new Error('a mod needs a string id');
     if (defs.has(def.id)) throw new Error(`duplicate mod id: ${def.id}`);
-    if (typeof def.footprint !== 'function' || typeof def.scan !== 'function') throw new Error(`${def.id}: footprint() and scan() are required`);
     const d = Object.assign({
       name: def.id, icon: '◆', uses: 1, aim: 'cell', strikes: false, report: 'map', blurb: '', tip: '',
+      side: 'enemy', cost: 'turn', effect: null,
     }, def);
     d.uses = Math.max(1, Math.min(9, Math.floor(d.uses) || 1));
     if (d.aim !== 'cell' && d.aim !== 'line') d.aim = 'cell';
     if (d.report !== 'map' && d.report !== 'count') d.report = 'map';
+    if (d.side !== 'own' && d.side !== 'enemy') d.side = 'enemy';
+    if (d.cost !== 'free' && d.cost !== 'turn') d.cost = 'turn';
+    /* An enemy-side mod describes the cells it covers; an own-side mod names a
+       verb the host knows how to perform on our own water, and the targeting
+       rules come with the verb, because those rules ARE the verb. */
+    if (d.side === 'enemy') {
+      if (typeof d.footprint !== 'function' || typeof d.scan !== 'function') throw new Error(`${d.id}: footprint() and scan() are required for an enemy-side mod`);
+    } else if (!OWN_EFFECTS[d.effect]) {
+      throw new Error(`${d.id}: side 'own' needs effect to be one of ${Object.keys(OWN_EFFECTS).join(', ')}`);
+    }
     defs.set(d.id, d); order.push(d.id);
   }
   return {
@@ -2704,13 +3081,81 @@ function toggleModsWant() {
   renderModsToggle();
 }
 
+/* ---------- the briefing ----------
+   Written from the registry rather than by hand, so it cannot fall out of
+   step with what is actually loaded: a mod the package did not register has
+   no entry, and a mod it did register cannot be left undocumented. */
+function renderModsInfo() {
+  const list = $('#miList'), lede = $('#miLede');
+  if (!list) return;
+  list.textContent = '';
+  if (!modsAvailable()) {
+    lede.textContent = 'Mods are not loaded in this session.';
+    const p = document.createElement('p');
+    p.className = 'mi-none';
+    p.textContent = MX.err
+      ? 'The mod package could not be imported. A browser refuses to load a module from a sibling folder when the page is opened straight off the disk, so serve it instead — "node serve.js", then open localhost — and the bar appears. Nothing else about the game changes.'
+      : 'No mods were registered.';
+    list.appendChild(p);
+    return;
+  }
+  const live = modsLive();
+  lede.textContent = live
+    ? 'Your loadout for this match. Both commanders carry the same one.'
+    : `${Mods.count} available. Switch them on in the lobby, beside your commander name — the host’s choice settles it for a battle room, and your own for a match against the Admiral.`;
+  for (const d of Mods.all) {
+    const own = d.side === 'own';
+    const row = document.createElement('article');
+    row.className = 'mi-mod' + (own ? ' own' : '');
+    const ic = document.createElement('div'); ic.className = 'mi-ic'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = d.icon;
+    const body = document.createElement('div');
+    const hd = document.createElement('div'); hd.className = 'mi-hd';
+    const nm = document.createElement('h3'); nm.className = 'mi-nm'; nm.textContent = d.name;
+    hd.appendChild(nm);
+    const tag = (text, cls) => { const s = document.createElement('span'); s.className = 'mi-tag' + (cls ? ' ' + cls : ''); s.textContent = text; hd.appendChild(s); };
+    tag(own ? 'our own grid' : 'enemy waters', own ? 'own' : '');
+    tag(d.cost === 'free' ? 'free action' : 'costs your turn', d.cost === 'free' ? 'free' : '');
+    tag(`${d.uses} per match`);
+    if (live) tag(`${MX.mine[d.id] || 0} left`, 'left');
+    const bl = document.createElement('p'); bl.className = 'mi-bl'; bl.textContent = d.blurb || '';
+    const use = document.createElement('p'); use.className = 'mi-use';
+    use.textContent = own
+      ? (d.effect === 'reposition' ? 'Arm it, click the hull, then click her new bow cell. R swings her round.' : 'Arm it, then click the cell on Friendly Fleet.')
+      : `Arm it, then click a cell on Enemy Waters.${d.aim === 'line' ? ' R swings between a row and a column.' : ''}`;
+    body.append(hd, bl, use);
+    row.append(ic, body);
+    list.appendChild(row);
+  }
+}
+/* openModal has its own voice, so this one is not in VOICED for a sound of its
+   own — it is there so the generic UI click does not double up on top of it. */
+function openModsInfo() { renderModsInfo(); openModal('modsInfo', '#modsInfoClose'); }
+
 /* ---------- the bar ---------- */
 /** Fresh loadout. Both sides start with what each mod declares. */
 function resetMods() {
   MX.mine = {}; MX.theirs = {};
   for (const d of Mods.all) { MX.mine[d.id] = d.uses; MX.theirs[d.id] = d.uses; }
   MX.armed = null; MX.axis = 'row';
+  OWN.ship = null; OWN.horiz = true;
   document.body.classList.remove('armed');
+}
+/* ---------- folded away ---------- */
+let modMin = false;
+try { modMin = localStorage.getItem('bs_nightfall_modmin') === '1'; } catch (e) { /* ignore */ }
+/**
+ * Fold the bar down to its own name and a tally. The number keys keep working
+ * while it is folded — this hides the buttons, it does not stand the mods down.
+ */
+function setModMin(on, quiet) {
+  modMin = !!on;
+  try { localStorage.setItem('bs_nightfall_modmin', modMin ? '1' : '0'); } catch (e) { /* ignore */ }
+  if (modMin && MX.armed) disarmMod(true);
+  const bar = $('#modBar'), btn = $('#modMin');
+  if (bar) bar.classList.toggle('min', modMin);
+  if (btn) { btn.setAttribute('aria-expanded', String(!modMin)); btn.setAttribute('aria-label', modMin ? 'Show the mod bar' : 'Minimize the mod bar'); }
+  if (!quiet) Sound.play('tab');
+  renderModBar();
 }
 function renderModBar() {
   const bar = $('#modBar'); if (!bar) return;
@@ -2723,7 +3168,9 @@ function renderModBar() {
     list.textContent = '';
     Mods.all.forEach((d, n) => {
       const b = document.createElement('button');
-      b.className = 'mod-btn'; b.type = 'button'; b.dataset.mod = d.id;
+      // Own-side mods read differently on the bar, because they point the
+      // other way: clicking one asks you for a cell of your own.
+      b.className = 'mod-btn' + (d.side === 'own' ? ' own' : ''); b.type = 'button'; b.dataset.mod = d.id;
       b.setAttribute('aria-pressed', 'false');
       b.innerHTML = `<span class="mi" aria-hidden="true"></span><span class="mn"></span><span class="mu" aria-hidden="true"></span>`;
       b.querySelector('.mi').textContent = d.icon;
@@ -2742,10 +3189,26 @@ function renderModBar() {
     [...pips.children].forEach((el, k) => el.classList.toggle('spent', k >= left));
   }
   const def = MX.armed ? Mods.get(MX.armed) : null;
+  const where = def && def.side === 'own'
+    ? (def.effect === 'reposition' && OWN.ship ? 'Click her new bow cell · R to swing.' : 'Click Friendly Fleet.')
+    : 'Click Enemy Waters.';
   $('#modHint').textContent = def
-    ? `${def.name} armed — ${def.tip}. Click Enemy Waters.`
+    ? `${def.name} armed — ${def.tip}. ${where}`
     : (G.turn === 'player' && !G.busy ? 'Arm one, or fire as normal.' : '');
+  // Folded away, the bar still has to say what is left, or minimizing it would
+  // mean losing track of the loadout rather than just tidying it.
+  const sum = $('#modSum');
+  if (sum) {
+    const left = Mods.all.filter(d => (MX.mine[d.id] || 0) > 0);
+    sum.hidden = !modMin;
+    sum.textContent = left.length
+      ? left.map(d => `${d.icon}${(MX.mine[d.id] || 0) > 1 ? '×' + MX.mine[d.id] : ''}`).join(' ')
+      : 'all spent';
+    sum.title = left.length ? left.map(d => `${d.name} ×${MX.mine[d.id]}`).join(' · ') : 'Every mod spent.';
+  }
+  // The armed class dims the ordinary pointer; a folded bar can never be armed.
   document.body.classList.toggle('armed', !!def);
+  document.body.classList.toggle('arm-own', !!(def && def.side === 'own'));
 }
 
 /* ---------- arming ---------- */
@@ -2756,10 +3219,12 @@ function armMod(id) {
   if (G.busy || G.turn !== 'player') { Sound.play('error'); log('Stand by — the salvo on the board has to resolve first.', 'sys'); return; }
   if (!(MX.mine[id] > 0)) { Sound.play('error'); log(`No ${def.name} left — one loadout per match.`, 'sys'); return; }
   MX.armed = id;
+  OWN.ship = null; OWN.horiz = true;
   Sound.unlock(); Sound.play('modArm');
+  const own = def.side === 'own';
   log(`${def.name} armed — ${def.tip}.`, 'p');
   announce(`${def.name} armed`);
-  setStatus(`${def.name} armed — select a target`, 'player');
+  setStatus(own ? `${def.name} armed — select a cell on our own grid` : `${def.name} armed — select a target`, 'player');
   renderModBar();
   R && R.clearHover && R.clearHover();
 }
@@ -2767,16 +3232,35 @@ function disarmMod(quiet) {
   if (!MX.armed) return false;
   const def = Mods.get(MX.armed);
   MX.armed = null;
+  ownReset();
   if (R && R.clearAim) R.clearAim();
   if (!quiet) { Sound.play('modDisarm'); log(`${def ? def.name : 'Mod'} stood down.`, 'sys'); }
   if (G.phase === 'battle' && G.turn === 'player' && !G.busy) setStatus('Awaiting firing solution', 'player');
   renderModBar();
   return true;
 }
-/** Swing a line-aimed mod between a row and a column. Bound to R, like rotate. */
+/**
+ * R, with a mod armed. Swings a line-aimed mod between a row and a column, or
+ * turns a hull that Scuttle has in hand — the same key doing the same thing it
+ * does in deployment, which is why it is not a new one.
+ */
 function swingMod() {
   const def = MX.armed ? Mods.get(MX.armed) : null;
-  if (!def || def.aim !== 'line') return false;
+  if (!def) return false;
+  if (def.effect === 'reposition' && OWN.ship) {
+    OWN.horiz = !OWN.horiz;
+    Sound.play('tab');
+    const s = G.player.ships.find(x => x.id === OWN.ship);
+    $('#modHint').textContent = `${def.name} — ${s ? s.name : 'hull'} lying ${OWN.horiz ? 'horizontal' : 'vertical'}. Click her new bow cell.`;
+    // Turn the ghost under the pointer with her, so R shows rather than tells.
+    if (s && G.hoverCell && R && R.setGhost) {
+      const { r, c } = G.hoverCell;
+      R.setGhost({ id: s.id, len: s.len, r, c, horiz: OWN.horiz, valid: berthClear(G.player, s.id, r, c, OWN.horiz).valid });
+      if (R.aim) R.aim('player', ownCells(def, r, c), idx(r, c));
+    }
+    return true;
+  }
+  if (def.aim !== 'line') return false;
   MX.axis = MX.axis === 'row' ? 'col' : 'row';
   Sound.play('tab');
   $('#modHint').textContent = `${def.name} armed — dragging down a ${MX.axis === 'row' ? 'row' : 'column'}. Click Enemy Waters.`;
@@ -2853,6 +3337,78 @@ function noteOppMod(def, t) {
     announce(`Enemy ${def.name}`);
   }
 }
+/* ---------- what the other side owes us, and when we are told ----------
+ * A defensive mod sends nothing at the moment it is used — that is the whole
+ * point of the Decoy, and it is what keeps our own coordinates off the wire.
+ * What travels is the *news*, folded into the next ruling that board publishes,
+ * which is the first moment it is entitled to speak at all.
+ */
+/** The fields a ruling carries. Absent rather than empty: the relay cannot store an empty value. */
+function newsPayload(news) {
+  const out = {};
+  if (!news) return out;
+  if (news.decoy >= 0) out.decoy = news.decoy;
+  if (news.patch >= 0) out.patch = news.patch;
+  if (news.moved) out.moved = true;
+  return out;
+}
+/** Read a ruling's news back out, whatever shape it arrived in. */
+function newsFrom(src) {
+  if (!src) return null;
+  const n = {
+    decoy: Number.isInteger(src.decoy) && src.decoy >= 0 && src.decoy < SIZE * SIZE ? src.decoy : -1,
+    patch: Number.isInteger(src.patch) && src.patch >= 0 && src.patch < SIZE * SIZE ? src.patch : -1,
+    moved: src.moved === true,
+  };
+  return hasNews(n) ? n : null;
+}
+/**
+ * Fold news about the board we are shooting at into our own chart of it. All
+ * three verbs take something back off that chart, so all three have to reach
+ * it: the decoy's hit becomes a miss, the patch reopens a square, and a hull
+ * that moved invalidates every reading we have not already cashed in.
+ * @returns the lines worth saying out loud.
+ */
+function applyNews(news) {
+  if (!news) return [];
+  const said = [], b = G.enemy;
+  if (news.decoy >= 0) {
+    const i = news.decoy, [r, c] = rc(i);
+    if (b.shots[i] === 2 && G.stats.hits > 0) G.stats.hits--;
+    b.shots[i] = 1; b.recon[i] = 0;
+    if (R && R.unmark) R.unmark('enemy', r, c);
+    if (R && R.mark) R.mark('enemy', r, c, 'decoy');
+    said.push(`${coordName(r, c)} was a decoy buoy — that round found open water. Scratch the contact.`);
+  }
+  if (news.patch >= 0) {
+    const i = news.patch, [r, c] = rc(i);
+    if (b.shots[i] === 2 && G.stats.hits > 0) G.stats.hits--;
+    b.shots[i] = 0; b.recon[i] = 0;
+    if (R && R.unmark) R.unmark('enemy', r, c);
+    said.push(`Damage control has patched ${coordName(r, c)}. That square is back in the water and will have to be hit again.`);
+  }
+  if (news.moved) {
+    b.recon.fill(0); b.sweeps.length = 0;
+    if (R && R.clearRecon) R.clearRecon('enemy');
+    said.push('One of their hulls has slipped her moorings. Every reading we have not already fired into is worthless.');
+  }
+  return said;
+}
+/** Apply it and say it. `quiet` restores a match without replaying the news. */
+function takeNewsFrom(src, quiet) {
+  const news = newsFrom(src);
+  if (!news) return false;
+  const lines = applyNews(news);
+  if (!lines.length) return false;
+  if (!quiet) {
+    for (const s of lines) log(s, 'e');
+    Sound.play('unmask', { pan: PAN.enemy });
+    announce(lines[0]);
+  }
+  updateStatsOnly();
+  return true;
+}
+
 /**
  * The flight and the impact for one round. A mod that strikes gets its own
  * shape of both — the renderers hand that out under `modStrike` — and an
@@ -2862,9 +3418,17 @@ function shotFx(mod, o) {
   if (mod && mod.strikes && R.modStrike) return R.modStrike({ ...o, mod: mod.id });
   return R.fire(o);
 }
-/** A canister has no motor, so it does not get the launch roar. */
+/**
+ * A canister has no motor, so it does not get the launch roar at all.
+ *
+ * With the spool-up on, the roar does not belong here either: she is still on
+ * the pad at this point, and the only thing that knows when she leaves it is
+ * the renderer — which asks for the roar itself, through fx('liftoff'). What
+ * plays here is the motor lighting.
+ */
 function shotVoice(mod, pan, big) {
   if (mod && mod.strikes) Sound.play('reconDrop', { pan });
+  else if (SET.thrustSim) Sound.play('ignite', { pan, big });
   else Sound.play('launch', { big, pan });
 }
 /** Replay every mod reading onto a renderer that has just been built. */
@@ -2877,6 +3441,185 @@ function repaintMods() {
     R.reconMark('enemy', r, c, b.recon[i] === 2 ? 'contact' : 'clear');
   }
   if (R.sweepMark) for (const s of b.sweeps || []) R.sweepMark('enemy', s.axis, s.axis === 'col' ? s.c : s.r, s.count);
+  // Our own buoy, which only we can see. It wears a contact's glyph because
+  // that is exactly what it is pretending to be.
+  if (G.player.decoy >= 0 && R.reconMark) { const [r, c] = rc(G.player.decoy); R.reconMark('player', r, c, 'contact'); }
+}
+
+/* =====================================================================
+   DEFENSIVE MODS — the ones aimed at our own grid
+   ---------------------------------------------------------------------
+   None of these three send anything at the moment they are used. That is
+   deliberate and it is not a shortcut: the only thing a message could
+   honestly carry is the cell it touched, and that cell is on OUR grid.
+   So they are free actions, they cost no turn, and the other commander
+   finds out — when they are entitled to — through `news` on our next
+   ruling. See newsPayload / applyNews above.
+   ===================================================================== */
+/** The two-step state for Scuttle: which hull is in hand, and which way she lies. */
+const OWN = { ship: null, horiz: true };
+
+/* Own-side mods leave no move in the log, so a refresh would quietly hand
+   them back. The browser remembers instead — same device, same match. */
+function ownKey() { return `bs_nightfall_own_${G.mode === 'pvp' ? (PVP.pin || 'x') + '_' + (PVP.role || 'h') : 'solo'}`; }
+function saveOwn() {
+  if (!MX.on) return;
+  const spent = {};
+  for (const d of Mods.all) if (d.side === 'own') spent[d.id] = MX.mine[d.id] || 0;
+  /* The layout goes in too, and it has to. The relay's copy of our fleet is
+     write-locked the moment we commit it — which is the rule that stops a
+     commander re-deploying out from under incoming fire — so a hull that
+     Scuttle has legitimately moved cannot be written back there. Without this,
+     a refresh would restore the committed layout and then rule every replayed
+     shot against a fleet that is no longer where it is. */
+  const ships = G.player.ships.filter(s => s.placed).map(s => ({ id: s.id, r: s.r, c: s.c, horiz: !!s.horiz }));
+  // `saves` rides along for the same reason the rest of this does: points for
+  // a round that landed on nothing cannot be read back off the board.
+  try { localStorage.setItem(ownKey(), JSON.stringify({ decoy: G.player.decoy, news: G.player.news, spent, ships, saves: G.stats.saves || 0 })); } catch (e) { /* ignore */ }
+}
+function loadOwn() {
+  if (!MX.on) return;
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(ownKey()) || 'null'); } catch (e) { s = null; }
+  if (!s || typeof s !== 'object') return;
+  // The layout first: everything after it is read against the board it describes.
+  if (Array.isArray(s.ships) && s.ships.length === G.player.ships.length) {
+    const before = G.player.ships.map(x => ({ r: x.r, c: x.c, horiz: x.horiz, placed: x.placed }));
+    for (const d of s.ships) {
+      const sh = G.player.ships.find(x => x.id === d.id);
+      if (sh && inB(d.r, d.c)) Object.assign(sh, { r: d.r, c: d.c, horiz: !!d.horiz, placed: true });
+    }
+    G.player.occ = null;
+    // A stored layout that does not hold up is no layout: put the fleet back.
+    if (!fleetLegal(G.player)) { G.player.ships.forEach((x, i) => Object.assign(x, before[i])); G.player.occ = null; }
+    G.player.occ = occupancy(G.player);
+  }
+  if (Number.isInteger(s.decoy) && s.decoy >= 0 && s.decoy < SIZE * SIZE) G.player.decoy = s.decoy;
+  if (Number.isFinite(s.saves) && s.saves >= 0) G.stats.saves = Math.floor(s.saves);
+  const n = newsFrom(s.news); if (n) G.player.news = n;
+  for (const d of Mods.all) if (d.side === 'own' && Number.isInteger(s.spent && s.spent[d.id])) MX.mine[d.id] = clamp(s.spent[d.id], 0, d.uses);
+}
+function clearOwn() { try { localStorage.removeItem(ownKey()); } catch (e) { /* ignore */ } }
+
+/** The armed mod, if it is one that acts on our own water. */
+function ownArmed() {
+  const def = MX.armed ? Mods.get(MX.armed) : null;
+  return def && def.side === 'own' ? def : null;
+}
+/** Which board an armed mod is asking you to click. */
+const armedSide = () => { const d = MX.armed ? Mods.get(MX.armed) : null; return d ? d.side : null; };
+
+/**
+ * Is this a legal place to use it? The verb answers, because the verb owns
+ * the rules. Scuttle answers twice: once for the hull, once for the berth.
+ */
+function ownCheck(def, r, c) {
+  const eff = OWN_EFFECTS[def.effect];
+  if (!eff) return { ok: false, why: 'This build cannot perform that.' };
+  if (!inB(r, c)) return { ok: false, why: 'Off the board.' };
+  if (def.effect === 'reposition' && OWN.ship) {
+    const chk = berthClear(G.player, OWN.ship, r, c, OWN.horiz);
+    return { ok: chk.valid, why: chk.why };
+  }
+  const why = eff.pick({ r, c });
+  return { ok: !why, why };
+}
+/** Every cell the pointer is promising to touch. */
+function ownCells(def, r, c) {
+  if (def.effect === 'reposition') {
+    const s = OWN.ship ? G.player.ships.find(x => x.id === OWN.ship) : shipAtCell(G.player, r, c);
+    if (!s) return [idx(r, c)];
+    if (!OWN.ship) return shipCells(s.r, s.c, s.len, s.horiz).filter(([rr, cc]) => inB(rr, cc)).map(([rr, cc]) => idx(rr, cc));
+    return shipCells(r, c, s.len, OWN.horiz).filter(([rr, cc]) => inB(rr, cc)).map(([rr, cc]) => idx(rr, cc));
+  }
+  return [idx(r, c)];
+}
+/** Put the hull back down and come off the rail. */
+function ownReset() {
+  OWN.ship = null;
+  if (R && R.clearGhost) R.clearGhost();
+  if (R && R.clearAim) R.clearAim();
+}
+
+/**
+ * Do it. The one place any of the three actually happens, on either board —
+ * the AI reaches it through the same door, against its own fleet.
+ * @param {object} board whoever's water this is
+ * @param {object} def the mod
+ * @param {{r:number,c:number,horiz?:boolean}} t
+ * @returns {{line:string}|null} null if the verb refused
+ */
+function performOwn(board, def, t) {
+  const api = MOD_API;
+  let info = null;
+  if (def.effect === 'decoy') {
+    plantDecoy(board, idx(t.r, t.c));
+    info = { at: coordName(t.r, t.c) };
+  } else if (def.effect === 'repair') {
+    const s = patchCell(board, idx(t.r, t.c));
+    if (!s) return null;
+    info = { at: coordName(t.r, t.c), ship: s.name };
+  } else if (def.effect === 'reposition') {
+    const m = moveHull(board, t.id, t.r, t.c, t.horiz);
+    if (!m) return null;
+    info = { ship: m.ship.name, from: m.from, to: m.to, at: m.to };
+  } else return null;
+  let line = '';
+  try { if (typeof def.log === 'function') line = def.log(info, api); } catch (e) { console.warn(`mod ${def.id}.log() threw`, e); }
+  return { line: line || `${def.name} used.`, info };
+}
+
+/** The click, on our own board, with one of the three armed. */
+function useOwnMod(def, r, c) {
+  if (!modsLive() || G.busy) { Sound.play('error'); return false; }
+  if (!(MX.mine[def.id] > 0)) { Sound.play('error'); log(`No ${def.name} left.`, 'sys'); return false; }
+  // Scuttle's first click only picks the hull up; nothing has happened yet.
+  if (def.effect === 'reposition' && !OWN.ship) {
+    const chk = ownCheck(def, r, c);
+    if (!chk.ok) { Sound.play('error'); log(chk.why, 'sys'); return false; }
+    const s = shipAtCell(G.player, r, c);
+    OWN.ship = s.id; OWN.horiz = !!s.horiz;
+    Sound.play('select', { pan: PAN.player });
+    log(`${s.name} is under way — pick her new bow cell. R swings her round.`, 'p');
+    $('#modHint').textContent = `${def.name} — ${s.name} in hand. Click her new bow cell · R to swing.`;
+    return true;
+  }
+  const chk = ownCheck(def, r, c);
+  if (!chk.ok) { Sound.play('error'); log(chk.why, 'sys'); return false; }
+  const done = performOwn(G.player, def, { r, c, id: OWN.ship, horiz: OWN.horiz });
+  if (!done) { Sound.play('error'); log('That could not be done.', 'sys'); return false; }
+  MX.mine[def.id] = Math.max(0, MX.mine[def.id] - 1);
+  // A patch takes a hit back off the board, so the board can no longer be read
+  // for it either. Credited here, once, at the moment it happens.
+  if (def.effect === 'repair') G.stats.saves += SCORE.patchSave;
+  MX.armed = null; document.body.classList.remove('armed');
+  ownReset();
+  // Show the result on our own board straight away.
+  if (def.effect === 'decoy' && R.reconMark) R.reconMark('player', r, c, 'contact');
+  if (def.effect === 'repair' && R.unmark) R.unmark('player', r, c);
+  /* No relay write for the new position. The room's copy of our fleet is
+     sealed once we commit it, and unsealing it to allow this would also let a
+     commander re-deploy after seeing where the shots are landing. saveOwn()
+     keeps the move on this device, which is the only place that needs it. */
+  if (def.effect === 'reposition') R.syncFleet(G.player);
+  Sound.play(def.effect === 'decoy' ? 'buoyDrop' : def.effect === 'repair' ? 'repairDone' : 'moorings', { pan: PAN.player });
+  log(done.line, 'p');
+  announce(done.line);
+  saveOwn(); renderRoster(); updateHUD(); renderModBar();
+  return true;
+}
+
+/** Pointer over our own board with one of the three armed. */
+function ownHover(def, cell, x, y) {
+  const { r, c } = cell;
+  const chk = ownCheck(def, r, c);
+  if (R.aim) R.aim('player', ownCells(def, r, c), chk.ok ? idx(r, c) : -1);
+  if (def.effect === 'reposition' && OWN.ship) {
+    const s = G.player.ships.find(x => x.id === OWN.ship);
+    if (s && R.setGhost) R.setGhost({ id: s.id, len: s.len, r, c, horiz: OWN.horiz, valid: chk.ok });
+  }
+  if (chk.ok) { R.setHover('player', r, c); showTip(x, y, `${def.name.toUpperCase()} · ${coordName(r, c)} · ${def.effect === 'reposition' && OWN.ship ? 'new berth' : def.tip}`, 'friendly'); }
+  else { R.clearHover(); showTip(x, y, `${coordName(r, c)} · ${chk.why}`, 'bad'); }
 }
 
 /* ---------- firing one ---------- */
@@ -2884,6 +3627,9 @@ function repaintMods() {
 function fireMod(r, c) {
   const def = MX.armed ? Mods.get(MX.armed) : null;
   if (!def) return false;
+  // Nothing on our own side of the field comes down this path: it has no
+  // footprint to draw, no ruling to wait for and nothing to transmit.
+  if (def.side === 'own') return useOwnMod(def, r, c);
   if (G.phase !== 'battle') return false;
   if (G.busy) { Sound.play('error'); log('Stand by — the previous salvo is still resolving.', 'sys'); return false; }
   if (G.turn !== 'player') { Sound.play('error'); log('Not your turn.', 'sys'); return false; }
@@ -2954,10 +3700,10 @@ async function runSweep(def, t, info, side) {
 function newGame(mode) {
   G.token++;
   if (mode) G.mode = mode;
-  Object.assign(G, { phase: 'deploy', turn: 'player', busy: false, locked: false, pending: null, destroyed: null, result: null, ai: null, profile: null, hoverCell: null });
+  Object.assign(G, { phase: 'deploy', turn: 'player', busy: false, locked: false, pending: null, destroyed: null, result: null, scoreCard: null, ai: null, profile: null, hoverCell: null });
   G.player = makeBoard(); G.enemy = makeBoard(); randomizeBoard(G.player);
   G.selected = 'carrier'; G.horiz = true;
-  G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0 };
+  G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0, saves: 0 };
   closeModal('result'); closeModal('lobby'); stopRoomWatch(); updateQuitBtn();
   document.body.classList.remove('inspecting', 'tracking', 'lobby', 'oppgone');
   document.body.classList.toggle('pvp', G.mode === 'pvp');
@@ -2965,7 +3711,7 @@ function newGame(mode) {
   setPanelCollapsed('fleetPanel', false);
   // A fresh loadout. In a room the decision belongs to the room and has
   // already been read; against the AI it is taken when the battle starts.
-  resetMods();
+  resetMods(); clearOwn();
   if (R) { R.rebuild(G); R.cam.preset('overview'); }
   renderRoster(); updateHUD();
   if (G.mode === 'pvp') {
@@ -2980,9 +3726,9 @@ function newGame(mode) {
 /** Park the renderer on the empty ocean while the lobby is open. */
 function enterLobbyState() {
   G.token++;
-  Object.assign(G, { phase: 'lobby', turn: 'player', busy: false, locked: false, pending: null, destroyed: null, result: null, ai: null, profile: null, hoverCell: null });
+  Object.assign(G, { phase: 'lobby', turn: 'player', busy: false, locked: false, pending: null, destroyed: null, result: null, scoreCard: null, ai: null, profile: null, hoverCell: null });
   G.player = makeBoard(); G.enemy = makeBoard();
-  G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0 };
+  G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0, saves: 0 };
   MX.on = false; resetMods(); renderModBar();
   closeModal('result'); cineOff(); hideBanner(); hideTip();
   document.body.classList.remove('inspecting', 'tracking', 'oppgone', 'pvp');
@@ -3081,7 +3827,9 @@ function escortWatch(board) {
   const carrier = board.ships.find(s => s.id === 'carrier');
   if (!carrier) return;
   if (carrier.sunk) { R.escort('enemy', false); return; }
-  if (carrier.hits !== carrier.len - 1) return;
+  /* Down again if she is no longer one cell from going: damage control can put
+     a carrier back out of reach, and the escort has nothing to stand by for. */
+  if (carrier.hits !== carrier.len - 1) { R.escort('enemy', false); return; }
   if (R.escort('enemy', true)) {
     log('Rotor contact over Enemy Waters — the carrier has her plane guard up.', 'e');
     announce('Enemy helicopter airborne over Enemy Waters');
@@ -3107,7 +3855,10 @@ async function soloFire(r, c, mod, modInfo) {
   if (G.enemy.shots[idx(r, c)]) { Sound.play('error'); log(`${cn} already targeted — choose fresh water.`, 'sys'); return false; }
   const tok = G.token; G.busy = true;
   R.clearHover(); hideTip();
-  const res = fireAt(G.enemy, r, c);
+  // Whatever the Admiral's own defences did last turn, we hear about it now —
+  // the same one-shot delay a PvP ruling imposes, for the same reason.
+  takeNewsFrom(takeNews(G.enemy));
+  const res = resolveShot(G.enemy, r, c);
   const hit = res.result !== 'miss';
   G.stats.shots++; if (hit) G.stats.hits++;
   G.pending = { side: 'enemy', i: idx(r, c), sunkId: res.result === 'sunk' ? res.ship.id : null };
@@ -3150,7 +3901,9 @@ async function soloFire(r, c, mod, modInfo) {
  */
 function aiModPick() {
   if (!modsLive() || !G.ai || typeof G.ai.pickMod !== 'function') return null;
-  const avail = Mods.all.filter(d => (G.ai.mods[d.id] || 0) > 0);
+  // Only the ones aimed across the water: an own-side mod has no footprint to
+  // score, and is spent by aiOwnMods() instead.
+  const avail = Mods.all.filter(d => d.side === 'enemy' && (G.ai.mods[d.id] || 0) > 0);
   if (!avail.length) return null;
   let p = null;
   try { p = G.ai.pickMod(avail, MOD_API); } catch (e) { console.warn('AI pickMod threw', e); return null; }
@@ -3161,8 +3914,88 @@ function aiModPick() {
   if (def.strikes && G.player.shots[idx(t.r, t.c)]) return null;
   return { def, t };
 }
+/**
+ * The Admiral's own defences, spent on its own fleet. They cost it nothing and
+ * end no turn, so they happen before its shot — and they are resolved here,
+ * against G.enemy, because that board is the Admiral's water and in a solo
+ * match this machine is the authority over all of it.
+ *
+ * The decisions are deliberately the ones a commander would reach for, and
+ * each of them is read off the board rather than off our fleet: it never
+ * consults what it is not entitled to know.
+ */
+function aiOwnMods() {
+  if (!modsLive() || G.mode !== 'solo' || !G.ai) return;
+  const b = G.enemy;
+  const have = id => (G.ai.mods[id] || 0) > 0;
+  for (const def of Mods.all) {
+    if (def.side !== 'own' || !have(def.id)) continue;
+    let t = null;
+    if (def.effect === 'repair') {
+      /* One hit from going down, which is the only moment a single patch is
+         worth more than the surprise of still having one. */
+      const s = b.ships.find(x => x.placed && !x.sunk && x.len > 2 && x.hits === x.len - 1);
+      if (s) {
+        const cell = shipCells(s.r, s.c, s.len, s.horiz).find(([rr, cc]) => b.shots[idx(rr, cc)] === 2);
+        if (cell) t = { r: cell[0], c: cell[1] };
+      }
+    } else if (def.effect === 'decoy') {
+      // Once we are plainly working an area: a buoy next to real damage reads
+      // as a second hit on the same hull and sends us down a false axis.
+      let anchor = null;
+      for (let i = 0; i < SIZE * SIZE && !anchor; i++) if (b.shots[i] === 2) anchor = i;
+      if (anchor != null && b.decoy < 0) {
+        const [ar, ac] = rc(anchor);
+        const spots = [];
+        for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+          const r = ar + dr, c = ac + dc;
+          if (!inB(r, c) || b.shots[idx(r, c)] || shipAtCell(b, r, c)) continue;
+          spots.push({ r, c });
+        }
+        if (spots.length) t = spots[rint(spots.length)];
+      }
+    } else if (def.effect === 'reposition') {
+      /* An untouched hull with our rounds landing around her. Moving early
+         wastes it; moving once we are close is what it is for. */
+      const s = b.ships.find(x => {
+        if (!x.placed || x.sunk || x.hits) return false;
+        let near = 0;
+        for (const [rr, cc] of shipCells(x.r, x.c, x.len, x.horiz)) {
+          for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+            const r = rr + dr, c = cc + dc;
+            if (inB(r, c) && b.shots[idx(r, c)]) near++;
+          }
+        }
+        return near >= 3;
+      });
+      if (s) {
+        const spots = [];
+        for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+          for (const h of [true, false]) if (berthClear(b, s.id, r, c, h).valid) spots.push({ r, c, horiz: h, id: s.id });
+        }
+        if (spots.length) t = spots[rint(spots.length)];
+      }
+    }
+    if (!t) continue;
+    const done = performOwn(b, def, { r: t.r, c: t.c, id: t.id, horiz: t.horiz });
+    if (!done) continue;
+    G.ai.mods[def.id] = Math.max(0, (G.ai.mods[def.id] || 1) - 1);
+    /* What it did is public to exactly the degree ours is: a repair and a
+       reposition announce themselves on our next shot, through the same news
+       channel, and the buoy says nothing at all. So no line in the log here. */
+    if (t.id && R && R.placeEnemyShip) {
+      const moved = b.ships.find(x => x.id === t.id);
+      if (moved) R.placeEnemyShip(moved);     // the hidden hull has to follow her own position
+    }
+  }
+}
 async function aiTurn(tok) {
   if (tok !== G.token || G.phase !== 'battle') return;
+  // What our own defences did since its last shot. It is lied to by a decoy
+  // and corrected afterwards, exactly as we are.
+  if (G.ai) G.ai.forget(takeNews(G.player));
+  // Its own defensive mods, which cost it nothing and so happen before the shot.
+  aiOwnMods();
   /* The Admiral's own loadout. A mod it fires is resolved here, against our
      real fleet, and the reading goes back into its knowledge grid — the same
      bargain we get, and the same cost: it gives up the shot either way. */
@@ -3188,10 +4021,13 @@ async function aiTurn(tok) {
     [r, c] = rc(free[rint(free.length)]);
     mod = null; mt = null;
   }
-  const res = fireAt(G.player, r, c);
-  const hit = res.result !== 'miss'; G.stats.aiShots++; if (hit) G.stats.aiHits++;
+  const res = resolveShot(G.player, r, c);
+  /* A buoy answered. The Admiral is told it was a hit and records one; we know
+     better, so on this board it is a splash, and nothing of ours was touched. */
+  const dec = !!res.decoy;
+  const hit = res.result !== 'miss' && !dec; G.stats.aiShots++; if (hit) G.stats.aiHits++;
   G.ai.record(r, c, { result: res.result, cells: res.cells, len: res.ship && res.ship.len });
-  G.pending = { side: 'player', i: idx(r, c), sunkId: res.result === 'sunk' ? res.ship.id : null };
+  G.pending = dec ? null : { side: 'player', i: idx(r, c), sunkId: res.result === 'sunk' ? res.ship.id : null };
   const cn = coordName(r, c);
   if (res.gameOver) return finale('player', r, c, res, tok);
   if (mod) noteOppMod(mod, mt);
@@ -3201,11 +4037,14 @@ async function aiTurn(tok) {
   if (res.result === 'sunk') cineOn('Enemy Finishing Strike', '必殺', 'enemy');
   await shotFx(mod, { target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, ring: mod ? modScan(mod, mt) : [] });
   if (tok !== G.token) return;
-  G.pending = null; R.mark('player', r, c, hit ? 'hit' : 'miss');
-  if (!hit) { Sound.play('miss', { pan: PAN.player }); callout('Enemy Missed', 'miss'); log(`${cn}: enemy round splashed harmlessly.`, 'e'); announce(`Enemy missed at ${cn}`); }
+  G.pending = null; R.mark('player', r, c, dec ? 'decoy' : hit ? 'hit' : 'miss');
+  // A round they spent on nothing is a round that did not land on a hull: the
+  // only thing we do that the board cannot be read for afterwards.
+  if (dec) { G.stats.saves += SCORE.decoySave; Sound.play('decoyTake', { pan: PAN.player }); callout(`Decoy Struck  +${SCORE.decoySave}`, 'miss'); log(`${cn}: our decoy buoy took that round. They will be calling it a hit.`, 'p'); announce('Our decoy buoy was struck'); saveOwn(); }
+  else if (!hit) { Sound.play('miss', { pan: PAN.player }); callout('Enemy Missed', 'miss'); log(`${cn}: enemy round splashed harmlessly.`, 'e'); announce(`Enemy missed at ${cn}`); }
   else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.player }); callout('Direct Hit', 'hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Enemy hit our ${res.ship.name} at ${cn}`); }
   renderRoster(); updateStatsOnly();
-  setStatus(hit ? `Our ${res.ship.name} hit at ${cn}` : `Enemy round splashed at ${cn}`, 'enemy');
+  setStatus(dec ? `Decoy buoy struck at ${cn}` : hit ? `Our ${res.ship.name} hit at ${cn}` : `Enemy round splashed at ${cn}`, dec ? 'player' : 'enemy');
   if (res.result === 'sunk') {
     await sleep(650); if (tok !== G.token) return;
     setStatus(`Our ${res.ship.name} is going down`, 'alert');
@@ -3263,6 +4102,29 @@ function endGame(win) {
   setTimeout(() => { if (G.phase === 'over') Sound.play(win ? 'victory' : 'defeat'); }, 700);
   log(win ? 'Operation Nightfall: VICTORY.' : 'Operation Nightfall: DEFEAT.', 's');
   logEnemyDisposition();
+  /* Scored and banked once, here. The guard matters: a rematch comes back
+     through newGame which clears the card, but a forfeit claim arriving twice
+     must not count the same match twice in the career record. */
+  if (!G.scoreCard) {
+    const rep = scoreReport(), banked = scoredTotal();
+    if (banked == null) {
+      G.scoreCard = Object.assign(recordScore(G.mode, rep.total, win), { lines: rep.lines });
+      markScored(rep.total);
+      log(`Final score: ${fmtScore(G.scoreCard.total)}${G.scoreCard.isBest ? ' — a new personal best.' : ''}`, 's');
+      for (const [label, value] of rep.lines) log(`  ${label} — ${fmtScore(value)}`, 'sys');
+      clearOwn();      // the match is settled; its defensive record can go
+    } else {
+      // Rejoined a match that was already over and already counted. Show what
+      // was banked; do not enter it again.
+      /* No breakdown: the lines would be recomputed from the board as it
+         stands now and would not add up to the banked total, and a breakdown
+         that does not add up is worse than none. */
+      const key = G.mode === 'pvp' ? 'pvp' : 'solo', rec = loadScores()[key];
+      G.scoreCard = { total: banked, best: rec.best, isBest: false, rec, mode: key, lines: [] };
+      log(`Final score: ${fmtScore(banked)} (already recorded).`, 's');
+    }
+    renderCareer();
+  }
   updateHUD(); showResult();
 }
 /** Write the enemy's final disposition into the Comms Log, hull by hull. */
@@ -3543,6 +4405,9 @@ async function pvpFire(r, c, mod, t, extra) {
 async function playOutgoing(r, c, ruling, tok, mod, t) {
   if (tok !== G.token || G.phase !== 'battle') return;
   const cn = coordName(r, c);
+  /* Anything their defences owe us came back on this ruling. Folded in first,
+     because it corrects the chart this shot is about to be drawn on. */
+  takeNewsFrom(ruling);
   /* A mod that fires nothing never touches the shadow board: the ruling is a
      reading, not a result, and the whole thing plays out as a sweep. */
   if (mod && !mod.strikes) {
@@ -3570,7 +4435,18 @@ async function playOutgoing(r, c, ruling, tok, mod, t) {
     await sleep(260); if (tok !== G.token) return;
     applyModInfo(mod, t || modTarget(r, c), { contacts: Array.isArray(ruling && ruling.probe) ? ruling.probe : [], count: 0 });
   }
-  escortWatch(G.enemy);
+  escortWatch(G.enemy);          // still the one that brings her down on a sinking
+  /* In a room we are not told which hull a round found, so the plane guard
+     cannot be deduced here — the defender says so outright on every ruling,
+     and its absence is as meaningful as its presence: a repair can put their
+     carrier back out of reach and the escort goes down again. */
+  if (R.escort) {
+    const up = !!(ruling && ruling.guard);
+    if (R.escort('enemy', up) && up) {
+      log('Rotor contact over Enemy Waters — the carrier has her plane guard up.', 'e');
+      announce('Enemy helicopter airborne over Enemy Waters');
+    }
+  }
   if (res.result === 'sunk') {
     await sleep(650); if (tok !== G.token) return;
     setStatus(`Enemy ${res.ship.name} sinking`, 'player');
@@ -3602,6 +4478,10 @@ async function pvpDefend(key, move) {
      do not recognise, or one already used up, is ruled as an ordinary round
      rather than refused outright: the shooter must never be left stranded
      waiting for a ruling that does not come. */
+  /* Taken BEFORE the shot is resolved, and that ordering is the Decoy. News
+     generated by this very round — a buoy answering it — belongs to the NEXT
+     ruling we publish, which is what makes the lie last exactly one shot. */
+  const owed = takeNews(G.player);
   let mod = null, mt = null;
   if (typeof move.mod === 'string' && move.mod) {
     const def = Mods.get(move.mod);
@@ -3617,11 +4497,21 @@ async function pvpDefend(key, move) {
     res = { result: 'miss' };
     ruling = { outcome: 'miss', at: Date.now(), count: n };
   } else {
-    res = fireAt(G.player, r, c);
+    res = resolveShot(G.player, r, c);
     // A duplicate or replayed coordinate: answer "miss" so the shooter is never stranded.
     if (!res) res = { result: 'miss' };
     ruling = { outcome: res.result, at: Date.now() };
-    if (res.ship) { ruling.shipId = res.ship.id; ruling.shipName = res.ship.name; ruling.len = res.ship.len; }
+    /* Which hull a round found is told only when she goes down, at which point
+       it is public anyway. Before that, "hit" is the whole of the answer — the
+       classic game never said more, and saying more is what would make a decoy
+       detectable: a buoy's ruling has no hull behind it, so a ruling that named
+       one every other time would name the buoy by its silence. */
+    if (res.result === 'sunk' && res.ship) { ruling.shipId = res.ship.id; ruling.shipName = res.ship.name; ruling.len = res.ship.len; }
+    /* The plane guard, which used to ride on that attribution. One bit, both
+       ways, and strictly less than naming the hull: their carrier's escort is
+       up, which is the same thing the helicopter on screen has always said. */
+    const car = G.player.ships.find(s => s.id === 'carrier');
+    if (car && !car.sunk && car.hits === car.len - 1) ruling.guard = true;
     if (res.cells) ruling.cells = res.cells.map(([rr, cc]) => rr * SIZE + cc);
     if (mod) {
       // An empty array cannot be stored, so "no contacts" is the field's absence.
@@ -3632,6 +4522,10 @@ async function pvpDefend(key, move) {
     // and our own echo of that must not be mistaken for an opponent's forfeit claim.
     if (res.gameOver) { ruling.gameOver = true; PVP.ending = true; }
   }
+  /* What we already owed them rides out here, baked in before the ruling is
+     stored, so a retry republishes the same news rather than dropping it. */
+  Object.assign(ruling, newsPayload(owed));
+  saveOwn();          // news handed over, and a buoy possibly spent
   // Remember it: if the write fails, repairPending() publishes this exact ruling
   // rather than re-deriving one from a board that has already changed.
   PVP.rulings.set(key, { ruling, gameOver: !!res.gameOver });
@@ -3657,10 +4551,13 @@ async function pvpDefend(key, move) {
 async function playIncoming(r, c, res, tok, mod, mt) {
   if (tok !== G.token || G.phase !== 'battle') return;
   const cn = coordName(r, c);
-  const hit = res.result !== 'miss';
+  /* A buoy answered. We already told them it was a hit — that ruling has gone
+     — so on this board it is what it really was: a splash. */
+  const dec = !!res.decoy;
+  const hit = res.result !== 'miss' && !dec;
   G.busy = true; G.turn = 'ai';
   G.stats.aiShots++; if (hit) G.stats.aiHits++;
-  G.pending = { side: 'player', i: idx(r, c), sunkId: res.result === 'sunk' ? res.ship.id : null };
+  G.pending = dec ? null : { side: 'player', i: idx(r, c), sunkId: res.result === 'sunk' ? res.ship.id : null };
   if (res.gameOver) return finale('player', r, c, res, tok);
   if (mod) noteOppMod(mod, mt);
   setStatus(mod ? `Incoming ${mod.name} → ${cn}` : `Incoming missile → ${cn}`, 'enemy');
@@ -3669,11 +4566,12 @@ async function playIncoming(r, c, res, tok, mod, mt) {
   if (res.result === 'sunk') cineOn('Enemy Finishing Strike', '必殺', 'enemy');
   await shotFx(mod, { target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, ring: mod ? modScan(mod, mt) : [] });
   if (tok !== G.token) return;
-  G.pending = null; R.mark('player', r, c, hit ? 'hit' : 'miss');
-  if (!hit) { Sound.play('miss', { pan: PAN.player }); callout('Enemy Missed', 'miss'); log(`${cn}: enemy round splashed harmlessly.`, 'e'); announce(`Opponent missed at ${cn}`); }
+  G.pending = null; R.mark('player', r, c, dec ? 'decoy' : hit ? 'hit' : 'miss');
+  if (dec) { G.stats.saves += SCORE.decoySave; Sound.play('decoyTake', { pan: PAN.player }); callout(`Decoy Struck  +${SCORE.decoySave}`, 'miss'); log(`${cn}: our decoy buoy took that round. They have been told it was a hit.`, 'p'); announce('Our decoy buoy was struck'); saveOwn(); }
+  else if (!hit) { Sound.play('miss', { pan: PAN.player }); callout('Enemy Missed', 'miss'); log(`${cn}: enemy round splashed harmlessly.`, 'e'); announce(`Opponent missed at ${cn}`); }
   else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.player }); callout('Direct Hit', 'hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Opponent hit our ${res.ship.name} at ${cn}`); }
   renderRoster(); updateStatsOnly();
-  setStatus(hit ? `Our ${res.ship.name} hit at ${cn}` : `Enemy round splashed at ${cn}`, 'enemy');
+  setStatus(dec ? `Decoy buoy struck at ${cn}` : hit ? `Our ${res.ship.name} hit at ${cn}` : `Enemy round splashed at ${cn}`, dec ? 'player' : 'enemy');
   if (res.result === 'sunk') {
     await sleep(650); if (tok !== G.token) return;
     setStatus(`Our ${res.ship.name} is going down`, 'alert');
@@ -3700,10 +4598,12 @@ function applyRemoteResult(board, r, c, ruling) {
   board.shots[i] = outcome === 'miss' ? 1 : 2;
   const out = { result: outcome, gameOver: !!(ruling && ruling.gameOver) };
   if (outcome === 'miss') return out;
-  const s = board.ships.find(x => x.id === ruling.shipId) || board.ships.find(x => !x.sunk);
-  if (!s) { out.result = 'hit'; return out; }
+  /* A plain hit names no hull, so there is nothing to credit it to and nothing
+     to guess at: guessing was worse than useless, because a decoy's hit names
+     no hull either and the guess would have put a phantom hole in a real ship. */
+  const s = outcome === 'sunk' ? board.ships.find(x => x.id === ruling.shipId) : null;
+  if (!s) { out.result = 'hit'; return out; }      // a sinking we cannot place yet reads as a hit
   out.ship = s;
-  s.hits = Math.min(s.len, s.hits + 1);
   if (outcome === 'sunk') {
     const cells = (ruling.cells || []).map(v => [Math.floor(v / SIZE), v % SIZE]);
     if (cells.length === s.len) {
@@ -4180,6 +5080,9 @@ function replayMoves(moves) {
     if (m.by === PVP.role) {
       if (!m.result) { PVP.seen.delete(key); continue; }               // still awaiting a ruling
       if (mod) MX.mine[mod.id] = Math.max(0, (MX.mine[mod.id] || 0) - 1);
+      // Their defensive news is part of the record: it changed our chart then,
+      // so it has to change it now — silently, because it is old news.
+      takeNewsFrom(m.result, true);
       if (mod && !mod.strikes) {
         // It touched nothing: only the reading is worth restoring.
         applyModInfo(mod, mt, { count: m.result.count || 0, contacts: [] }, true);
@@ -4196,10 +5099,11 @@ function replayMoves(moves) {
       // so leave the board alone for it rather than resolving it twice.
       if (!m.result) { toResolve = { key, move: m }; PVP.seen.add(key); continue; }
       if (mod && !mod.strikes) continue;        // nothing of ours was ever touched
-      // Resolve it exactly as we did the first time round.
-      const res = fireAt(G.player, m.r, m.c);
+      // Resolve it exactly as we did the first time round — buoy included, which
+      // is why the browser's copy of it had to be read back before this ran.
+      const res = resolveShot(G.player, m.r, m.c);
       if (!res) continue;
-      G.stats.aiShots++; if (res.result !== 'miss') G.stats.aiHits++;
+      G.stats.aiShots++; if (res.result !== 'miss' && !res.decoy) G.stats.aiHits++;
     }
   }
   return toResolve;
@@ -4230,7 +5134,7 @@ function lobbyView(id, focusSel) {
   // The code slots are painted, not native, so refresh them whenever they appear.
   if (id === 'lbJoinView') setTimeout(renderPinSlots, 60);
   // The register is only on screen on the home view; nothing listens elsewhere.
-  if (id === 'lbHome') startRoomWatch(); else stopRoomWatch();
+  if (id === 'lbHome') { startRoomWatch(); renderCareer(); } else stopRoomWatch();
 }
 function lobbyMsg(id, text, cls) { const el = document.getElementById(id); if (!el) return; el.textContent = text || ''; el.className = 'lb-msg' + (cls ? ' ' + cls : ''); }
 
@@ -4841,15 +5745,20 @@ async function resumeSession(sess) {
 
   // Rebuild the match.
   G.token++;
-  Object.assign(G, { mode: 'pvp', phase: 'battle', busy: false, locked: true, pending: null, destroyed: null, result: null, ai: null, profile: null, hoverCell: null });
+  Object.assign(G, { mode: 'pvp', phase: 'battle', busy: false, locked: true, pending: null, destroyed: null, result: null, scoreCard: null, ai: null, profile: null, hoverCell: null });
   G.player = makeBoard(); G.enemy = makeBoard();
-  G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0 };
+  G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0, saves: 0 };
   PVP.myReady = true;
   if (!restoreFleet(room.fleet.ships)) {
     lobbyView('lbHome'); lobbyMsg('lbHomeMsg', 'That match could not be restored (invalid fleet data).', 'bad');
     return;
   }
   G.player.occ = occupancy(G.player);
+  /* Our own defensive mods left no move in the log — they never crossed the
+     relay — so the log cannot restore them. The browser can, and has to: a
+     refresh that handed back a Damage Control would be a refresh worth doing
+     on purpose. Read before the replay, which rules on their shots again. */
+  loadOwn();
   const toResolve = replayMoves(room.moves);
   PVP.started = true;
   G.turn = PVP.turnRole === PVP.role ? 'player' : 'ai';
@@ -5057,6 +5966,20 @@ function updateStatsOnly() {
   $('#stSunk').textContent = `${G.stats.sunk}/5`;
   const pendingSunk = G.pending && G.pending.side === 'player' && G.pending.sunkId ? 1 : 0;
   $('#stFleet').textContent = `${aliveCount(G.player) + pendingSunk}/5`;
+  /* The score climbs in place. A round still in the air has not scored yet —
+     the same rule accuracy follows just above, and for the same reason: the
+     number must never tell you the outcome before the explosion does. */
+  const sc = $('#stScore');
+  if (sc) {
+    const inFlight = G.pending && G.pending.side === 'enemy';
+    let now = liveScore();
+    if (inFlight) {
+      if (G.enemy.shots[G.pending.i] === 2) now -= SCORE.hit;
+      if (G.pending.sunkId) { const s = G.enemy.ships.find(x => x.id === G.pending.sunkId); if (s) now -= s.len * SCORE.sinkPerCell; }
+    }
+    const was = +sc.dataset.v || 0;
+    if (was !== now) { sc.dataset.v = String(now); sc.textContent = fmtScore(now); sc.classList.remove('bump'); void sc.offsetWidth; if (now > was) sc.classList.add('bump'); }
+  }
 }
 function updateHUD() {
   updateStatsOnly();
@@ -5131,6 +6054,133 @@ function countHits(s) {
   if (!s.placed) return 0;
   const pend = G.pending && G.pending.side === 'player' ? G.pending.i : -1;
   return shipCells(s.r, s.c, s.len, s.horiz).filter(([r, c]) => G.player.shots[idx(r, c)] === 2 && idx(r, c) !== pend).length;
+}
+
+/* =====================================================================
+   SCORE
+   ---------------------------------------------------------------------
+   The running total is DERIVED, not accumulated: it is read off the board
+   every time it is shown. That is the whole design, and it is what makes
+   it survive the three things that would otherwise break a counter —
+   a mid-match refresh, which replays the log rather than the score; a
+   decoy being unmasked, which takes a hit back; and damage control
+   reopening a square, which takes another. A tally incremented at each
+   hit would have to be unwound by hand in all three places, and would be
+   wrong the first time one of them was missed.
+
+   The one thing that cannot be read off the board is what our own
+   defences SAVED us, because a round that hit nothing leaves no trace of
+   having been aimed well. That is carried in G.stats.saves, and it rides
+   in the same per-room browser record as the mods themselves, for the
+   same reason: it never crossed the relay.
+   ===================================================================== */
+const SCORE = {
+  hit: 100,            // every confirmed hit on an enemy hull
+  sinkPerCell: 50,     // destroyer 100 … carrier 250, on top of the hits
+  decoySave: 150,      // a round their fleet spent on our buoy
+  patchSave: 75,       // a hit we took back off the board
+  win: 1000,
+  survivor: 150,       // per friendly hull still afloat, on a win
+  accMax: 1000,        // accuracy, scaled: 62% accurate is 620
+  ecoFrom: 80,         // shots below which economy starts paying, on a win
+  ecoPer: 20,
+};
+const fmtScore = n => Math.round(n).toLocaleString();
+/** Value of the enemy hulls on the seabed, worked out from our own chart of them. */
+const sunkValue = () => G.enemy.ships.reduce((a, s) => a + (s.sunk ? s.len * SCORE.sinkPerCell : 0), 0);
+/** What the score is right now, mid-match. */
+function liveScore() {
+  if (!G.stats) return 0;
+  return G.stats.hits * SCORE.hit + sunkValue() + (G.stats.saves || 0);
+}
+/**
+ * The full breakdown, for the after-action report. Victory, surviving hulls
+ * and economy only pay out on a win: there is no bonus for losing briskly.
+ * @returns {{lines:Array<[string,number]>, total:number, acc:number}}
+ */
+function scoreReport() {
+  const st = G.stats, win = G.result === 'win';
+  const acc = st.shots ? st.hits / st.shots : 0;
+  const lines = [[`Hits (${st.hits})`, st.hits * SCORE.hit]];
+  const sv = sunkValue();
+  const nSunk = G.enemy.ships.filter(s => s.sunk).length;
+  if (sv) lines.push([`Hulls sunk (${nSunk})`, sv]);
+  if (st.saves) lines.push(['Defensive saves', st.saves]);
+  lines.push([`Accuracy (${Math.round(acc * 100)}%)`, Math.round(acc * SCORE.accMax)]);
+  if (win) {
+    lines.push(['Victory', SCORE.win]);
+    const surv = aliveCount(G.player);
+    if (surv) lines.push([`Fleet surviving (${surv})`, surv * SCORE.survivor]);
+    const eco = Math.max(0, (SCORE.ecoFrom - st.shots) * SCORE.ecoPer);
+    if (eco) lines.push([`Economy (${st.shots} shots)`, eco]);
+  }
+  return { lines, total: lines.reduce((a, l) => a + l[1], 0), acc };
+}
+
+/* ---------- the career record, on this device ---------- */
+const SCORES_KEY = 'bs_nightfall_scores';
+const blankRec = () => ({ played: 0, won: 0, best: 0, total: 0 });
+/**
+ * Solo and room records are kept apart on purpose. The Admiral and a human
+ * commander are not the same opponent, so one "best" spanning both would be a
+ * number that does not mean anything.
+ */
+function loadScores() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(SCORES_KEY) || 'null'); } catch (e) { s = null; }
+  const fix = r => {
+    const o = blankRec();
+    if (r && typeof r === 'object') for (const k of Object.keys(o)) if (Number.isFinite(r[k]) && r[k] >= 0) o[k] = Math.floor(r[k]);
+    return o;
+  };
+  return { solo: fix(s && s.solo), pvp: fix(s && s.pvp) };
+}
+/** Fold one finished match in. Returns the card the report renders. */
+function recordScore(mode, total, win) {
+  const all = loadScores(), key = mode === 'pvp' ? 'pvp' : 'solo', rec = all[key];
+  const prevBest = rec.best;
+  rec.played++; if (win) rec.won++;
+  rec.total += total;
+  rec.best = Math.max(rec.best, total);
+  try { localStorage.setItem(SCORES_KEY, JSON.stringify(all)); } catch (e) { /* ignore */ }
+  return { total, best: rec.best, isBest: total > prevBest && total > 0, rec, mode: key };
+}
+/* ---------- counting each match exactly once ----------
+   A finished room can be rejoined, and rejoining replays the log and runs
+   endGame again — so without this, one refresh on the victory screen would
+   enter that match in the career record a second time. The fact that a match
+   has been counted has to outlive the page, and so does its total, or the
+   report shown after a refresh would quote a different number than the one
+   actually banked (the defensive-save record is cleared when the match ends).
+   A rolling list of the last two dozen, in one key, so it cannot grow. */
+const SCORED_KEY = 'bs_nightfall_scored';
+const matchId = () => (G.mode === 'pvp' ? `${PVP.pin || 'x'}#${PVP.round || 0}#${PVP.role || 'h'}` : null);
+function scoredList() {
+  try { const a = JSON.parse(localStorage.getItem(SCORED_KEY) || '[]'); return Array.isArray(a) ? a : []; }
+  catch (e) { return []; }
+}
+/** The banked total for this match, or null if it has not been counted. */
+function scoredTotal() {
+  const id = matchId(); if (!id) return null;
+  const e = scoredList().find(x => x && x.id === id);
+  return e && Number.isFinite(e.total) ? e.total : null;
+}
+function markScored(total) {
+  const id = matchId(); if (!id) return;
+  const list = scoredList().filter(x => x && x.id !== id);
+  list.push({ id, total });
+  try { localStorage.setItem(SCORED_KEY, JSON.stringify(list.slice(-24))); } catch (e) { /* ignore */ }
+}
+/** One line of career, for the lobby. Silent until there is something to say. */
+function renderCareer() {
+  const el = $('#lbCareer'); if (!el) return;
+  const all = loadScores(), n = all.solo.played + all.pvp.played;
+  if (!n) { el.hidden = true; return; }
+  el.hidden = false;
+  const part = (r, label) => r.played
+    ? `${label} ${r.played} ${r.played === 1 ? 'battle' : 'battles'}, ${r.won} won · best ${fmtScore(r.best)}`
+    : '';
+  el.textContent = [part(all.solo, 'Solo:'), part(all.pvp, 'Rooms:')].filter(Boolean).join('   ·   ');
 }
 const logLines = [];
 function log(msg, cls = '') {
@@ -5221,12 +6271,47 @@ function showResult() {
     : `Enemy doctrine: ${AI_PROFILES[G.profile] || '—'}`;
   if (G.mode === 'pvp') renderRematch();
   renderEnemyDisposition();
+  renderScoreCard();
   $('#rShots').textContent = G.stats.shots;
   $('#rAcc').textContent = G.stats.shots ? Math.round(100 * G.stats.hits / G.stats.shots) + '%' : '0%';
   $('#rSurv').textContent = aliveCount(G.player);
   $('#rTurns').textContent = G.stats.aiShots;
   document.body.classList.remove('inspecting');
   openModal('result', G.mode === 'pvp' ? '#btnRematch' : '#btnAgain');
+}
+/**
+ * The score block. Reads G.scoreCard, which endGame() worked out and banked at
+ * the moment the match was decided — not recomputed here, because this screen
+ * can be reopened from Inspect Battlefield and a score that drifted between
+ * two viewings of the same report would be worse than no score.
+ */
+function renderScoreCard() {
+  const box = $('#resScore'), list = $('#rScoreLines');
+  if (!box) return;
+  const card = G.scoreCard;
+  if (!card) { box.hidden = true; return; }
+  box.hidden = false;
+  $('#rScore').textContent = fmtScore(card.total);
+  const b = $('#rScoreBest');
+  b.textContent = card.isBest ? 'NEW BEST' : card.best ? `best ${fmtScore(card.best)}` : '';
+  b.classList.toggle('new', !!card.isBest);
+  list.innerHTML = '';
+  for (const [label, value] of card.lines || []) {
+    const li = document.createElement('li');
+    const n = document.createElement('span'); n.className = 'rs-n'; n.textContent = label;
+    const v = document.createElement('b'); v.textContent = `+${fmtScore(value)}`;
+    li.append(n, v); list.appendChild(li);
+  }
+  if (!list.childElementCount) {
+    const li = document.createElement('li');
+    const n = document.createElement('span'); n.className = 'rs-n';
+    n.textContent = 'Recorded when the match ended — the breakdown is not kept.';
+    li.appendChild(n); list.appendChild(li);
+  }
+  const r = card.rec;
+  $('#rScoreCareer').textContent = r
+    ? `${card.mode === 'pvp' ? 'Battle rooms' : 'Solo'} · ${r.played} ${r.played === 1 ? 'battle' : 'battles'}, ${r.won} won · ${fmtScore(r.total)} career points`
+    : '';
 }
 /**
  * The after-action report's fleet panel: every enemy hull, whether it went down
@@ -5263,28 +6348,33 @@ function syncSoundButton() { const b = $('#btnSound'); b.setAttribute('aria-pres
 function toggleSound() { Sound.unlock(); setSetting('sound', Sound.muted); }
 function setReduced(v) { G.reduced = !!v; document.body.classList.toggle('reduced', G.reduced); }
 
-/* ---------- settings (persisted per device) ---------- */
+/* ---------- settings (persisted per device) ----------
+   Five groups of four-ish, each its own tab. Grouped by what a setting is FOR
+   rather than by what it is made of, and levelled so no single tab is long
+   enough to scroll: the old single column ran twenty-one rows deep and buried
+   the three buttons people actually came for at the bottom of it. */
 const SETTING_DEFS = [
   ['Cinematics', [
     { key: 'hitCam', label: 'Hit cam', desc: 'When a rocket’s flame turns blue, the camera swings out to show it in full flight, then returns to your view.', def: true },
+    { key: 'thrustSim', label: 'Launch spool-up', desc: 'A rocket holds on the pad for half a second first — shuddering, venting, thruster building — then leaves slowly and is still accelerating at the top of its arc. Exhaust, flame and shake all follow the speed. Adds about half a second to every shot.', def: true },
     { key: 'bulletTime', label: 'Bullet-time', desc: 'Slow motion just before a hit lands, and a freeze-frame on finishing strikes.', def: true },
     { key: 'finisherCam', label: 'Finishing-strike cinematic', desc: 'Chase camera for the rocket that sinks a ship.', def: true },
-    { key: 'airUnits', label: 'Air units', desc: 'The enemy carrier puts her plane guard up when she is one cell from going down — and it is still up there when the strike that finishes her arrives. Your own carrier gets the occasional visitor.', def: true },
-    { key: 'waterFx', label: 'Blast–water interaction', desc: 'Explosions punch a crater in the sea, throw a column of water up, and send a wave out across it.', def: true },
     { key: 'anime', label: 'Anime overlays', desc: 'Letterbox bars, speed lines, title cards and the tracking frame.', def: true },
   ]],
-  ['Effects', [
+  ['Combat FX', [
+    { key: 'waterFx', label: 'Blast–water interaction', desc: 'Explosions punch a crater in the sea, throw a column of water up, and send a wave out across it.', def: true },
+    { key: 'airUnits', label: 'Air units', desc: 'The enemy carrier puts her plane guard up when she is one cell from going down — and it is still up there when the strike that finishes her arrives. Your own carrier gets the occasional visitor.', def: true },
     { key: 'shake', label: 'Camera shake', def: true },
     { key: 'flashes', label: 'Screen flashes & impact frames', desc: 'White flashes, inverted impact frames and the screen shockwave.', def: true },
-    { key: 'reduced', label: 'Reduced motion', desc: 'Softens flashes, shake, particles and camera moves.', def: false },
-    { key: 'particles', label: 'Particle detail', type: 'select', options: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], def: 'high' },
   ]],
   ['Graphics', [
     { key: 'shadows', label: 'Soft shadows', desc: '3D mode only.', def: true },
     { key: 'perf', label: 'Performance mode', desc: 'Renders at lower resolution for smoother play on slower devices.', def: false },
     { key: 'bob', label: 'Ship idle motion', desc: 'Ships gently ride the swell.', def: true },
+    { key: 'particles', label: 'Particle detail', type: 'select', options: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], def: 'high' },
   ]],
   ['Interface', [
+    { key: 'reduced', label: 'Reduced motion', desc: 'Softens flashes, shake, particles and camera moves.', def: false },
     { key: 'tooltips', label: 'Coordinate tooltip', def: true },
     { key: 'callouts', label: 'DIRECT HIT / MISS callouts', def: true },
     { key: 'radarSweep', label: 'Radar sweep animation', def: true },
@@ -5316,24 +6406,63 @@ function applySettings() {
   }
 }
 function setSetting(key, v) { SET[key] = v; saveSettings(); applySettings(); }
+/* Which group is showing. Remembered, because somebody who came here for the
+   audio sliders last time probably wants them again. */
+let setTab = 0;
+try { const t = +localStorage.getItem('bs_nightfall_settab'); if (t >= 0 && t < SETTING_DEFS.length) setTab = t; } catch (e) { /* ignore */ }
+function showSetTab(n) {
+  setTab = clamp(n, 0, SETTING_DEFS.length - 1);
+  try { localStorage.setItem('bs_nightfall_settab', String(setTab)); } catch (e) { /* ignore */ }
+  const tabs = $('#setTabs').children, panes = $('#setBody').children;
+  for (let i = 0; i < tabs.length; i++) {
+    tabs[i].setAttribute('aria-selected', String(i === setTab));
+    tabs[i].tabIndex = i === setTab ? 0 : -1;
+  }
+  for (let i = 0; i < panes.length; i++) panes[i].hidden = i !== setTab;
+}
 function buildSettingsUI() {
-  const body = $('#setBody'); body.innerHTML = '';
-  for (const [sec, items] of SETTING_DEFS) {
-    const h = document.createElement('div'); h.className = 'set-sec'; h.textContent = sec; body.appendChild(h);
-    for (const it of items) {
-      const row = document.createElement('div'); row.className = 'set-row'; const id = 'set_' + it.key;
-      row.innerHTML = `<label for="${id}"><div class="sl">${it.label}</div>${it.desc ? `<div class="sd">${it.desc}</div>` : ''}</label>`;
-      let ctl;
-      if (it.type === 'select') { ctl = document.createElement('select'); ctl.id = id; for (const [v, t] of it.options) ctl.add(new Option(t, v)); ctl.addEventListener('change', () => setSetting(it.key, ctl.value)); row.appendChild(ctl); }
-      else if (it.type === 'range') {
-        ctl = document.createElement('input'); ctl.type = 'range'; ctl.min = 0; ctl.max = 100; ctl.id = id;
-        // A volume slider you cannot hear is guesswork: tick as it moves.
-        ctl.addEventListener('input', () => { setSetting(it.key, +ctl.value); if (it.preview) Sound.play(it.preview); });
-        row.appendChild(ctl);
-      }
-      else { const w = document.createElement('span'); w.className = 'switch'; w.innerHTML = `<input type="checkbox" id="${id}" role="switch"><span></span>`; ctl = w.querySelector('input'); ctl.addEventListener('change', () => { Sound.play(ctl.checked ? 'toggleOn' : 'toggleOff'); setSetting(it.key, ctl.checked); }); row.appendChild(w); }
-      body.appendChild(row);
+  const body = $('#setBody'), strip = $('#setTabs');
+  body.innerHTML = ''; strip.innerHTML = '';
+  SETTING_DEFS.forEach(([sec], i) => {
+    const t = document.createElement('button');
+    t.className = 'set-tab'; t.type = 'button'; t.id = `settab_${i}`;
+    t.setAttribute('role', 'tab'); t.setAttribute('aria-controls', `setpane_${i}`);
+    t.textContent = sec;
+    t.addEventListener('click', () => { Sound.play('tab'); showSetTab(i); });
+    // Arrow keys walk the strip, as a tablist is expected to.
+    t.addEventListener('keydown', e => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const n = (i + d + SETTING_DEFS.length) % SETTING_DEFS.length;
+      Sound.play('tab'); showSetTab(n); $(`#settab_${n}`).focus();
+    });
+    strip.appendChild(t);
+  });
+  SETTING_DEFS.forEach(([sec, items], gi) => {
+    const pane = document.createElement('div');
+    pane.className = 'set-pane'; pane.id = `setpane_${gi}`;
+    pane.setAttribute('role', 'tabpanel'); pane.setAttribute('aria-labelledby', `settab_${gi}`);
+    body.appendChild(pane);
+    buildSettingRows(pane, items);
+  });
+  showSetTab(setTab);
+}
+/** One group's rows, into whichever pane holds them. */
+function buildSettingRows(body, items) {
+  for (const it of items) {
+    const row = document.createElement('div'); row.className = 'set-row'; const id = 'set_' + it.key;
+    row.innerHTML = `<label for="${id}"><div class="sl">${it.label}</div>${it.desc ? `<div class="sd">${it.desc}</div>` : ''}</label>`;
+    let ctl;
+    if (it.type === 'select') { ctl = document.createElement('select'); ctl.id = id; for (const [v, t] of it.options) ctl.add(new Option(t, v)); ctl.addEventListener('change', () => setSetting(it.key, ctl.value)); row.appendChild(ctl); }
+    else if (it.type === 'range') {
+      ctl = document.createElement('input'); ctl.type = 'range'; ctl.min = 0; ctl.max = 100; ctl.id = id;
+      // A volume slider you cannot hear is guesswork: tick as it moves.
+      ctl.addEventListener('input', () => { setSetting(it.key, +ctl.value); if (it.preview) Sound.play(it.preview); });
+      row.appendChild(ctl);
     }
+    else { const w = document.createElement('span'); w.className = 'switch'; w.innerHTML = `<input type="checkbox" id="${id}" role="switch"><span></span>`; ctl = w.querySelector('input'); ctl.addEventListener('change', () => { Sound.play(ctl.checked ? 'toggleOn' : 'toggleOff'); setSetting(it.key, ctl.checked); }); row.appendChild(w); }
+    body.appendChild(row);
   }
 }
 
@@ -5444,7 +6573,7 @@ const VOICED = ['.lb-path', '.collapse-btn', '[role="switch"]', '[data-cam]', '#
   '#btnRandom', '#btnClear', '#btnStart', '#lbJoinBack', '#lbBusyBack', '#lbCancel',
   '#lbCopyPin', '#lbCopyLink', '#lbJoinGo',
   '#btnQuit', '#btnLobby', '#btnLobby2', '#btnNight', '#cfGo', '#cfNo', '#lbRoomsRefresh', '.lb-room .btn',
-  '.mod-btn'].join(',');
+  '.mod-btn', '.mb-sq', '.set-tab'].join(',');
 function wireInterfaceSounds() {
   const CTRL = 'button,select,[role="button"],[role="switch"]';
   const ctrlAt = node => {
@@ -5474,6 +6603,14 @@ function initHUD() {
   $('#btnResetLayout').addEventListener('click', () => { resetLayout(); log('Panel layout reset.', 'sys'); });
   $('#btnResetSettings').addEventListener('click', () => { for (const [, items] of SETTING_DEFS) for (const it of items) SET[it.key] = it.def; SET.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches; saveSettings(); applySettings(); });
   $('#btnOffline3').addEventListener('click', () => { closeModal('settings'); switchToFallback('manual switch'); });
+  /* the mods briefing — reachable from the bar and from settings, so it can
+     be read before a match as well as during one */
+  $('#btnModsInfo2').addEventListener('click', () => { closeModal('settings'); openModsInfo(); });
+  $('#modInfo').addEventListener('click', openModsInfo);
+  $('#modsInfoClose').addEventListener('click', () => closeModal('modsInfo'));
+  $('#modsInfo').addEventListener('click', e => { if (e.target.id === 'modsInfo') closeModal('modsInfo'); });
+  $('#modMin').addEventListener('click', () => setModMin(!modMin));
+  setModMin(modMin, true);
   document.querySelectorAll('.collapse-btn').forEach(b => b.addEventListener('click', () => { const id = b.dataset.collapse; Sound.play('tab'); setPanelCollapsed(id, !document.getElementById(id).classList.contains('collapsed')); }));
   $('#btnPanels').addEventListener('click', () => {
     Sound.play('tab');
@@ -5503,7 +6640,19 @@ function initHUD() {
     if (G.phase === 'deploy') { onFriendlyCell(p.r, p.c); msg.textContent = $('#deployMsg').textContent; }
     else if (G.phase === 'battle') {
       if (G.turn !== 'player' || G.busy) { msg.textContent = 'Firing locked — wait for your turn.'; Sound.play('error'); return; }
-      if (G.enemy.shots[idx(p.r, p.c)]) { msg.textContent = `${coordName(p.r, p.c)} was already targeted.`; Sound.play('error'); return; }
+      /* One of the defensive three is armed, so this coordinate is a cell of
+         OUR grid, not a target. The box is the keyboard route to the board and
+         it has to reach both of them, or a mod would be mouse-only. */
+      const own = ownArmed();
+      if (own) {
+        const chk = ownCheck(own, p.r, p.c);
+        if (!chk.ok) { msg.textContent = chk.why; Sound.play('error'); return; }
+        msg.textContent = `${own.name} → ${coordName(p.r, p.c)}`;
+        closeModal('help'); useOwnMod(own, p.r, p.c);
+        $('#coordIn').select();
+        return;
+      }
+      if (G.enemy.shots[idx(p.r, p.c)] && !(MX.armed && !Mods.get(MX.armed).strikes)) { msg.textContent = `${coordName(p.r, p.c)} was already targeted.`; Sound.play('error'); return; }
       msg.textContent = `Firing on ${coordName(p.r, p.c)}…`; closeModal('help'); playerFire(p.r, p.c);
     } else msg.textContent = 'No active engagement.';
     $('#coordIn').select();
@@ -5520,6 +6669,7 @@ function initHUD() {
   addEventListener('keydown', e => {
     const tag = (e.target.tagName || '').toLowerCase(), typing = tag === 'input' || tag === 'select' || tag === 'textarea';
     if (e.key === 'Escape') {
+      if (isOpen('modsInfo')) { closeModal('modsInfo'); e.preventDefault(); return; }
       if (isOpen('settings')) { closeModal('settings'); e.preventDefault(); return; }
       if (isOpen('help')) { closeModal('help'); e.preventDefault(); return; }
       // An armed mod comes off the rail before the camera moves: that is the
@@ -5554,7 +6704,14 @@ const RCB = {
   onCellClick(side, r, c) {
     Sound.unlock();
     if (G.phase === 'deploy' && side === 'player') onFriendlyCell(r, c);
-    else if (G.phase === 'battle' && side === 'enemy') playerFire(r, c);
+    else if (G.phase === 'battle' && side === 'player' && ownArmed()) useOwnMod(ownArmed(), r, c);
+    else if (G.phase === 'battle' && side === 'enemy') {
+      // One of the defensive three is armed: it is not asking for this board,
+      // and firing their shot into it by accident would be unforgivable.
+      const own = ownArmed();
+      if (own) { Sound.play('error'); log(`${own.name} wants a cell on our own grid — Friendly Fleet, to port.`, 'sys'); }
+      else playerFire(r, c);
+    }
     else if (G.phase === 'battle' && side === 'player' && G.turn === 'player' && !G.busy) log('Target Enemy Waters on the starboard board.', 'sys');
   },
   onCellHover(cell, x, y) {
@@ -5564,6 +6721,19 @@ const RCB = {
         const s = selShip(), chk = placementCheck(G.player, s.id, cell.r, cell.c, G.horiz);
         showTip(x, y, `${coordName(cell.r, cell.c)} · ${s.name} ${G.horiz ? 'H' : 'V'}${chk.valid ? '' : (chk.inBounds ? ' · overlap' : ' · out of bounds')}`, chk.valid ? 'friendly' : 'bad');
       } else { G.hoverCell = null; refreshGhost(); hideTip(); }
+      return;
+    }
+    /* One of the defensive three is armed, so the pointer belongs to the
+       friendly board: show what it will touch there, and nothing at all over
+       enemy water, which it cannot reach. */
+    if (G.phase === 'battle' && G.turn === 'player' && !G.busy && ownArmed()) {
+      const def = ownArmed();
+      if (cell && cell.side === 'player') { G.hoverCell = { r: cell.r, c: cell.c }; ownHover(def, cell, x, y); return; }
+      G.hoverCell = null;
+      if (R.clearAim) R.clearAim();
+      if (R.clearGhost) R.clearGhost();
+      R.clearHover();
+      if (cell) showTip(x, y, `${def.name.toUpperCase()} · Friendly Fleet, to port`, 'bad'); else hideTip();
       return;
     }
     if (G.phase === 'battle' && G.turn === 'player' && !G.busy && cell && cell.side === 'enemy') {
@@ -5597,6 +6767,10 @@ const RCB = {
     else if (type === 'track-off') document.body.classList.remove('tracking');
     // the renderer knows where things are on screen; the sound lives out here
     else if (type === 'water') Sound.play('waterColumn', { pan: arg.pan, power: clamp(arg.power, 0.3, 2.2) });
+    /* The roar, at the moment it is earned. The motor lighting is voiced at the
+       trigger by shotVoice; this is the clamps letting go, which only the
+       renderer can time. */
+    else if (type === 'liftoff') Sound.play('launch', { pan: arg && arg.pan, big: !!(arg && arg.big) });
     /* The easter egg. A single one is meant to be half-missed out of the corner
        of your eye, so it arrives in silence; a shower earns a line in the log
        and a breath of air, because by then it is worth looking up. */
@@ -6800,6 +7974,33 @@ function createThreeRenderer(THREE, host, cb) {
     m.glow.material.color.lerpColors(C_ORANGE.glow, C_BLUE.glow, mix); m.halo.material.color.lerpColors(C_ORANGE.halo, C_BLUE.halo, mix);
   }
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+  /* ---- how a rocket covers its arc -----------------------------------
+     `k` is how much of the flight TIME has gone; the return is how much of
+     the DISTANCE has been covered, and how fast it is going relative to its
+     own average. Everything that should look like effort — exhaust density,
+     flame length, the shake — is scaled by that second number rather than
+     being a constant, which is the difference between a rocket and a bead
+     on a wire.
+
+     Off: the original curve, a mostly-linear blend that reads as constant
+     speed. On: distance goes as k^2.4, so it leaves the pad slowly and is
+     still gaining at the top of the arc — about a quarter of average speed
+     off the rail, a little over double by the time it comes down.
+     -------------------------------------------------------------------- */
+  const THRUST_P = 2.4, THRUST_W = 0.84;
+  function arcAt(k, sim) {
+    if (!sim) return [k * k * (3 - 2 * k) * 0.35 + k * 0.65, 1];
+    const s = THRUST_W * Math.pow(k, THRUST_P) + (1 - THRUST_W) * k;
+    const v = THRUST_W * THRUST_P * Math.pow(k, THRUST_P - 1) + (1 - THRUST_W);
+    return [s, v];
+  }
+  /** How long she sits on the pad. A sub-rocket is already lit, so: not at all. */
+  function ignTime(kind) {
+    if (!cb.settings().thrustSim || kind === 'sub') return 0;
+    const base = kind === 'nuke' ? 0.78 : kind === 'finisher' ? 0.62 : 0.48;
+    return cb.reducedMotion() ? base * 0.45 : base;
+  }
   const TC = [new Col(), new Col(), new Col()];
   const bez = (a, b, c, t, o) => { const u = 1 - t; return o.set(0, 0, 0).addScaledVector(a, u * u).addScaledVector(b, 2 * u * t).addScaledVector(c, t * t); };
   const bezT = (a, b, c, t, o) => o.copy(b).sub(a).multiplyScalar(2 * (1 - t)).add(new V3().copy(c).sub(b).multiplyScalar(2 * t));
@@ -6834,10 +8035,59 @@ function createThreeRenderer(THREE, host, cb) {
           .then(() => { if (!disposed && ep === epoch) explosion(t2, { scale: 0.62 }); });
       }
     };
+    /* ---- the pad ----
+       She does not jump off the rail. The motor lights, she shakes against her
+       own clamps, the pad fills with smoke, the thruster builds — and only then
+       does she go. `ig` counts that out; `t` does not start until it is done. */
+    const IGN = ignTime(kind);
+    let ig = 0;
+    bezT(from, ctrl, to, 0, tan).normalize();                           // the way she is pointing
+    const liftDir = tan.clone();
+    const padNoz = new V3(), jit = new V3();
+    function padPose(u) {
+      // A hard shudder, not a wobble: high frequency, tiny amplitude, and gone
+      // under reduced motion where it is the one part that is pure vibration.
+      const amp = cb.reducedMotion() ? 0 : 0.016 + u * 0.026;
+      jit.set((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp * 0.6, (Math.random() - 0.5) * amp);
+      m.g.position.copy(from).add(jit);
+      m.g.quaternion.setFromUnitVectors(up, liftDir);
+      setMix(m, 0);
+      /* Thruster: a cough, then a column. Cubed, so the last third of the hold
+         does most of it. It builds to where the flight picks it up — see `thr`
+         below — so nothing jumps or drops at the moment she is released. */
+      const g0 = u * u * u * 0.55 + u * 0.45;
+      m.pivot.scale.set(0.3 + g0 * 0.66, 0.06 + g0 * 0.82, 0.3 + g0 * 0.66);
+      m.glow.material.opacity = 0.1 + g0 * 0.85; m.glow.scale.setScalar(m.S * (0.35 + g0 * 0.7));
+      m.halo.material.opacity = 0.04 + g0 * 0.34; m.halo.scale.setScalar(m.S * (1.2 + g0 * 1.6));
+      padNoz.copy(from).addScaledVector(liftDir, -(m.L / 2 + 0.1 * m.S));
+      const n = rm ? 1 : 2 + Math.round(g0 * 2);
+      for (let i = 0; i < n; i++) {
+        // Exhaust hits the pad and rolls outwards along it, which is what makes
+        // it read as ground rather than as a trail.
+        const a = Math.random() * Math.PI * 2, sp = 1.1 + Math.random() * 2.4 * g0;
+        N.spawn({ p: padNoz, v: vtmp.set(Math.cos(a) * sp, 0.35 + Math.random() * 0.5, Math.sin(a) * sp),
+          life: 1.1 + Math.random() * 1.1, s0: 0.2 * m.S, s1: (0.75 + g0 * 0.8) * m.S,
+          c0: cc(0x6e5c54), c1: cc(0x4b4b55), a0: 0.34 + g0 * 0.2, a1: 0, drag: 1.5 });
+      }
+      if (Math.random() < 0.55 * g0) A.spawn({ p: padNoz, v: randDir(vtmp).multiplyScalar(1.6 + Math.random() * 2.2).add(new V3(0, -0.4, 0)), life: 0.22 + Math.random() * 0.2, s0: 0.1 * m.S, s1: 0.02, c0: cc(0xffe6a8), c1: cc(0xff5a10), a0: 1, a1: 0, grav: -4, drag: 1.4 });
+      shake(0.012 + g0 * 0.055);
+    }
     addAnim({
       update(dt) {
+        if (ig < IGN) {
+          ig += dt;
+          padPose(Math.min(ig / IGN, 1));
+          if (ig < IGN) return false;
+          // Release. The clamps let go, the shake spikes once, and the roar is
+          // voiced HERE rather than at the trigger, which is the whole point of
+          // having a pad phase at all.
+          ring(from.clone(), { color: 0xffb060, r1: 1.7 * m.S, life: 0.4, opacity: 0.6 });
+          shake(big ? 0.3 : 0.16);
+          if (kind !== 'nuke') cb.fx && cb.fx('liftoff', { pan: clamp(from.x / 9, -1, 1) * 0.55, big });
+        }
         const slow = bullet && t > 0.8 && t < 0.97 ? 0.3 : 1;          // bullet-time just before impact
-        t += dt / dur * slow; const k = Math.min(t, 1), s = k * k * (3 - 2 * k) * 0.35 + k * 0.65;
+        t += dt / dur * slow; const k = Math.min(t, 1);
+        const [s, vel] = arcAt(k, IGN > 0);
         if (track) {                                                   // a moving target: keep steering onto it
           track(to, k);
           const w = Math.min(1, dt * 2);
@@ -6847,16 +8097,33 @@ function createThreeRenderer(THREE, host, cb) {
         m.g.position.copy(pos); m.g.quaternion.setFromUnitVectors(up, tan);
         const mix = mixAt(k); setMix(m, mix);
         if (branch && !split && k >= splitAt) { split = true; doSplit((1 - k) * dur * 0.92); }
+        /* Everything that reads as effort is scaled by how hard she is working.
+           Pinned to exactly 1 when the spool-up is off — and for a sub-rocket,
+           which was never on a pad — so that case is the original flicker,
+           untouched. With it on it picks up where the pad left off, near full,
+           and keeps growing: she is still gaining speed at the top of the arc,
+           so the flame and the trail have no business tapering there.
+
+           Note it does NOT start small. Full thrust is what lifted her; what
+           was small on the pad was the motor spooling up to this. */
+        const thr = IGN > 0 ? 0.88 + (vel - 0.16) * 0.46 : 1;
         const fl = 0.82 + Math.random() * 0.4;
-        m.pivot.scale.set(0.88 + Math.random() * 0.24, fl * (big ? 1.3 : 1) * (1 + mix * 0.25), 0.88 + Math.random() * 0.24);
-        m.glow.material.opacity = 0.72 + Math.random() * 0.28; m.glow.scale.setScalar(m.S * (0.9 + Math.random() * 0.3) * (1 + mix * 0.3));
+        m.pivot.scale.set((0.88 + Math.random() * 0.24) * (0.62 + thr * 0.38), fl * thr * (big ? 1.3 : 1) * (1 + mix * 0.25), (0.88 + Math.random() * 0.24) * (0.62 + thr * 0.38));
+        m.glow.material.opacity = (0.72 + Math.random() * 0.28) * Math.min(1, 0.45 + thr * 0.55); m.glow.scale.setScalar(m.S * (0.9 + Math.random() * 0.3) * (1 + mix * 0.3) * (0.6 + thr * 0.4));
+        m.halo.material.opacity = 0.35 * Math.min(1, 0.4 + thr * 0.6);
+        // A rocket under load shakes the picture; one coasting does not.
+        if (IGN > 0 && vel > 1.25) shake((big ? 0.055 : 0.03) * (vel - 1.25));
         noz.copy(pos).addScaledVector(tan, -(m.L / 2 + 0.16 * m.S));
         // trail colours follow the flame: early particles stay orange, later ones burn blue
         const tA = TC[0].lerpColors(EXH.miss.tA, EXH.hit.tA, mix), tB = TC[1].lerpColors(EXH.miss.tB, EXH.hit.tB, mix), lg = TC[2].lerpColors(EXH.miss.linger, EXH.hit.linger, mix);
-        const p0 = prev || noz, steps = kind === 'nuke' ? 8 : big ? 5 : kind === 'sub' ? 3 : 4;
+        /* The trail is laid down between where the nozzle was and where it is,
+           so it stays unbroken however fast she is going. Its density follows
+           the throttle too: a thin thread off the pad, a rope at the top. */
+        const p0 = prev || noz, base = kind === 'nuke' ? 8 : big ? 5 : kind === 'sub' ? 3 : 4;
+        const steps = Math.max(2, Math.round(base * (0.5 + thr * 0.5)));
         for (let i = 0; i < steps; i++) {
           tmp.copy(p0).lerp(noz, (i + 1) / steps);
-          A.spawn({ p: tmp, v: vtmp.copy(tan).multiplyScalar(-1.4).add(randDir().multiplyScalar(0.3)), life: 0.26 + Math.random() * 0.14, s0: 0.34 * m.S, s1: 0.08 * m.S, c0: tA, c1: tB, a0: 1, a1: 0, drag: 2 });
+          A.spawn({ p: tmp, v: vtmp.copy(tan).multiplyScalar(-1.4 * thr).add(randDir().multiplyScalar(0.3)), life: 0.26 + Math.random() * 0.14, s0: 0.34 * m.S * (0.6 + thr * 0.4), s1: 0.08 * m.S, c0: tA, c1: tB, a0: 1, a1: 0, drag: 2 });
           if (i % 2 === 0) A.spawn({ p: tmp, v: randDir().multiplyScalar(0.12), life: rm ? 0.5 : 0.85, s0: 0.17 * m.S, s1: 0.05 * m.S, c0: tB, c1: tB, a0: 0.85, a1: 0 });
         }
         if (Math.random() < (rm ? 0.35 : 0.5 + mix * 0.45)) A.spawn({ p: noz, v: randDir().multiplyScalar(0.35).add(vtmp.set(0, 0.15, 0)), life: 1.3 + Math.random() * 0.9, s0: 0.18 * m.S, s1: 0.45 * m.S, c0: lg, c1: tB, a0: 0.5, a1: 0, drag: 1.2 });
@@ -7319,12 +8586,44 @@ function createThreeRenderer(THREE, host, cb) {
     // A cell that has been fired into has nothing left for a reading to say.
     const rm = B.recon.get(key); if (rm) { rm.visible = false; }
     const x = c - 4.5, z = r - 4.5;
-    const shade = new THREE.Mesh(cellGeo, type === 'miss' ? B.mats.missShade : B.mats.hitShade); shade.position.set(x, TOP + 0.012, z); shade.renderOrder = 1;
+    // 'decoy' is a miss wearing a hit's clothes, and on this board — the board
+    // that knows the truth — it is drawn as what it is.
+    const dry = type !== 'hit';
+    const shade = new THREE.Mesh(cellGeo, dry ? B.mats.missShade : B.mats.hitShade); shade.position.set(x, TOP + 0.012, z); shade.renderOrder = 1;
     const onShip = side === 'player' && type === 'hit';
-    const sym = new THREE.Mesh(symGeo, type === 'miss' ? B.mats.miss : B.mats.hit); sym.position.set(x, onShip ? TOP + 0.36 : TOP + 0.022, z); sym.renderOrder = onShip ? 8 : 3;
+    const sym = new THREE.Mesh(symGeo, dry ? B.mats.miss : B.mats.hit); sym.position.set(x, onShip ? TOP + 0.36 : TOP + 0.022, z); sym.renderOrder = onShip ? 8 : 3;
     if (onShip) sym.scale.setScalar(0.8);
     B.markers.add(shade, sym); B.cells.set(key, { shade, sym, type, sunk: false, base: sym.scale.x });
     if (type === 'hit') addFire(side, r, c, onShip);
+  }
+  /**
+   * Take a mark back off a cell. Damage control reopens a square, and a decoy
+   * that has been exposed stops being a hit — both need the mark gone, not
+   * covered up, because the cell is live again.
+   *
+   * Nothing is disposed: every geometry and material under a mark is shared
+   * with every other mark on that board, so disposing would take the rest of
+   * them with it. The fire is put out the way a sinking puts it out.
+   */
+  function unmark(side, r, c) {
+    const B = boards[side]; if (!B) return;
+    const key = r * 10 + c;
+    if (!B.marks.has(key)) return;
+    B.marks.delete(key);
+    const cm = B.cells.get(key);
+    if (cm) { if (cm.shade) B.markers.remove(cm.shade); if (cm.sym) B.markers.remove(cm.sym); B.cells.delete(key); }
+    for (const f of fires) {
+      if (f.side !== side || f.r !== r || f.c !== c || f.sunk) continue;
+      f.sunk = true; f.sprites.forEach(s => { s.visible = false; }); f.glow.visible = false;
+    }
+  }
+  /** Every reading on one board, gone: a hull has moved and they are all guesses now. */
+  function clearRecon(side) {
+    const B = boards[side]; if (!B) return;
+    for (const g of B.recon.values()) B.markers.remove(g);
+    B.recon.clear();
+    for (const m of B.sweeps.values()) { B.markers.remove(m); disposeObject(m); }
+    B.sweeps.clear();
   }
   function launchPoint(target) {
     if (target === 'enemy') {
@@ -7890,7 +9189,7 @@ function createThreeRenderer(THREE, host, cb) {
   return {
     kind: '3d', applySettings, rebuild, syncFleet, setupEnemy, placeEnemyShip, setGhost, clearGhost, setHover, clearHover, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
     escort: escortSet, heloVisit, setNight, cam: camApi, update, resize, dispose,
-    aim, clearAim, reconMark, sweepMark, sweepPulse, modStrike,
+    aim, clearAim, reconMark, sweepMark, sweepPulse, modStrike, unmark, clearRecon,
     _debug: { boards, shipObjs, camera, cam, anims, fires, A, N, renderer, scene, V3,
       night: () => nightU.value, meteor, meteorShower,
       air: () => ({ escort, visitor, debris, blasts }), water: (x, z, power) => waterImpact(new V3(x, -0.3, z), power) },
@@ -8034,6 +9333,10 @@ function createCanvasRenderer(host, cb) {
     const B = bs[side]; if (!B || B.destroyed) return;
     B.sweeps.set(`${axis}${index}`, { axis, index, count });
   }
+  /** A square goes back to being live: a patch, or a decoy that has been exposed. */
+  function unmark(side, r, c) { const B = bs[side]; if (B) B.marks.delete(idx(r, c)); }
+  /** A hull moved, so every reading on that board is a guess. */
+  function clearRecon(side) { const B = bs[side]; if (!B) return; B.recon.clear(); B.sweeps.clear(); }
   function drawAim2() {
     if (!aimed) return;
     for (const i of aimed.cells) {
@@ -8367,6 +9670,23 @@ function createCanvasRenderer(host, cb) {
 
   /* ---- rockets ---- */
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  /* Distance covered against time elapsed, and speed relative to average — the
+     same curve and the same exponents as the 3D renderer, so a launch reads
+     identically in either and switching renderers mid-match changes nothing.
+     The long note on why the second number is worth having is over there. */
+  const THRUST_P = 2.4, THRUST_W = 0.84;
+  function arcAt(k, sim) {
+    if (!sim) return [k * k * (3 - 2 * k) * 0.35 + k * 0.65, 1];
+    const s = THRUST_W * Math.pow(k, THRUST_P) + (1 - THRUST_W) * k;
+    const v = THRUST_W * THRUST_P * Math.pow(k, THRUST_P - 1) + (1 - THRUST_W);
+    return [s, v];
+  }
+  /** How long she sits on the pad. A sub-rocket is already lit, so: not at all. */
+  function ignTime(kind) {
+    if (!cb.settings().thrustSim || kind === 'sub') return 0;
+    const base = kind === 'nuke' ? 0.78 : kind === 'finisher' ? 0.62 : 0.48;
+    return cb.reducedMotion() ? base * 0.45 : base;
+  }
   /** Flame palette for a given orange(0) → blue(1) mix. */
   function flamePal(m) {
     return { outer: mix([255, 76, 10], [26, 84, 255], m), mid: mix([255, 166, 28], [86, 214, 255], m), core: mix([255, 248, 200], [238, 255, 255], m),
@@ -8374,16 +9694,46 @@ function createCanvasRenderer(host, cb) {
   }
   function flyRocket({ from, to, peak, dur, kind, outcome, branch = false, splitAt = 0.5, h0 = 0, lat = 0, onPose, bullet = false, track = null, divert = null }) {
     const d = deferred(), S = kind === 'nuke' ? 2.4 : kind === 'finisher' ? 1.45 : kind === 'sub' ? 0.72 : 1, ep = epoch;
-    const pr = { from, to, peak, dur, kind, S, t: 0, x: from.x, y: from.y, ang: 0, h: h0, gx: from.x, gy: from.y, mix: 0 };
+    const pr = { from, to, peak, dur, kind, S, t: 0, x: from.x, y: from.y, ang: 0, h: h0, gx: from.x, gy: from.y, mix: 0, thr: 1 };
     projs.push(pr);
     let dx = to.x - from.x, dy = to.y - from.y, dl = Math.hypot(dx, dy) || 1, px = -dy / dl, py = dx / dl;
     const reaim = () => { dx = to.x - from.x; dy = to.y - from.y; dl = Math.hypot(dx, dy) || 1; px = -dy / dl; py = dx / dl; };
     const posAt = s => { const l = lat * Math.sin(Math.PI * s), gx = from.x + dx * s + px * l, gy = from.y + dy * s + py * l, h = h0 * (1 - s) + 4 * peak * s * (1 - s); return { x: gx, y: gy - h * 0.45, gx, gy, h }; };
     const mixAt = k => outcome === 'miss' ? 0 : branch ? smooth(splitAt - 0.01, splitAt + 0.1, k) : kind === 'sub' ? smooth(0.02, 0.28, k) : smooth(0.3, 0.62, k);
     let split = false;
+    /* The pad, exactly as in the 3D renderer and for the same reason: switching
+       renderers mid-match must not change how a launch reads. */
+    const IGN = ignTime(kind);
+    let ig = 0;
     anims.push({
       update(dt) {
-        pr.t += dt / dur * (bullet && pr.t > 0.8 && pr.t < 0.97 ? 0.3 : 1); const k = Math.min(pr.t, 1), s = k * k * (3 - 2 * k) * 0.35 + k * 0.65;
+        if (ig < IGN) {
+          ig += dt;
+          const u = Math.min(ig / IGN, 1), g0 = u * u * u * 0.55 + u * 0.45;
+          const amp = cb.reducedMotion() ? 0 : 0.012 + u * 0.022;
+          pr.x = from.x + rnd(-amp, amp); pr.y = from.y + rnd(-amp, amp) - h0 * 0.45;
+          pr.gx = from.x; pr.gy = from.y; pr.h = h0;
+          // Builds to where the flight picks it up, so nothing jumps on release.
+          pr.ang = Math.atan2(dy, dx) || pr.ang; pr.mix = 0; pr.thr = g0 * 0.88;
+          const nx = pr.x - Math.cos(pr.ang) * 0.34 * S, ny = pr.y - Math.sin(pr.ang) * 0.34 * S;
+          for (let i = 0; i < (cb.reducedMotion() ? 1 : 2); i++) {
+            const a = Math.random() * 6.28318, sp = 0.5 + Math.random() * 1.5 * g0;
+            spawn({ x: nx, y: ny, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.5, max: 0.9 + Math.random() * 0.8,
+              s0: 0.07 * S, s1: (0.3 + g0 * 0.3) * S, c0: [110, 92, 84], c1: [75, 75, 85], a0: 0.34 + g0 * 0.18, add: false, drag: 1.4 });
+          }
+          if (Math.random() < 0.5 * g0) spawn({ x: nx, y: ny, vx: rnd(-1.4, 1.4), vy: rnd(-0.3, 0.9), max: 0.26, s0: 0.05 * S, s1: 0.015, c0: [255, 230, 168], c1: [255, 90, 16], grav: 1.8 });
+          shake(0.1 + g0 * 0.5);
+          if (ig < IGN) return false;
+          const bg = kind === 'finisher' || kind === 'nuke';
+          ring({ x: from.x, y: from.y }, [255, 176, 96], 1.5 * S, 0.4, 0, true);
+          shake(bg ? 3 : 1.6);
+          if (kind !== 'nuke') cb.fx && cb.fx('liftoff', { pan: airPan(from.x), big: bg });
+        }
+        pr.t += dt / dur * (bullet && pr.t > 0.8 && pr.t < 0.97 ? 0.3 : 1); const k = Math.min(pr.t, 1);
+        const [s, vel] = arcAt(k, IGN > 0);
+        // Exactly 1 with the spool-up off, and for a sub-rocket: the original.
+        const thr = IGN > 0 ? 0.88 + (vel - 0.16) * 0.46 : 1; pr.thr = thr;
+        if (IGN > 0 && vel > 1.25) shake((kind === 'nuke' || kind === 'finisher' ? 0.8 : 0.45) * (vel - 1.25));
         if (track) { track(to, k); reaim(); }                 // a moving target: keep steering onto it
         const p = posAt(s), p2 = posAt(Math.min(1, s + 0.01)); Object.assign(pr, p); pr.ang = Math.atan2(p2.y - p.y, p2.x - p.x) || pr.ang;
         pr.mix = mixAt(k); const pal = flamePal(pr.mix);
@@ -8406,7 +9756,9 @@ function createCanvasRenderer(host, cb) {
           }
         }
         const nx = p.x - Math.cos(pr.ang) * 0.4 * S, ny = p.y - Math.sin(pr.ang) * 0.4 * S;
-        for (let i = 0; i < (kind === 'nuke' ? 4 : 2); i++) spawn({ x: nx + rnd(-0.04, 0.04) * S, y: ny + rnd(-0.04, 0.04) * S, vx: -Math.cos(pr.ang) * 1.2 + rnd(-0.2, 0.2), vy: -Math.sin(pr.ang) * 1.2 + rnd(-0.2, 0.2), max: 0.3 + Math.random() * 0.25, s0: 0.14 * S, s1: 0.04 * S, c0: pal.tA, c1: pal.tB, drag: 1.5 });
+        // Trail density follows the throttle, so the exhaust thickens with the speed.
+        const puffs = Math.max(1, Math.round((kind === 'nuke' ? 4 : 2) * (0.5 + thr * 0.5)));
+        for (let i = 0; i < puffs; i++) spawn({ x: nx + rnd(-0.04, 0.04) * S, y: ny + rnd(-0.04, 0.04) * S, vx: -Math.cos(pr.ang) * 1.2 * thr + rnd(-0.2, 0.2), vy: -Math.sin(pr.ang) * 1.2 * thr + rnd(-0.2, 0.2), max: 0.3 + Math.random() * 0.25, s0: 0.14 * S * (0.6 + thr * 0.4), s1: 0.04 * S, c0: pal.tA, c1: pal.tB, drag: 1.5 });
         if (Math.random() < 0.6) spawn({ x: nx, y: ny, vx: rnd(-0.15, 0.15), vy: rnd(-0.15, 0.15), max: 0.8 + pr.mix * 0.7, s0: 0.08 * S, s1: 0.18 * S, c0: pal.tB, c1: pal.tB, a0: 0.55 });
         onPose && onPose(pr, k);
         if (k >= 1) { projs.splice(projs.indexOf(pr), 1); d.resolve(); return true; }
@@ -8425,9 +9777,14 @@ function createCanvasRenderer(host, cb) {
     const { S, kind } = pr, sc = S * (1 + pr.h * 0.05), pal = flamePal(pr.mix);
     ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(pr.gx, pr.gy, 0.3 * S, 0.12 * S, 0, 0, 6.28); ctx.fill(); ctx.restore();
     ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(pr.ang); ctx.scale(sc, sc);
-    const fl = (0.85 + Math.random() * 0.35) * (1 + pr.mix * 0.25);
+    /* The flame is as long as she is working hard. `thr` is 1 the whole way
+       with the spool-up off, so this is the original length; with it on, it is
+       a stub on the pad that grows into a column by the top of the arc. */
+    const thr = pr.thr == null ? 1 : pr.thr;
+    const fl = (0.85 + Math.random() * 0.35) * (1 + pr.mix * 0.25) * thr;
     ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(-0.45, 0, 0, -0.45, 0, 0.6); g.addColorStop(0, rgba(pal.glow, 0.85)); g.addColorStop(1, rgba(pal.glow, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(-0.45, 0, 0.6, 0, 6.28); ctx.fill();
+    const gr = 0.6 * (0.45 + thr * 0.55);
+    const g = ctx.createRadialGradient(-0.45, 0, 0, -0.45, 0, gr); g.addColorStop(0, rgba(pal.glow, 0.85 * Math.min(1, 0.4 + thr * 0.6))); g.addColorStop(1, rgba(pal.glow, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(-0.45, 0, gr, 0, 6.28); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
     // cel-shaded flame: hard-edged jagged bands with an inked rim
     const flame = (len, wid, col, ink) => {
@@ -8493,7 +9850,8 @@ function createCanvasRenderer(host, cb) {
     ctx.restore();
     // markers & ships — readings first: a fired cell has nothing left to say
     drawRecon2(side);
-    for (const [i, m] of B.marks) if (m.type === 'miss') drawMiss(side, i);
+    // A decoy mark is a miss: on the board that knows the truth, that is all it is.
+    for (const [i, m] of B.marks) if (m.type !== 'hit') drawMiss(side, i);
     const shipsArr = Object.values(B.ships), sunkCells = new Set();
     for (const e of shipsArr) if (e.wreck) for (const [r, c] of shipCells(e.s.r, e.s.c, e.s.len, e.s.horiz)) sunkCells.add(idx(r, c));
     for (const e of shipsArr) if (e.visible) drawShip(side, e.s, { dim: e.wreck ? 0.3 : 1 - (e.sinkK || 0) * 0.6, alpha: e.wreck ? 0.5 : 1, sinkK: e.wreck ? 1 : (e.sinkK || 0) });
@@ -8576,7 +9934,7 @@ function createCanvasRenderer(host, cb) {
     }
     if (B.fade > 0) {   // remaining markers / ships fade out while the field breaks apart
       ctx.save(); ctx.globalAlpha = B.fade;
-      for (const [i, m] of B.marks) m.type === 'miss' ? drawMiss(side, i) : drawHit(side, i, m);
+      for (const [i, m] of B.marks) m.type === 'hit' ? drawHit(side, i, m) : drawMiss(side, i);
       for (const e of Object.values(B.ships)) if (e.visible) drawShip(side, e.s, { dim: 0.35, alpha: 0.6 * B.fade, sinkK: 1 });
       ctx.restore();
     }
@@ -8836,7 +10194,7 @@ function createCanvasRenderer(host, cb) {
     kind: '2d', applySettings() { /* 2D reads settings live */ }, rebuild, syncFleet, setupEnemy, placeEnemyShip, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
     setGhost(gs) { ghost = Object.assign({}, gs); }, clearGhost() { ghost = null; }, setHover(side, r, c) { hover = { side, r, c }; }, clearHover() { hover = null; },
     escort, heloVisit, setNight, cam: camApi, update, resize, dispose,
-    aim, clearAim, reconMark, sweepMark, sweepPulse, modStrike,
+    aim, clearAim, reconMark, sweepMark, sweepPulse, modStrike, unmark, clearRecon,
   };
 }
 
@@ -8928,6 +10286,14 @@ window.__BS = {
   // mods
   Mods, MX, loadMods, armMod, disarmMod, swingMod, fireMod, modFootprint, modScan, modLegal,
   applyModInfo, resetMods, renderModBar, renderModsToggle, toggleModsWant, repaintMods, aiModPick,
+  // the defensive three, and the news channel that is the whole of their cost
+  OWN, OWN_EFFECTS, resolveShot, plantDecoy, patchCell, berthClear, moveHull,
+  freshNews, hasNews, takeNews, newsPayload, newsFrom, applyNews, takeNewsFrom,
+  performOwn, useOwnMod, ownCheck, ownCells, ownArmed, aiOwnMods,
+  saveOwn, loadOwn, clearOwn, renderModsInfo, openModsInfo, setModMin,
+  // score
+  SCORE, liveScore, scoreReport, loadScores, recordScore, renderCareer, renderScoreCard,
+  sunkValue, scoredList, scoredTotal, markScored, matchId,
 };
 boot();
 </script>

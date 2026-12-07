@@ -96,7 +96,7 @@ In a two-player room the sky belongs to the room, so either commander can change
 Stay out under the moon long enough and you may catch something falling across the sky. Very occasionally, rather a lot of it at once.
 
 ### Air units and living water
-- **Plane guard:** when the enemy carrier is one hit from going down, her escort helicopter takes off and circles over Enemy Waters. It stays over the board, never over the carrier itself, so it never gives away her position. It's still in the air when the finishing strike arrives, and one of the three sub-rockets breaks off and brings it down.
+- **Plane guard:** when the enemy carrier is one hit from going down, her escort helicopter takes off and circles over Enemy Waters. It stays over the board, never over the carrier itself, so it never gives away her position. The only signal sent between players is that the escort is up; hits never name the ship they found. It's still in the air when the finishing strike arrives, and one of the three sub-rockets breaks off and brings it down.
 - **Visitors:** now and then a helicopter lands on your own carrier, sits a while, and leaves.
 - **Blast–water interaction:** explosions punch a crater in the sea, throw up a column of water and send a wave rolling out.
 
@@ -119,17 +119,44 @@ Sinking the last ship on either side launches a **terminal payload**:
 The victory or defeat report appears only after the destruction has fully played out.
 
 ### Mods: optional extra ordnance
-Off by default. Turn them on at Command Entry, beside your commander name. The switch covers both battle rooms and solo matches against the Admiral AI. Arm a mod from the bar at the bottom of the screen (or keys **1–9**), and the pointer shows every cell the shot will cover before you commit.
+Off by default. Turn them on at Command Entry, beside your commander name. The switch covers both battle rooms and solo matches against the Admiral AI. Arm a mod from the bar at the bottom of the screen (or keys **1–9**), and the pointer shows every cell it will touch before you commit. **ⓘ** on the bar opens a briefing written from the mods actually loaded, and **▾** folds the bar down to a tally of what you have left.
 
-| Mod | Uses per match | What it does |
+**Aimed across the water:** these cost your turn, whether or not they fire anything. Information is never free.
+
+| Mod | Uses | What it does |
 |---|---|---|
 | ☢ **Recon Nuke** | 1 | A canister straight down onto one cell. The centre is a live strike that can hit, sink and end the match. The eight cells around it come back marked (open water or contact) without being spent. |
 | ◉ **Sonar Sweep** | 2 | A towed array down one row or column (**R** swings it). It reports **how many** of those ten cells hold hull, never which ones, and fires nothing. |
 
-- **Every mod costs your turn,** whether or not it fires anything. Information is never free.
-- **Fair loadouts:** in a room, mods are the host's choice when creating it, and both commanders carry the same loadout. The setting is locked once the room exists. Against the Admiral AI, the Admiral gets the same loadout as you.
-- **The defender still decides:** every mod is resolved on the machine that owns the water, like an ordinary shot. A Sonar Sweep's count is worked out there and only the number is sent, so positions never travel over the network. Uses are enforced on both ends, so a tampered copy of the game gets a plain miss.
-- **Make your own:** a mod is a single small JavaScript file in the [`mods/`](mods/) folder, describing which cells its shot covers and what the shooter learns. See [`mods/README.md`](mods/README.md) for how to add one.
+**Aimed at your own grid:** these are **free**, so you can use one and still fire on the same turn. You click them onto Friendly Fleet.
+
+| Mod | Uses | What it does |
+|---|---|---|
+| ⌾ **Decoy Buoy** | 1 | Moor a buoy on an empty cell of your own. The next round that lands there is ruled a **hit**, and the shooter can't tell the difference until their following shot brings the news. Moored beside real damage, it sends them hunting along an axis that isn't there. |
+| ✚ **Damage Control** | 1 | Patch one hit on a ship that's still afloat, so it needs one more round to sink. The square opens back up and your opponent is told which one. A secret repair would make that ship unsinkable. |
+| ⇄ **Scuttle & Reposition** | 1 | Move one undamaged ship to water neither side has fired into (**R** turns her). Your opponent is told that a hull moved, but not which one or where. |
+
+- **Fair loadouts:** in a room, mods are the host's choice when creating it, and both commanders carry the same loadout. The setting is locked once the room exists. Against the Admiral AI, the Admiral gets the same loadout as you, defensive mods included.
+- **The defender still decides:** every shot, with or without a mod, is resolved on the machine that owns the water. A Sonar Sweep's count is worked out there and only the number is sent, so positions never travel over the network. Defensive mods send nothing when used. The opponent only learns what they must (a decoy, a patch, or that a hull moved) on a later ruling. Uses are enforced on both ends, so a tampered copy of the game gets a plain miss.
+- **Make your own:** a mod is a single small JavaScript file in the [`mods/`](mods/) folder. An attacking mod describes which cells its shot covers and what the shooter learns. A defensive mod picks one of the game's built-in actions (decoy, repair or reposition). See [`mods/README.md`](mods/README.md) for how to add one.
+
+### Score and service record
+Your score climbs on the status strip as you earn it, and the after-action report breaks the total down line by line. Nothing is taken off for a miss; accuracy is paid as a bonus at the end instead.
+
+| When | Points |
+|---|---|
+| A hit | +100 |
+| Sinking a ship | +50 per cell (a destroyer is worth 100, a carrier 250) |
+| Your decoy buoy takes a round meant for a ship | +150 |
+| Damage control takes a hit back off the board | +75 |
+| End of match: accuracy | up to +1000 (62% accurate pays 620) |
+| Victory | +1000, plus +150 per ship still afloat, plus +20 for every shot under eighty you didn't need |
+
+A defeat keeps everything earned plus the accuracy bonus. If a decoy or a repair takes a hit back off your chart, those points go with it, so the total only counts what's actually true of the board.
+
+Your **service record** (battles played, battles won and best score) is kept on your device and shown at Command Entry. Solo and battle-room records are kept separately, since the Admiral and a human commander aren't the same opponent.
+
+### Six enemy doctrines (solo)
 
 ### Six enemy doctrines (solo)
 Choose one before a solo battle:
@@ -149,12 +176,12 @@ Every doctrine plays fair. It uses only shot results and announced sinkings, nev
 - **Drag** to orbit · **right-drag / Shift-drag** to pan · **wheel / pinch** to zoom.
 - Presets: Overview, Player Fleet, Enemy Waters, Tactical Top-Down, Zoom In/Out, **Fit to Screen** (keeps clear of the HUD) and Reset View.
 - **Esc / Space** reset the view · **R** rotates · **H** opens help · **M** mutes · **N** toggles moonlight.
-- With mods on: **1–9** arm a mod · **R** swings a Sonar Sweep between a row and a column · **Esc** stands it down.
+- With mods on: **1–9** arm a mod · **R** swings a Sonar Sweep between a row and a column, or turns a ship Scuttle has in hand · **Esc** stands it down.
 - Click-versus-drag protection: dragging, wiggling back to the start or using two fingers never fires a shot.
 
 ### Settings (⚙ cog)
-Every choice is saved on your device:
-- **Cinematics:** hit cam, bullet-time, the finishing-strike cinematic, air units, blast–water interaction, and anime overlays (letterbox bars, speed lines, title cards, tracking frame).
+Settings are grouped into tabs, and every choice is saved on your device:
+- **Cinematics:** launch spool-up, hit cam, bullet-time, the finishing-strike cinematic, air units, blast–water interaction, and anime overlays (letterbox bars, speed lines, title cards, tracking frame). **Launch spool-up** holds each rocket on the pad for half a second (shuddering, venting, thrusters building) before it climbs away, still accelerating at the top of its arc. It adds about half a second to every shot.
 - **Effects:** camera shake, screen flashes and impact frames, reduced motion, and particle detail (low / medium / high).
 - **Graphics:** soft shadows, performance mode (lower resolution) and ship idle motion.
 - **Interface:** coordinate tooltip, DIRECT HIT / MISS callouts, radar sweep, collapsing the fleet panel when battle starts, and locking panel positions.
