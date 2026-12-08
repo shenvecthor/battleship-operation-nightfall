@@ -337,7 +337,28 @@ body.reduced #track s{display:none}
 /* Follows Hide Panels like every other piece of HUD. The number keys still
    arm a mod while it is away, and the status line still says which. */
 body.panels-hidden #modBar{display:none}
+#modBar .mb-head,#modBar .mb-tail{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+#modBar .mb-head{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#modBar.dragging .mb-head{cursor:grabbing}
+#modBar.dragging{transition:none;box-shadow:0 18px 50px rgba(0,0,0,.6),0 0 0 1px rgba(62,230,210,.6)}
+body.lock-panels #modBar .mb-head{cursor:default}
+body.lock-panels #modBar .mb-grip{opacity:.25}
+/* Dragged at least once, so it no longer hangs off the bottom centre. */
+#modBar.placed{transform:none}
+#modBar .mb-grip{font-size:13px;line-height:1;color:#5f7cab;letter-spacing:-.1em}
 #modBar .mb-k{font:800 10px/1 var(--mono);letter-spacing:.22em;color:#7f9ad0;text-transform:uppercase;flex:0 0 auto}
+/* Stacked. The head and tail stay rows — the controls belong together however
+   the buttons themselves are laid out. */
+#modBar.vert{flex-direction:column;align-items:stretch;gap:8px;max-height:calc(100vh - 96px);overflow:auto}
+#modBar.vert .mb-head{justify-content:flex-start}
+#modBar.vert .mb-head .mb-sum{margin-left:auto}
+#modBar.vert .mb-tail{justify-content:flex-end}
+#modBar.vert #modList{flex-direction:column;flex-wrap:nowrap}
+#modBar.vert .mod-btn{justify-content:flex-start;width:100%}
+#modBar.vert .mod-btn .mn{flex:1 1 auto}
+#modBar.vert .mod-btn .ml{display:block}
+#modBar.vert #modHint{max-width:24ch;white-space:normal}
+#modBar.vert #modTurn{transform:rotate(90deg)}
 #modBar .mb-sq{flex:0 0 auto;width:22px;height:22px;border-radius:6px;cursor:pointer;border:1px solid rgba(132,176,255,.3);
   background:rgba(255,255,255,.04);color:#a8c0e8;font-size:12px;line-height:1;font-weight:800;display:grid;place-items:center;padding:0}
 #modBar .mb-sq:hover{border-color:rgba(170,200,255,.72);color:#eaf2ff}
@@ -374,6 +395,17 @@ body.panels-hidden #modBar{display:none}
   border:1px solid rgba(132,176,255,.3);background:linear-gradient(180deg,rgba(26,38,76,.7),rgba(8,13,30,.9));
   color:#cfe0ff;font:700 12px/1 var(--mono);letter-spacing:.06em;transition:border-color .15s,color .15s,box-shadow .15s,background .15s}
 .mod-btn .mi{font-size:15px;line-height:1}
+/* The keyboard shortcut, drawn as a key. It used to be a bare digit in front
+   of the name, sitting a few pixels from the pips that count what is left —
+   which made it read as a quantity. A keycap cannot be mistaken for one. */
+.mod-btn .mk{flex:0 0 auto;min-width:15px;padding:2px 3px;border-radius:4px;font:800 9px/1 var(--mono);
+  border:1px solid rgba(132,176,255,.34);background:rgba(255,255,255,.05);color:#8ea8da;text-align:center;letter-spacing:0}
+.mod-btn.own .mk{border-color:rgba(62,230,210,.3);color:#79c8bd}
+.mod-btn[aria-pressed="true"] .mk{border-color:rgba(255,186,90,.55);color:#ffcf96}
+.mod-btn.own[aria-pressed="true"] .mk{border-color:rgba(62,230,210,.6);color:#9df0e4}
+/* The uses, spelled out where there is room for words. */
+.mod-btn .ml{display:none;flex:0 0 auto;font:700 9.5px/1 var(--mono);letter-spacing:.1em;color:#8ea8da;text-transform:uppercase}
+.mod-btn.own .ml{color:#79c8bd}
 .mod-btn .mu{display:flex;gap:3px}
 .mod-btn .mu i{width:6px;height:6px;border-radius:50%;background:#8fb6ff;box-shadow:0 0 5px rgba(143,182,255,.8)}
 .mod-btn .mu i.spent{background:transparent;border:1px solid rgba(143,182,255,.35);box-shadow:none}
@@ -989,13 +1021,20 @@ body.oppgone #pvpBar{display:flex}
      nothing here names a mod. Arm one, then click a cell — on Enemy Waters
      for the ones aimed across, on Friendly Fleet for the ones aimed at us. -->
 <div id="modBar" class="hideable" hidden aria-label="Mods">
-  <button class="mb-sq" id="modMin" type="button" aria-expanded="true" aria-controls="modList" aria-label="Minimize the mod bar">▾</button>
-  <span class="mb-k">Mods</span>
-  <!-- What is left, for when the bar is folded away. -->
-  <span class="mb-sum" id="modSum" hidden></span>
+  <!-- The head is also the grip: grab it anywhere that is not a button. -->
+  <div class="mb-head" id="modGrip" title="Drag to move the mod bar">
+    <button class="mb-sq" id="modMin" type="button" aria-expanded="true" aria-controls="modList" aria-label="Minimize the mod bar">▾</button>
+    <span class="mb-grip" aria-hidden="true">⠿</span>
+    <span class="mb-k">Mods</span>
+    <!-- What is left, for when the bar is folded away. -->
+    <span class="mb-sum" id="modSum" hidden></span>
+  </div>
   <div id="modList" role="group" aria-label="Available mods"></div>
   <span id="modHint" aria-live="polite"></span>
-  <button class="mb-sq" id="modInfo" type="button" aria-haspopup="dialog" aria-label="What each mod does">ⓘ</button>
+  <div class="mb-tail">
+    <button class="mb-sq" id="modTurn" type="button" aria-label="Stack the mods vertically" title="Stack the mods vertically">⬍</button>
+    <button class="mb-sq" id="modInfo" type="button" aria-haspopup="dialog" aria-label="What each mod does">ⓘ</button>
+  </div>
 </div>
 
 <!-- ===================== MODS BRIEFING =====================
@@ -3255,9 +3294,13 @@ function renderModBar() {
       // other way: clicking one asks you for a cell of your own.
       b.className = 'mod-btn' + (d.side === 'own' ? ' own' : ''); b.type = 'button'; b.dataset.mod = d.id;
       b.setAttribute('aria-pressed', 'false');
-      b.innerHTML = `<span class="mi" aria-hidden="true"></span><span class="mn"></span><span class="mu" aria-hidden="true"></span>`;
+      /* The digit is the key that arms it, not a count — so it is drawn as a
+         key and kept away from the pips, which are the count. */
+      b.innerHTML = `<span class="mi" aria-hidden="true"></span><kbd class="mk" aria-hidden="true"></kbd>`
+        + `<span class="mn"></span><span class="ml" aria-hidden="true"></span><span class="mu" aria-hidden="true"></span>`;
       b.querySelector('.mi').textContent = d.icon;
-      b.querySelector('.mn').textContent = `${n + 1} ${d.name}`;
+      b.querySelector('.mk').textContent = String(n + 1);
+      b.querySelector('.mn').textContent = d.name;
       list.appendChild(b);
     });
   }
@@ -3266,7 +3309,12 @@ function renderModBar() {
     const left = MX.mine[d.id] || 0, armed = MX.armed === d.id;
     b.setAttribute('aria-pressed', String(armed));
     b.disabled = !left || G.busy || G.turn !== 'player';
-    b.setAttribute('aria-label', `${d.name} — ${left} of ${d.uses} left${armed ? ', armed' : ''}`);
+    // Both of these say the same thing the pips do, for anyone who would
+    // rather read it than count dots.
+    const uses = `${left} of ${d.uses} left`;
+    b.setAttribute('aria-label', `${d.name} — ${uses}${armed ? ', armed' : ''}. Press ${(Mods.all.indexOf(d) + 1)} to arm.`);
+    b.title = `${d.name} — ${uses} · press ${Mods.all.indexOf(d) + 1}`;
+    const lbl = b.querySelector('.ml'); if (lbl) lbl.textContent = uses;
     const pips = b.querySelector('.mu');
     if (pips.childElementCount !== d.uses) { pips.textContent = ''; for (let k = 0; k < d.uses; k++) pips.appendChild(document.createElement('i')); }
     [...pips.children].forEach((el, k) => el.classList.toggle('spent', k >= left));
@@ -3292,6 +3340,8 @@ function renderModBar() {
   // The armed class dims the ordinary pointer; a folded bar can never be armed.
   document.body.classList.toggle('armed', !!def);
   document.body.classList.toggle('arm-own', !!(def && def.side === 'own'));
+  // First time it is actually on screen: put it back where it was left.
+  restoreModBar();
 }
 
 /* ---------- arming ---------- */
@@ -6518,7 +6568,9 @@ const SETTING_DEFS = [
     { key: 'callouts', label: 'DIRECT HIT / MISS callouts', def: true },
     { key: 'radarSweep', label: 'Radar sweep animation', def: true },
     { key: 'autoCollapse', label: 'Collapse fleet panel when battle starts', def: true },
-    { key: 'lockPanels', label: 'Lock panel positions', desc: 'Stops panels from being dragged.', def: false },
+    { key: 'zoomCursor', label: 'Zoom toward the pointer', desc: 'The wheel and a pinch close in on whatever is under the pointer, holding that water still, instead of always closing in on the middle of the screen. Off, the middle of the screen is the anchor.', def: true },
+    { key: 'modVert', label: 'Stack the mod bar vertically', desc: 'Lays the mod buttons out in a column instead of a row. The bar itself can be dragged anywhere by its grip, whichever way it is laid out.', def: false },
+    { key: 'lockPanels', label: 'Lock panel positions', desc: 'Stops panels and the mod bar from being dragged.', def: false },
   ]],
   ['Audio', [
     { key: 'sound', label: 'Sound', def: true },
@@ -6535,6 +6587,17 @@ function applySettings() {
   setReduced(SET.reduced);
   document.body.classList.toggle('no-anime', !SET.anime);
   document.body.classList.toggle('lock-panels', !!SET.lockPanels);
+  const mbar = document.getElementById('modBar');
+  if (mbar) {
+    const turn = document.getElementById('modTurn'), grip = document.getElementById('modGrip');
+    mbar.classList.toggle('vert', !!SET.modVert);
+    if (grip) grip.title = SET.lockPanels ? 'Panel positions are locked in Settings' : 'Drag to move the mod bar';
+    if (turn) {
+      const next = SET.modVert ? 'Lay the mods out in a row' : 'Stack the mods vertically';
+      turn.setAttribute('aria-label', next); turn.title = next;
+    }
+    reclampModBar();
+  }
   Sound.setMuted(!SET.sound); Sound.setVolume(SET.volume / 100);
   Sound.setUiLevel((SET.uiVolume == null ? 60 : SET.uiVolume) / 100); syncSoundButton();
   if (!SET.tooltips) hideTip();
@@ -6613,6 +6676,8 @@ function placePanel(p, x, y) {
   const r = p.getBoundingClientRect(), minVisible = 60;
   x = clamp(x, -r.width + minVisible, innerWidth - minVisible); y = clamp(y, 0, innerHeight - 36);
   Object.assign(p.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
+  // The mod bar is centred by a transform until it is placed; the class drops it.
+  p.classList.add('placed');
 }
 function restoreLayout() {
   const L = loadLayout();
@@ -6621,29 +6686,59 @@ function restoreLayout() {
 function resetLayout() {
   saveLayout({});
   for (const p of document.querySelectorAll('.panel')) Object.assign(p.style, { left: '', top: '', right: '', bottom: '' });
+  const bar = $('#modBar');
+  if (bar) { Object.assign(bar.style, { left: '', top: '', right: '', bottom: '' }); bar.classList.remove('placed'); modBarPlaced = false; }
   onLayoutChange();
 }
+/**
+ * Drag something by a handle and remember where it was left. Shared by the
+ * four HUD panels and by the mod bar, which is why it takes the handle rather
+ * than looking for a `.panel-h`: the bar is gripped by its head.
+ * @param {HTMLElement} el what moves
+ * @param {HTMLElement} h what you grab it by
+ * @param {string} key its slot in the saved layout
+ */
+function makeDraggable(el, h, key) {
+  let drag = null;
+  h.addEventListener('pointerdown', e => {
+    if (SET.lockPanels || e.button > 0 || e.target.closest('button')) return;
+    const r = el.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false, id: e.pointerId };
+    try { h.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    e.preventDefault();
+  });
+  h.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved) { drag.moved = true; el.classList.add('dragging'); hideTip(); }
+    placePanel(el, e.clientX - drag.dx, e.clientY - drag.dy);
+  });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const moved = drag.moved; drag = null; el.classList.remove('dragging');
+    if (moved) { const r = el.getBoundingClientRect(), L = loadLayout(); L[key] = { x: r.left / innerWidth, y: r.top / innerHeight }; saveLayout(L); onLayoutChange(); }
+  };
+  h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+}
+/* The bar is hidden until a match with mods starts, and a hidden element has
+   no box to clamp a stored position against — so it is placed the first time
+   it is actually on screen rather than at boot. */
+let modBarPlaced = false;
+function restoreModBar() {
+  const bar = $('#modBar'); if (!bar || bar.hidden || modBarPlaced) return;
+  modBarPlaced = true;
+  const pos = loadLayout().modBar;
+  if (pos) placePanel(bar, pos.x * innerWidth, pos.y * innerHeight);
+}
+/** Turning it on its side changes its size, so whatever it was holding on to
+    at the edge of the screen has to be checked again. */
+function reclampModBar() {
+  const bar = $('#modBar');
+  if (!bar || bar.hidden || !bar.classList.contains('placed')) return;
+  const r = bar.getBoundingClientRect(); placePanel(bar, r.left, r.top);
+}
 function initDraggablePanels() {
-  for (const p of document.querySelectorAll('.panel')) {
-    const h = p.querySelector('.panel-h'); let drag = null;
-    h.addEventListener('pointerdown', e => {
-      if (SET.lockPanels || e.button > 0 || e.target.closest('button')) return;
-      const r = p.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false, id: e.pointerId };
-      try { h.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-      e.preventDefault();
-    });
-    h.addEventListener('pointermove', e => {
-      if (!drag || e.pointerId !== drag.id) return;
-      if (!drag.moved) { drag.moved = true; p.classList.add('dragging'); hideTip(); }
-      placePanel(p, e.clientX - drag.dx, e.clientY - drag.dy);
-    });
-    const end = e => {
-      if (!drag || e.pointerId !== drag.id) return;
-      const moved = drag.moved; drag = null; p.classList.remove('dragging');
-      if (moved) { const r = p.getBoundingClientRect(), L = loadLayout(); L[p.id] = { x: r.left / innerWidth, y: r.top / innerHeight }; saveLayout(L); onLayoutChange(); }
-    };
-    h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
-  }
+  for (const p of document.querySelectorAll('.panel')) makeDraggable(p, p.querySelector('.panel-h'), p.id);
+  const bar = $('#modBar'), grip = $('#modGrip');
+  if (bar && grip) makeDraggable(bar, grip, 'modBar');
   restoreLayout();
 }
 
@@ -6749,6 +6844,9 @@ function initHUD() {
   $('#modsInfoClose').addEventListener('click', () => closeModal('modsInfo'));
   $('#modsInfo').addEventListener('click', e => { if (e.target.id === 'modsInfo') closeModal('modsInfo'); });
   $('#modMin').addEventListener('click', () => setModMin(!modMin));
+  // Row or column. It lives in Settings like everything else, so the bar button
+  // and the checkbox are the same switch rather than two that can disagree.
+  $('#modTurn').addEventListener('click', () => { Sound.play('tab'); setSetting('modVert', !SET.modVert); });
   setModMin(modMin, true);
   document.querySelectorAll('.collapse-btn').forEach(b => b.addEventListener('click', () => { const id = b.dataset.collapse; Sound.play('tab'); setPanelCollapsed(id, !document.getElementById(id).classList.contains('collapsed')); }));
   $('#btnPanels').addEventListener('click', () => {
@@ -6829,7 +6927,7 @@ function initHUD() {
   wireInterfaceSounds();
   const unlock = () => Sound.unlock();
   addEventListener('pointerdown', unlock, { passive: true }); addEventListener('keydown', unlock);
-  addEventListener('resize', () => { restoreLayout(); if (R) R.resize(); });
+  addEventListener('resize', () => { restoreLayout(); reclampModBar(); if (R) R.resize(); });
   if (innerWidth < 820) { setPanelCollapsed('radarPanel', true); setPanelCollapsed('cameraPanel', true); }
   if (innerWidth < 520) setPanelCollapsed('logPanel', true);
 }
@@ -6954,7 +7052,8 @@ function attachGestures(el, h) {
     if (g) g.dist += Math.hypot(dx, dy);                       // total path length, not net displacement
     if (pts.size >= 2) {
       const s = pinchState();
-      if (pinch && s.d > 0 && pinch.d > 0) { h.onZoom && h.onZoom(pinch.d / s.d); h.onPan && h.onPan(s.cx - pinch.cx, s.cy - pinch.cy); }
+      // The pinch centre is the anchor, exactly as the pointer is for a wheel.
+      if (pinch && s.d > 0 && pinch.d > 0) { h.onZoom && h.onZoom(pinch.d / s.d, s.cx, s.cy); h.onPan && h.onPan(s.cx - pinch.cx, s.cy - pinch.cy); }
       pinch = s; return;
     }
     if (!g || g.multi) return;
@@ -6966,7 +7065,9 @@ function attachGestures(el, h) {
   };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('pointerleave', () => { if (!pts.size) h.onLeave && h.onLeave(); });
-  el.addEventListener('wheel', e => { e.preventDefault(); h.onZoom && h.onZoom(Math.exp(clamp(e.deltaY, -240, 240) * 0.0014)); }, { passive: false });
+  // The pointer goes with the zoom, so a renderer that wants to hold the water
+  // under it still has something to hold on to.
+  el.addEventListener('wheel', e => { e.preventDefault(); h.onZoom && h.onZoom(Math.exp(clamp(e.deltaY, -240, 240) * 0.0014), e.clientX, e.clientY); }, { passive: false });
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
 
@@ -9242,11 +9343,16 @@ function createThreeRenderer(THREE, host, cb) {
   }
 
   /* ---- picking & input ---- */
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new V3(0, 1, 0), -TOP), hp = new V3();
-  function pick(x, y) {
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new V3(0, 1, 0), -TOP), hp = new V3(), zp = new V3();
+  /** Where a screen point meets the water. Null if it never does — looking up. */
+  function groundAt(x, y, out) {
     const rect = canvas.getBoundingClientRect();
     ndc.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera); if (!ray.ray.intersectPlane(plane, hp)) return null;
+    ray.setFromCamera(ndc, camera);
+    return ray.ray.intersectPlane(plane, out) ? out : null;
+  }
+  function pick(x, y) {
+    if (!groundAt(x, y, hp)) return null;
     for (const side of ['player', 'enemy']) {
       if (boards[side] && boards[side].destroyed) continue;
       const lx = hp.x - BX[side] + 5, lz = hp.z + 5;
@@ -9262,7 +9368,22 @@ function createThreeRenderer(THREE, host, cb) {
       cam.g.t.addScaledVector(new V3(Math.cos(th), 0, -Math.sin(th)), -dx * wpp).addScaledVector(new V3(-Math.sin(th), 0, -Math.cos(th)), dy * wpp / Math.max(Math.cos(cam.ph), 0.35));
       cam.g.t.x = clamp(cam.g.t.x, -24, 24); cam.g.t.z = clamp(cam.g.t.z, -18, 18); cam.moved = true;
     },
-    onZoom: f => { cam.g.rad = clamp(cam.g.rad * f, 5, 160); cam.moved = true; },
+    /* Zoom toward the pointer. The orbit target sits on the water and so does
+       the point under the cursor, so holding that point still is one lerp:
+       everything on that plane is laid out around the target in proportion to
+       the orbit radius, so scaling the radius by k and the target's distance
+       from the anchor by the same k leaves the anchor where it was on screen.
+       Off the water — the pointer up in the sky — there is nothing to hold, so
+       it falls back to zooming on the middle. */
+    onZoom: (f, sx, sy) => {
+      const r0 = cam.g.rad, r1 = clamp(r0 * f, 5, 160);
+      if (r1 !== r0 && cb.settings().zoomCursor && sx != null && groundAt(sx, sy, zp)) {
+        const k = r1 / r0;
+        cam.g.t.x = clamp(zp.x + (cam.g.t.x - zp.x) * k, -24, 24);
+        cam.g.t.z = clamp(zp.z + (cam.g.t.z - zp.z) * k, -18, 18);
+      }
+      cam.g.rad = r1; cam.moved = true;
+    },
     onClick: (x, y) => { const h = pick(x, y); if (h) cb.onCellClick(h.side, h.r, h.c); },
     onHover: (x, y) => cb.onCellHover(pick(x, y), x, y),
     onLeave: () => cb.onCellHover(null, 0, 0),
@@ -9451,7 +9572,18 @@ function createCanvasRenderer(host, cb) {
     onGesture: () => cb.onGesture(),
     onOrbit: (dx, dy) => { vg.cx -= dx / vg.s; vg.cy -= dy / vg.s; moved = true; },
     onPan: (dx, dy) => { vg.cx -= dx / vg.s; vg.cy -= dy / vg.s; moved = true; },
-    onZoom: f => { vg.s = clamp(vg.s / f, 4, 200); moved = true; },
+    /* Zoom toward the pointer: hold the world point under it still across the
+       change of scale, which here is exact rather than an approximation. It is
+       worked out in goal space, not in the smoothed view, so a fast scroll
+       converges on the right place instead of chasing its own lag. */
+    onZoom: (f, sx, sy) => {
+      const s0 = vg.s, s1 = clamp(s0 / f, 4, 200);
+      if (s1 !== s0 && cb.settings().zoomCursor && sx != null) {
+        const r = canvas.getBoundingClientRect(), ox = sx - r.left - W / 2, oy = sy - r.top - H / 2;
+        vg.cx += ox / s0 - ox / s1; vg.cy += oy / s0 - oy / s1;
+      }
+      vg.s = s1; moved = true;
+    },
     onClick: (x, y) => { const h = pick(x, y); if (h) cb.onCellClick(h.side, h.r, h.c); },
     onHover: (x, y) => cb.onCellHover(pick(x, y), x, y),
     onLeave: () => cb.onCellHover(null, 0, 0),
