@@ -49,6 +49,12 @@
                            landH how high they stand (1 = as always).
                  sand      the cays. frond and trunk, the palms on them.
                  rock      the sea stacks. bird, the seabirds.
+                 ember     light coming OUT of bare rock rather than falling
+                           on it, banked along the foot of the far headlands
+                           and of any sea stack and gone by half height, with
+                           emberI how much (0..2.5). 0 everywhere but the
+                           volcanic theatre. This is what puts lava in the
+                           background rather than only in the water.
      props     the furniture. See the vocabulary below.
      day       the lit state.
      night     the same world by moonlight.
@@ -88,7 +94,7 @@
                boards is its entire world. Keep it in the same key as `sky`
                and switching renderers mid-match will not move the weather.
 
-   AND FOUR PARAMETERS OF CHARACTER, all 0..1, all 0 in Nightfall:
+   AND FIVE PARAMETERS OF CHARACTER, all 0..1, all 0 in Nightfall:
 
      haze      how far up the horizon dissolves into the fog. 0 is the band
                the sky has always had. Wind it up for humid air or ash.
@@ -101,6 +107,15 @@
                water rather than on its surface — an aurora, a volcano
                throwing its light up into the ash, the heat coming off a
                tropical sea. Small numbers: 0.05 is visible, 0.2 is a lot.
+     crust     how much of the sea is COOLED CRUST over molten rather than
+               water. The one parameter here that changes what the ocean
+               shader does rather than only what colour it comes out: above
+               0, most of the surface goes matte and nearly black and stops
+               reflecting the sky, and the light arrives instead along a
+               vein network that drifts, with dried plate lying over whole
+               stretches of it. Use `glow` for the colour of the molten and
+               `ember` for the same light on the rock. At 0 — every theatre
+               but one — not a line of that path runs.
 
    ---------------------------------------------------------------------
    THE PROP VOCABULARY

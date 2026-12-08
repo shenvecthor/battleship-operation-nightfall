@@ -1,16 +1,27 @@
 /* ---------------------------------------------------------------------
-   VOLCANIC — a sea under ash, lit from underneath.
+   VOLCANIC — a sea that has cooled over, and the thing underneath it.
 
-   The darkest theatre, and the only one where most of the light is coming
-   from the wrong direction. The key is a dull ember orange through the ash,
-   the sky is near-black overhead and dull red along the horizon, and the
-   glow — which every theatre has and most leave at nothing — is wound up
-   hard in a hot red: on the horizon in the sky, and in the body of the water
-   rather than on its surface, which is where something lighting the sea from
-   below would actually show.
+   The darkest theatre, and the only one where the sea is not water. It used
+   to be a red sea, which was the wrong idea twice over: a sheet of red is
+   not fire, it is a filter, and it made everything that happened on top of
+   it unreadable. What is here now is nearly black — matte plate, barely
+   reflecting the sky at all — with the molten showing through along a vein
+   network that DRIFTS, because the lava is under the crust and moving.
+   Dried plate lies over whole stretches of it, so the glow is occasional
+   rather than everywhere. That is what `crust` buys, and it is the only
+   parameter in the whole scene format that changes what the ocean shader
+   does rather than only what colour it comes out.
 
-   It gets DARKER at night rather than merely colder, and the glow gets
-   stronger, because a volcano does not care what time it is and is the only
+   The light follows from that. The key is weak — a dull ember through the
+   ash, and not much of it — while the FILL comes up and goes hot, because
+   in here the light is arriving from underneath; and the fill is the only
+   lamp in the rig pointing that way. The background does the same work:
+   black ridges standing higher than anywhere else, with an ember band
+   banked along the foot of every one of them, and a glow in the air just
+   above the horizon.
+
+   It gets darker at night rather than merely colder, and the molten gets
+   STRONGER, because a volcano does not care what time it is and is the only
    thing left once the sun has gone. Explosions read very differently in
    here: there is already fire in the water, so a shell going in reads as
    part of the place rather than as an event. That is the trade.
@@ -18,17 +29,20 @@
 export default {
   id: 'volcanic',
   name: 'Volcanic Rift',
-  blurb: 'Black water under ash, bare basalt teeth, and a glow from below that never goes out.',
+  blurb: 'Black crust over molten rock, bare basalt teeth, and a glow from below that never goes out.',
   sun: [-0.50, 0.12, -0.85],
   moon: [0.52, 0.30, -0.80],
-  /* Almost no wind — the air here is heavy with ash and goes nowhere — and
-     the ridges stand higher than anywhere else. Note what is NOT in the prop
-     list: there are no birds. Nothing works this water, and the empty sky is
-     doing as much as the colours are. */
+  /* Hardly any wind — the air is heavy with ash and goes nowhere, and a crust
+     does not take a swell anyway, which is most of why this sea reads as
+     solid. The ridges stand higher than anywhere else, and `ember` is the
+     band of light banked at the foot of all of them. Note what is NOT in the
+     prop list: there are no birds. Nothing works this water, and the empty
+     sky is doing as much as the colours are. */
   world: {
-    wind: 0.78, windDir: [-0.42, 0.91],
-    land: 0x17110f, landH: 1.7,
-    rock: 0x1a1412, bird: 0xb8a69c,
+    wind: 0.5, windDir: [-0.42, 0.91],
+    land: 0x0c0a09, landH: 1.7,
+    rock: 0x120e0d, bird: 0xb8a69c,
+    ember: 0xff5a18, emberI: 1.5,
   },
   props: [
     { kind: 'stacks', x: -30, z: -24, r: 5.5, n: 4, h: 8, rot: 0.3 },
@@ -38,23 +52,29 @@ export default {
     { kind: 'clouds', n: 18, y: 96, size: 110 },
   ],
   day: {
-    fog: 0x4a2a24,
-    key: 0xff8a3c, keyI: 2.0, keyPos: [-26, 28, -22],
-    hemiSky: 0x8a5a52, hemiGnd: 0x1c0c08, hemiI: 0.95,
-    fill: 0xff6a3a, fillI: 0.50, exposure: 1.08,
-    sky: { top: 0x180d14, mid: 0x4a2026, hor: 0xd4581e },
-    water: { deep: 0x100604, shallow: 0x3a1a14, skyH: 0xb24a20, skyT: 0x3a1a22 },
-    cloud: 0x6a4038, haze: 0.55, turb: 0.20, glow: 0xff4a14, glowI: 0.14,
-    grad2: [0x2a1018, 0x4c1d1e, 0x14070a],
+    fog: 0x1a0e0b,
+    /* Weak and high: the sun is not what is lighting this place. */
+    key: 0xff9a50, keyI: 1.25, keyPos: [-26, 28, -22],
+    hemiSky: 0x4a2a22, hemiGnd: 0x120806, hemiI: 0.55,
+    /* The up-light. Hot, and strong for a fill, because it is standing in for
+       a hundred square miles of glowing crack. */
+    fill: 0xff5a28, fillI: 0.42, exposure: 1.12,
+    sky: { top: 0x0a0708, mid: 0x1c100f, hor: 0x50201a },
+    /* Nearly black, and nearly matte. The crust path darkens this further and
+       kills most of the reflection on top of it — these are the colours of
+       the plate itself, not of a sea. */
+    water: { deep: 0x070403, shallow: 0x120b08, skyH: 0x241612, skyT: 0x14100f },
+    cloud: 0x4a2e28, haze: 0.60, turb: 0.10, glow: 0xff4a10, glowI: 0.16, crust: 0.88,
+    grad2: [0x0b0809, 0x24110e, 0x0a0504],
   },
   night: {
-    fog: 0x1a0e12,
-    key: 0xffb074, keyI: 0.85, keyPos: [20, 26, -28],
-    hemiSky: 0x5a3340, hemiGnd: 0x0a0406, hemiI: 0.50,
-    fill: 0x8c3a2e, fillI: 0.34, exposure: 1.20,
-    sky: { top: 0x01020a, mid: 0x120814, hor: 0x3a1410 },
-    water: { deep: 0x050102, shallow: 0x1e0a08, skyH: 0x3a160e, skyT: 0x100616 },
-    cloud: 0x2a1410, haze: 0.30, turb: 0.14, glow: 0xff3a0c, glowI: 0.20,
-    grad2: [0x0e0410, 0x240c10, 0x050104],
+    fog: 0x0c0607,
+    key: 0xffa268, keyI: 0.45, keyPos: [20, 26, -28],
+    hemiSky: 0x33201c, hemiGnd: 0x060303, hemiI: 0.34,
+    fill: 0xff4e1c, fillI: 0.50, exposure: 1.22,
+    sky: { top: 0x010101, mid: 0x0c0605, hor: 0x33120c },
+    water: { deep: 0x030101, shallow: 0x0a0504, skyH: 0x180a07, skyT: 0x080404 },
+    cloud: 0x1e1210, haze: 0.34, turb: 0.08, glow: 0xff3a08, glowI: 0.22, crust: 0.95,
+    grad2: [0x050303, 0x180a08, 0x030101],
   },
 };

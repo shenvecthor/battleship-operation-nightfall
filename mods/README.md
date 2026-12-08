@@ -136,6 +136,21 @@ water, so a Sonar Sweep does not close the window: buying a count down one row
 and then gambling inside it is legal, and is the only skill an Act of God will
 ever allow.
 
+**An opening window is offered once, and that is a UI concern, not a rule.**
+The bar writes `opening salvo only` on the button, which is the right thing to
+say and the wrong moment to say it — nobody reads a button they have not yet
+been given a reason to look at, and for this one the reason arrives and leaves
+in the same move. So at battle stations the game puts a glow against the bar
+naming the mod, with an **Arm it** and a dismiss. It waits for the turn to
+actually be the local commander's, times itself out, goes away the moment
+anything is armed, and goes away with the window when a round is fired. It
+answers to nothing: `offerOpening()` reads the board and the loadout and
+decides for itself whether there is anything to offer, which is why a mod
+added to this folder with `window: 'opening'` is advertised without a line
+being written for it. Arming from the glow goes through `armMod` like any
+other route, so every rule about turns, uses and windows is still checked in
+exactly one place.
+
 **A smite is the one thing a description may ask for across the water.** Every
 other enemy-side mod only describes cells; `smite: true` asks the game to take
 a whole hull instead of a cell, which the game does in `smiteAt` — every cell

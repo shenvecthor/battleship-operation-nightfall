@@ -96,7 +96,7 @@ Pick a **Theatre** at Command Entry, beside your commander name. The sky behind 
 | **Nightfall** (default) | The North Atlantic at dusk: open ocean. Built into the page, so it's always available. |
 | **Caribbean** | A high near-white sun, rich sapphire-to-azure water over sand, four palm-covered sandbars (cays) whose palms sway in a trade wind, two flocks of seabirds, and a drifting cloud deck. |
 | **Icelandic Shelf** | A raking low sun, a bone-white horizon, a cold green-grey sea, basalt sea stacks, and an aurora after dark. |
-| **Volcanic Rift** | Ash overhead, an ember-orange sun, the sea lit red from underneath, black ridges, and nothing alive in the sky. |
+| **Volcanic Rift** | Ash overhead and a weak ember sun. The sea is a near-black cooled crust with molten rock drifting through its cracks, the light comes up from below, lava glows along the foot of the black ridges, and nothing is alive in the sky. |
 
 - **Every theatre has its own night,** so Moonlight still works wherever you fight. A tropical night isn't just a darker North Atlantic one.
 - **Wind and scenery:** each theatre has its own breeze, which drives the swell, the palms, the clouds and the birds together. The scenery is weather only: nothing in it can be targeted, and it never gets in the way of a shot. Scenery can be switched off in Settings (Graphics → **Theatre scenery**), which keeps the theatre's colours and light but leaves open ocean, and is a little cheaper to draw.
@@ -153,6 +153,7 @@ Off by default. Turn them on at Command Entry, beside your commander name. The s
 | ✚ **Damage Control** | 1 | Patch one hit on a ship that's still afloat, so it needs one more round to sink. The square opens back up and your opponent is told which one. A secret repair would make that ship unsinkable. |
 | ⇄ **Scuttle & Reposition** | 1 | Move one undamaged ship to water neither side has fired into (**R** turns her). Your opponent is told that a hull moved, but not which one or where. |
 
+- **Opening-salvo reminder:** Act of God only works before the first shot, so at battle stations a glow by the mods bar names it with **Arm it** and dismiss buttons. It waits for your turn, fades on its own, and disappears once anything is armed or the first round is fired.
 - **Fair loadouts:** in a room, mods are the host's choice when creating it, and both commanders carry the same loadout. The setting is locked once the room exists. Against the Admiral AI, the Admiral gets the same loadout as you, defensive mods included.
 - **The defender still decides:** every shot, with or without a mod, is resolved on the machine that owns the water. A Sonar Sweep's count is worked out there and only the number is sent, so positions never travel over the network. Defensive mods send nothing when used. The opponent only learns what they must (a decoy, a patch, or that a hull moved) on a later ruling. Uses are enforced on both ends, so a tampered copy of the game gets a plain miss.
 - **Make your own:** a mod is a single small JavaScript file in the [`mods/`](mods/) folder. An attacking mod describes which cells its shot covers and what the shooter learns. A defensive mod picks one of the game's built-in actions (decoy, repair or reposition). See [`mods/README.md`](mods/README.md) for how to add one.

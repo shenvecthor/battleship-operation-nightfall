@@ -368,6 +368,37 @@ body.lock-panels #modBar .mb-grip{opacity:.25}
 #modBar.min #modList,#modBar.min #modHint{display:none}
 #modBar.min{padding:5px 9px}
 #modBar.min #modMin{transform:rotate(180deg)}
+/* The opening-salvo offer. Placed in script against the bar's own rectangle,
+   so it follows the bar wherever it has been dragged; the arrow flips when
+   there is no room above. Amber, because nothing else on the HUD is — it has
+   to be noticed before it is read. */
+#modNudge{position:fixed;z-index:27;display:flex;align-items:center;gap:10px;max-width:min(430px,calc(100vw - 20px));
+  padding:9px 10px 9px 12px;border-radius:12px;border:1px solid rgba(255,186,90,.6);
+  background:linear-gradient(180deg,rgba(48,30,6,.95),rgba(18,10,2,.96));
+  animation:nudgeGlow 2.1s ease-in-out infinite}
+#modNudge[hidden]{display:none}
+#modNudge.show{animation:nudgeIn .36s cubic-bezier(.2,1.5,.36,1) both,nudgeGlow 2.1s ease-in-out .36s infinite}
+#modNudge::after{content:'';position:absolute;left:50%;bottom:-6px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);
+  background:rgba(18,10,2,.96);border-right:1px solid rgba(255,186,90,.6);border-bottom:1px solid rgba(255,186,90,.6)}
+#modNudge.below::after{bottom:auto;top:-6px;background:rgba(48,30,6,.95);
+  border:0;border-left:1px solid rgba(255,186,90,.6);border-top:1px solid rgba(255,186,90,.6)}
+#modNudge .nd-ic{flex:0 0 auto;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:17px;color:#fff0cc;
+  border:1px solid rgba(255,196,110,.55);background:radial-gradient(circle at 50% 35%,rgba(255,190,90,.35),rgba(60,30,0,.6));
+  text-shadow:0 0 12px rgba(255,180,70,.9)}
+#modNudge .nd-txt{min-width:0;display:flex;flex-direction:column;gap:2px}
+#modNudge .nd-nm{font:800 12px/1.25 var(--font);letter-spacing:.04em;color:#ffe6b4}
+#modNudge .nd-sub{font:600 10.5px/1.4 var(--mono);letter-spacing:.02em;color:#ceb28c;font-style:normal}
+#modNudge .nd-x{flex:0 0 auto;width:20px;height:20px;border-radius:5px;padding:0;cursor:pointer;display:grid;place-items:center;
+  border:1px solid rgba(255,186,90,.3);background:rgba(255,255,255,.04);color:#d6b98e;font-size:10px;line-height:1}
+#modNudge .nd-x:hover{border-color:rgba(255,206,130,.75);color:#fff2da}
+@keyframes nudgeIn{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes nudgeGlow{0%,100%{box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 0 1px rgba(255,186,90,.12),0 0 20px rgba(255,160,40,.22)}
+  50%{box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 0 1px rgba(255,206,130,.32),0 0 40px rgba(255,170,50,.5)}}
+/* Follows Hide Panels like the bar it points at, and stops breathing when
+   motion is turned down — it is still amber, and still says the same thing. */
+body.reduced #modNudge,body.reduced #modNudge.show{animation:none;box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 26px rgba(255,170,50,.34)}
+body.panels-hidden #modNudge{display:none}
+@media (prefers-reduced-motion:reduce){#modNudge,#modNudge.show{animation:none}}
 /* the briefing */
 #modsInfo .card{width:min(680px,100%)}
 .mi-lede{margin:10px 0 2px;font-size:12.5px;line-height:1.55;color:var(--mute)}
@@ -1053,6 +1084,18 @@ body.oppgone #pvpBar{display:flex}
     <button class="mb-sq" id="modTurn" type="button" aria-label="Stack the mods vertically" title="Stack the mods vertically">⬍</button>
     <button class="mb-sq" id="modInfo" type="button" aria-haspopup="dialog" aria-label="What each mod does">ⓘ</button>
   </div>
+</div>
+
+<!-- The opening-salvo offer. One mod in the loadout has a window made of the
+     board rather than a counter, so opening fire throws it away without it
+     ever having been mentioned. This is the mention: it points at the bar
+     wherever the bar has been dragged to, and it answers to nothing — it
+     takes itself away whether it is used or not. -->
+<div id="modNudge" hidden role="status">
+  <span class="nd-ic" aria-hidden="true"></span>
+  <span class="nd-txt"><b class="nd-nm"></b><i class="nd-sub"></i></span>
+  <button class="btn sm warn" id="nudgeArm" type="button">Arm it</button>
+  <button class="nd-x" id="nudgeNo" type="button" aria-label="Dismiss — the mod stays in the bar" title="Dismiss">✕</button>
 </div>
 
 <!-- ===================== MODS BRIEFING =====================
@@ -3178,8 +3221,11 @@ function toggleNight() {
      clouds  {n, y, size}            a cloud deck drifting on the breeze
 
    Everything else here is palette: colours, light intensities, the bearing
-   of the sun and the moon, and four parameters of character — haze on the
-   horizon, turbidity in the water, and a coloured glow with its strength. */
+   of the sun and the moon, and five parameters of character — haze on the
+   horizon, turbidity in the water, a coloured glow with its strength, and
+   crust, which is how much of the sea is cooled over molten rather than
+   water. Only the last one changes what the ocean shader does rather than
+   only what colour it comes out; at 0 that whole path is skipped. */
 const SCENE_DEFAULT = {
   id: 'nightfall',
   name: 'Nightfall',
@@ -3193,6 +3239,11 @@ const SCENE_DEFAULT = {
     wind: 1, windDir: [0.8, 0.6],
     land: 0x241f30, landH: 1,
     sand: 0xe8d8b0, frond: 0x4f8f3c, trunk: 0x8a6b4a, rock: 0x2a2630, bird: 0xf0f4f8,
+    /* Light coming out of the land rather than falling on it, banked at the
+       foot of the far headlands and of any bare rock in the near field. At 0
+       the rock is lit by the sky like everything else, which is what every
+       theatre but the volcanic one wants. */
+    ember: 0xff4a14, emberI: 0,
   },
   props: [],                               // Nightfall is open ocean, and stays so
   day: {
@@ -3202,7 +3253,7 @@ const SCENE_DEFAULT = {
     fill: 0x7d9be0, fillI: 0.6, exposure: 1.1,
     sky: { top: 0x070b26, mid: 0x33295a, hor: 0xf08a5e },
     water: { deep: 0x041019, shallow: 0x0f3142, skyH: 0xd97c62, skyT: 0x2b2a58 },
-    cloud: 0x7a5c74, haze: 0, turb: 0, glow: 0x000000, glowI: 0,
+    cloud: 0x7a5c74, haze: 0, turb: 0, glow: 0x000000, glowI: 0, crust: 0,
     grad2: [0x2b2449, 0x14213a, 0x05111c],
   },
   night: {
@@ -3212,7 +3263,7 @@ const SCENE_DEFAULT = {
     fill: 0x3f5a8c, fillI: 0.3, exposure: 1.22,
     sky: { top: 0x01030c, mid: 0x070f28, hor: 0x16284a },
     water: { deep: 0x010509, shallow: 0x071c2c, skyH: 0x1a2746, skyT: 0x0a1130 },
-    cloud: 0x1d2742, haze: 0, turb: 0, glow: 0x000000, glowI: 0,
+    cloud: 0x1d2742, haze: 0, turb: 0, glow: 0x000000, glowI: 0, crust: 0,
     grad2: [0x05081c, 0x070f26, 0x01030a],
   },
 };
@@ -3258,6 +3309,10 @@ const Scenes = (() => {
       cloud: hexOf(s.cloud, base.cloud),
       haze: clamp(num(s.haze, base.haze), 0, 1), turb: clamp(num(s.turb, base.turb), 0, 1),
       glow: hexOf(s.glow, base.glow), glowI: clamp(num(s.glowI, base.glowI), 0, 1),
+      /* How much of the sea is cooled crust with molten moving under it, rather
+         than water. At 0 — every theatre but one — not a line of the crust path
+         in the ocean shader runs, and the sea is exactly the sea it always was. */
+      crust: clamp(num(s.crust, base.crust), 0, 1),
       grad2: Array.isArray(s.grad2) && s.grad2.length === 3 ? s.grad2.map((v, i) => hexOf(v, base.grad2[i])) : base.grad2.slice(),
     };
   }
@@ -3273,6 +3328,7 @@ const Scenes = (() => {
       land: hexOf(s.land, b.land), landH: clamp(num(s.landH, b.landH), 0.15, 3),
       sand: hexOf(s.sand, b.sand), frond: hexOf(s.frond, b.frond),
       trunk: hexOf(s.trunk, b.trunk), rock: hexOf(s.rock, b.rock), bird: hexOf(s.bird, b.bird),
+      ember: hexOf(s.ember, b.ember), emberI: clamp(num(s.emberI, b.emberI), 0, 2.5),
     };
   }
   /** One prop, clamped field by field against PROP_RULES. A prop asking for
@@ -3633,6 +3689,7 @@ function resetMods() {
   MX.armed = null; MX.axis = 'row';
   OWN.ship = null; OWN.horiz = true;
   document.body.classList.remove('armed');
+  hideNudge();
 }
 /* ---------- folded away ---------- */
 let modMin = false;
@@ -3722,6 +3779,95 @@ function renderModBar() {
   document.body.classList.toggle('arm-own', !!(def && def.side === 'own'));
   // First time it is actually on screen: put it back where it was left.
   restoreModBar();
+  /* Nothing left that can only go now — spent, or the window shut behind it.
+     The offer goes with it rather than sitting there offering nothing. */
+  if (!$('#modNudge').hidden && !openingMods().length) hideNudge();
+  else placeNudge();                             // the bar may have changed shape under it
+}
+
+/* ---------- the opening-salvo offer ----------
+   One mod in the loadout has a window made of the board rather than a
+   counter: it has to be called down before a single round goes into their
+   water. The button says "opening salvo only", which is the right thing to
+   say and the wrong moment to say it — nobody reads a button they have not
+   yet been given a reason to look at, and the reason arrives and leaves in
+   the same move.
+
+   So it is offered once, at battle stations: a glow against the bar with
+   the mod's own name on it, an Arm it, and a dismiss. Nothing waits for an
+   answer. It times out, arming anything takes it away, and the first round
+   fired takes it away along with the window it was about. */
+let nudgeT = 0;
+/** Mods that can only go now: carried, unspent, and still inside their window. */
+const openingMods = () => (modsAvailable() ? Mods.all : []).filter(
+  d => d.window === 'opening' && (MX.mine[d.id] || 0) > 0 && modWindowOpen(d));
+function hideNudge() {
+  if (nudgeT) { clearTimeout(nudgeT); nudgeT = 0; }
+  const el = $('#modNudge'); if (!el) return;
+  el.hidden = true; el.classList.remove('show', 'below');
+}
+/**
+ * Sit it against the bar it is pointing at — read off the bar's own
+ * rectangle, so a bar that has been dragged across the screen takes the
+ * offer with it — and keep the whole card on screen. Above by default;
+ * below when there is no room above, which is the only case the arrow has
+ * to be told about.
+ */
+function placeNudge() {
+  const el = $('#modNudge'), bar = $('#modBar');
+  /* offsetParent rather than `hidden`: Hide Panels takes the bar away with
+     display, and a rectangle of zeros would park the card in the corner. */
+  if (!el || !bar || el.hidden || !bar.offsetParent) return;
+  const b = bar.getBoundingClientRect(), n = el.getBoundingClientRect();
+  const gap = 12, pad = 8;
+  const below = b.top - n.height - gap < pad;
+  el.classList.toggle('below', below);
+  const x = clamp(b.left + b.width / 2 - n.width / 2, pad, Math.max(pad, window.innerWidth - n.width - pad));
+  const y = below ? b.bottom + gap : b.top - n.height - gap;
+  el.style.left = `${Math.round(x)}px`;
+  el.style.top = `${Math.round(clamp(y, pad, Math.max(pad, window.innerHeight - n.height - pad)))}px`;
+}
+/**
+ * Offer it, if there is anything to offer.
+ *
+ * Waits out the Battle Stations banner first, then waits for the turn to
+ * actually be ours — a room where the opponent opens does not close the
+ * window, so the offer is still true, it just cannot be taken yet. Keyed on
+ * the game token so a match that ended during the wait cannot pop one over
+ * the result, and re-checked against the board on the way out, so a round
+ * fired in the meantime cancels it rather than offering a shut window.
+ *
+ * @param {number} [delay] ms to hold off — long enough for the banner to clear.
+ */
+function offerOpening(delay = 2600) {
+  hideNudge();
+  if (!modsLive() || !openingMods().length) return;
+  const tok = G.token, id = openingMods()[0].id, giveUp = performance.now() + 90000;
+  const tick = () => {
+    nudgeT = 0;
+    if (G.token !== tok || !modsLive() || !openingMods().some(d => d.id === id)) return;
+    // Not our move yet. Come back for it; the window cannot shut while we wait.
+    if (G.busy || G.turn !== 'player' || !$('#modBar').offsetParent) {
+      if (performance.now() < giveUp) nudgeT = setTimeout(tick, 1500);
+      return;
+    }
+    const def = Mods.get(id), el = $('#modNudge');
+    if (!def || !el) return;
+    el.querySelector('.nd-ic').textContent = def.icon;
+    el.querySelector('.nd-nm').textContent = `${def.name} — now, or not at all`;
+    el.querySelector('.nd-sub').textContent = `${def.tip} · the window shuts the moment a round goes into their water`;
+    el.dataset.mod = id;
+    el.hidden = false;
+    restartAnim(el, 'show');
+    /* Measured after it is on screen, and again on the next frame: the first
+       pass is enough for the arrow, the second catches the width once the
+       font has settled. */
+    placeNudge(); requestAnimationFrame(placeNudge);
+    Sound.play('notify');
+    announce(`${def.name} is available on the opening salvo only`);
+    nudgeT = setTimeout(hideNudge, 14000);
+  };
+  nudgeT = setTimeout(tick, Math.max(0, delay));
 }
 
 /* ---------- arming ---------- */
@@ -3733,6 +3879,7 @@ function armMod(id) {
   if (!(MX.mine[id] > 0)) { Sound.play('error'); log(`No ${def.name} left — one loadout per match.`, 'sys'); return; }
   if (!modWindowOpen(def)) { Sound.play('error'); log(`${def.name} can only be called down before the first round goes into their water. That moment has gone.`, 'sys'); return; }
   MX.armed = id;
+  hideNudge();                                  // offered, taken; it has said its piece
   OWN.ship = null; OWN.horiz = true;
   Sound.unlock(); Sound.play('modArm');
   const own = def.side === 'own';
@@ -4398,6 +4545,7 @@ function startBattle() {
   if (MX.on) log(`Mods active — ${Mods.all.map(d => `${d.name} ×${d.uses}`).join(', ')}. The Admiral carries the same.`, 'sys');
   Sound.play('ready');
   if (R && R.heloVisit) R.heloVisit(G.player);
+  offerOpening();
 }
 /**
  * Stereo placement for combat sounds, matching the boards on screen: the
@@ -4937,6 +5085,7 @@ function beginPvpBattle() {
   if (R.heloVisit) R.heloVisit(G.player);
   if (G.turn !== 'player') setStatus('Opponent’s turn — brace for incoming fire', 'enemy');
   startBattleWatchdog();
+  offerOpening();
 }
 
 /* ---------- my shot: publish a coordinate, await the opponent's ruling ---------- */
@@ -6445,6 +6594,10 @@ async function resumeSession(sess) {
   // We owe the opponent a ruling on their last shot. Hand it to the ordinary
   // authority path, which knows how to rule on a mod as well as a round.
   if (toResolve) enqueue(() => pvpDefend(toResolve.key, toResolve.move));
+  /* A refresh before we had fired a round comes back with the window still
+     open, and nothing on screen would say so. It checks the replayed board
+     for itself, so a match already under way is silent. */
+  offerOpening(1800);
 }
 
 /**
@@ -7396,6 +7549,17 @@ function initHUD() {
   // Row or column. It lives in Settings like everything else, so the bar button
   // and the checkbox are the same switch rather than two that can disagree.
   $('#modTurn').addEventListener('click', () => { Sound.play('tab'); setSetting('modVert', !SET.modVert); });
+  /* The opening-salvo offer. Arm it takes the ordinary arming path, so every
+     rule about turns, uses and windows is checked in exactly one place. */
+  $('#nudgeArm').addEventListener('click', () => {
+    const id = $('#modNudge').dataset.mod;
+    hideNudge();
+    if (id) armMod(id);
+  });
+  $('#nudgeNo').addEventListener('click', () => { Sound.play('tab'); hideNudge(); });
+  /* Grabbing the bar takes the offer down rather than dragging the screen out
+     from under it — it is pinned to the bar's rectangle, not to the bar. */
+  $('#modGrip').addEventListener('pointerdown', hideNudge);
   setModMin(modMin, true);
   document.querySelectorAll('.collapse-btn').forEach(b => b.addEventListener('click', () => { const id = b.dataset.collapse; Sound.play('tab'); setPanelCollapsed(id, !document.getElementById(id).classList.contains('collapsed')); }));
   $('#btnPanels').addEventListener('click', () => {
@@ -7476,7 +7640,7 @@ function initHUD() {
   wireInterfaceSounds();
   const unlock = () => Sound.unlock();
   addEventListener('pointerdown', unlock, { passive: true }); addEventListener('keydown', unlock);
-  addEventListener('resize', () => { restoreLayout(); reclampModBar(); if (R) R.resize(); });
+  addEventListener('resize', () => { restoreLayout(); reclampModBar(); placeNudge(); if (R) R.resize(); });
   if (innerWidth < 820) { setPanelCollapsed('radarPanel', true); setPanelCollapsed('cameraPanel', true); }
   if (innerWidth < 520) setPanelCollapsed('logPanel', true);
 }
@@ -7705,7 +7869,7 @@ function createThreeRenderer(THREE, host, cb) {
     fog: new Col(), key: new Col(), keyI: 1, keyPos: new V3(),
     hemiSky: new Col(), hemiGnd: new Col(), hemiI: 1,
     fillC: new Col(), fillI: 1, exposure: 1,
-    cloud: new Col(), haze: 0, turb: 0, glow: new Col(), glowI: 0,
+    cloud: new Col(), haze: 0, turb: 0, glow: new Col(), glowI: 0, crust: 0,
   });
   const DUSK = blankState(), NIGHT = blankState();
   function loadState(dst, src) {
@@ -7714,16 +7878,21 @@ function createThreeRenderer(THREE, host, cb) {
     dst.fillC.setHex(src.fill); dst.fillI = src.fillI; dst.exposure = src.exposure;
     dst.cloud.setHex(src.cloud);
     dst.haze = src.haze; dst.turb = src.turb; dst.glow.setHex(src.glow); dst.glowI = src.glowI;
+    dst.crust = src.crust;
   }
   loadState(DUSK, SCN.day); loadState(NIGHT, SCN.night);
-  /* The four parameters of character, which the shaders take as SINGLE
+  /* The five parameters of character, which the shaders take as SINGLE
      uniforms rather than as a day/night pair: haze on the horizon, turbidity
-     in the water, and a coloured glow with its strength. The colour pairs in
-     the shaders predate all this and are crossfaded in GLSL; these four are
-     crossfaded out here, on the CPU, alongside the lights, the fog and the
-     exposure. One deliberate inconsistency, and the reason is that it meant
-     not a line of the existing GLSL had to move. */
+     in the water, a coloured glow with its strength, and crust. The colour
+     pairs in the shaders predate all this and are crossfaded in GLSL; these
+     five are crossfaded out here, on the CPU, alongside the lights, the fog
+     and the exposure. One deliberate inconsistency, and the reason is that it
+     meant not a line of the existing GLSL had to move. */
   const hazeU = { value: 0 }, turbU = { value: 0 }, glowU = { value: new Col(0x000000) }, glowIU = { value: 0 };
+  /* Cooled crust over molten, and the one of the five that gates real work:
+     the vein field in the ocean shader is behind `if (uCrust > 0.001)`, so
+     every other theatre pays one comparison for it and nothing else. */
+  const crustU = { value: 0 };
   /* The breeze. It scales the swell and the detail on it, and at 1 — which is
      what Nightfall asks for — the sea is exactly the sea it always was. The
      blast displacement is deliberately NOT scaled by it: a shell moves the
@@ -7752,6 +7921,7 @@ function createThreeRenderer(THREE, host, cb) {
     turbU.value = DUSK.turb + (NIGHT.turb - DUSK.turb) * k;
     glowU.value.copy(DUSK.glow).lerp(NIGHT.glow, k);
     glowIU.value = DUSK.glowI + (NIGHT.glowI - DUSK.glowI) * k;
+    crustU.value = DUSK.crust + (NIGHT.crust - DUSK.crust) * k;
     cloudC.copy(DUSK.cloud).lerp(NIGHT.cloud, k);
     if (moonGroup) {
       moonGroup.visible = k > 0.002;
@@ -7800,6 +7970,7 @@ function createThreeRenderer(THREE, host, cb) {
     if (propsReady) {
       applyLand(def);
       sandMat.color.setHex(def.world.sand); rockMat.color.setHex(def.world.rock);
+      emberOn(rockMat, def);
       trunkMat.color.setHex(def.world.trunk); frondMat.color.setHex(def.world.frond);
       birdMat.color.setHex(def.world.bird);
       buildProps();
@@ -8146,14 +8317,27 @@ function createThreeRenderer(THREE, host, cb) {
       uDeepN: { value: new Col() }, uShallowN: { value: new Col() },
       uSkyHN: { value: new Col() }, uSkyTN: { value: new Col() },
       uSun: { value: sunDir }, uMoon: { value: moonDir }, uNight: nightU,
-      uTurb: turbU, uGlow: glowU, uGlowI: glowIU, uWind: windU,
+      uTurb: turbU, uGlow: glowU, uGlowI: glowIU, uWind: windU, uCrust: crustU,
       uFog: { value: FOG }, uFogNear: { value: 50 }, uFogFar: { value: 330 }, uBlast: blastU, uBlastOn: blastOnU },
     vertexShader: `uniform float uTime, uWind; varying vec3 vW;
       ${BLAST_GLSL}
       float wave(vec2 p){ return sin(p.x*0.16+uTime*0.7)*0.16 + sin(p.y*0.21-uTime*0.9)*0.13 + sin((p.x+p.y)*0.11+uTime*0.5)*0.12; }
       void main(){ vec4 w = modelMatrix*vec4(position,1.0); w.y += wave(w.xz)*uWind + blastH(w.xz); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform float uTime, uFogNear, uFogFar, uNight, uTurb, uGlowI, uWind; uniform vec3 uDeep,uShallow,uSkyH,uSkyT,uDeepN,uShallowN,uSkyHN,uSkyTN,uSun,uMoon,uFog,uGlow; varying vec3 vW;
+    fragmentShader: `uniform float uTime, uFogNear, uFogFar, uNight, uTurb, uGlowI, uWind, uCrust; uniform vec3 uDeep,uShallow,uSkyH,uSkyT,uDeepN,uShallowN,uSkyHN,uSkyTN,uSun,uMoon,uFog,uGlow; varying vec3 vW;
       ${BLAST_GLSL}
+      /* Value noise, for the crust path only. Cheap on purpose: it is two
+         hashes and a smoothstep, and it is the whole basis of the vein
+         network — a lava field is not a texture here, it is arithmetic. */
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+        return mix(mix(h21(i), h21(i+vec2(1.0,0.0)), f.x),
+                   mix(h21(i+vec2(0.0,1.0)), h21(i+vec2(1.0,1.0)), f.x), f.y); }
+      /* The seam of a noise field, drawn thin. Where the field crosses its own
+         mean there is a line, and a line is what a crack is: everything either
+         side of it is plate, and the plate is where the light does not get out. */
+      float seam(vec2 p){
+        float n = vn(p)*0.62 + vn(p*2.3 + 19.7)*0.38;
+        return pow(1.0 - smoothstep(0.0, 0.075, abs(n - 0.5)), 1.5); }
       vec2 grad(vec2 p, float det){ vec2 g = vec2(0.0);
         g.x += 0.0256*cos(p.x*0.16+uTime*0.7); g.y += 0.0273*cos(p.y*0.21-uTime*0.9);
         g += vec2(0.0132)*cos((p.x+p.y)*0.11+uTime*0.5);
@@ -8181,11 +8365,44 @@ function createThreeRenderer(THREE, host, cb) {
            trough is not, and the slope of the wave is all that lightens it. */
         float wmix = mix(clamp(0.45 + n.x*3.0 + n.z*2.0, 0.0, 1.0)*0.7, 1.0, uTurb);
         vec3 water = mix(mix(uDeep,uDeepN,uNight), mix(uShallow,uShallowN,uNight), wmix);
+        /* ---- cooled crust over molten ----
+           Only a theatre that asks for it comes in here. The sea stops being
+           water: most of it goes to a matte near-black plate that reflects
+           almost nothing, and the light arrives along a vein network that
+           DRIFTS — the molten is under the crust and moving, which is why the
+           pattern advects rather than merely shimmering, and why a second,
+           coarse, motionless mask lays dried plate over whole stretches of it
+           so the glow is occasional rather than everywhere. */
+        float lava = 0.0;
+        if (uCrust > 0.001){
+          vec2 q = vW.xz*0.075;
+          vec2 drift = vec2(uTime*0.019, -uTime*0.012);
+          float warp = vn(q*0.45 - drift*2.0) - 0.5;
+          vec2 qq = q + drift + vec2(warp, -warp*0.7)*0.9;
+          float vein = seam(qq)*0.85 + seam(qq*2.9 + 7.3)*0.33;   // a crack has cracks
+          /* Where the crust has gone thick and cold. Big, slow and still: a
+             plate does not flow, and that is the difference you can see. */
+          float plate = smoothstep(0.40, 0.76, vn(vW.xz*0.018 + 31.0));
+          lava = clamp(vein, 0.0, 1.0)*(1.0 - plate*0.93);
+          // A crest riding over a vein spatters. Reuses the slope the foam term
+          // is about to use, so it costs nothing.
+          lava *= (1.0 + 1.3*smoothstep(0.7, 2.0, length(g)))*uCrust;
+          /* The plate itself: darker than the water under it, and nearly matte.
+             Killing the reflection is what stops it reading as wet rock. */
+          water *= mix(1.0, 0.26 + 0.14*(1.0 - plate), uCrust);
+          fres *= mix(1.0, 0.30, uCrust);
+        }
         /* And the theatre's glow, in the BODY of the water rather than on its
            surface — strongest where you are looking down into it, which is
-           where something lighting the sea from below would show. */
-        water += uGlow*uGlowI*(0.3 + 0.7*(1.0-fres));
+           where something lighting the sea from below would show. Crust takes
+           nearly all of it away: with the veins carrying the light, this flat
+           wash is exactly what made a volcanic sea one sheet of red. */
+        water += uGlow*uGlowI*(0.3 + 0.7*(1.0-fres))*(1.0 - uCrust*0.85);
         vec3 col = mix(water, skyc, fres);
+        /* The molten, added after the reflection because it is light coming
+           OUT: nothing about the sky gets a say in it. Brighter by night for
+           the same reason a fire is — there is nothing left competing. */
+        col += uGlow*lava*(1.5 + 1.1*uNight);
         float sd = max(dot(r,uSun),0.0);
         col += (vec3(1.0,0.72,0.48)*pow(sd,240.0)*2.6 + vec3(0.9,0.42,0.28)*pow(sd,16.0)*0.13)*(1.0-uNight);
         /* The glitter path. Tighter and colder than the sun's, and allowed to
@@ -8196,10 +8413,13 @@ function createThreeRenderer(THREE, host, cb) {
         /* Churned water goes white, but only where it is genuinely breaking:
            blanket the crests and the sea turns into poured plaster. Keep it to
            the tops and the steepest faces, and let the water read through. */
-        float foam = smoothstep(0.55, 1.70, max(bh, 0.0))*0.50 + smoothstep(0.90, 2.40, length(g))*0.30;
+        float foam = (smoothstep(0.55, 1.70, max(bh, 0.0))*0.50 + smoothstep(0.90, 2.40, length(g))*0.30)*(1.0 - uCrust*0.7);
         /* foam keeps its own colour temperature: white water at dusk, and by
-           moonlight something closer to the sky that is lighting it */
-        col = mix(col, mix(vec3(0.80,0.90,0.95), vec3(0.60,0.70,0.92), uNight), clamp(foam, 0.0, 0.60));
+           moonlight something closer to the sky that is lighting it — and over
+           crust it is not water breaking at all but ash off the plate, so it
+           goes grey and most of the way away as the crust comes in. */
+        vec3 foamC = mix(mix(vec3(0.80,0.90,0.95), vec3(0.60,0.70,0.92), uNight), vec3(0.30,0.26,0.25), uCrust);
+        col = mix(col, foamC, clamp(foam, 0.0, 0.60));
         col = mix(col, uFog, smoothstep(uFogNear, uFogFar, dist));
         gl_FragColor = vec4(col,1.0);
         #include <tonemapping_fragment>
@@ -8243,7 +8463,38 @@ function createThreeRenderer(THREE, host, cb) {
      high they stand are the theatre's, so the same nine shapes read as
      violet North Atlantic spires, low green Caribbean keys or black
      volcanic ridges without a single one being rebuilt. */
-  const islandMat = keep(new THREE.MeshStandardMaterial({ color: SCN.world.land, roughness: 1, flatShading: true }));
+  /* ---- the ember band ----
+     Light coming out of bare rock rather than falling on it, banked along the
+     foot of it and gone by half height, with a few fissures running up out of
+     the band so it is not a painted stripe. One texture, used as an emissive
+     map by both the far headlands and any near rock, which is why it is built
+     here and not down with the furniture.
+
+     Drawn at the BOTTOM of the canvas on purpose: a CanvasTexture is flipped,
+     and a cone's lateral v runs 0 at its base, so the canvas's last row is
+     what lands at the waterline. */
+  const emberTex = canvasTex(32, 128, (g, w, h) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    const gr = g.createLinearGradient(0, h, 0, h * 0.42);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.34, 'rgba(255,255,255,0.42)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 7; k++) {
+      const x = Math.random() * w, top = h * (0.30 + Math.random() * 0.40);
+      const vg = g.createLinearGradient(0, h, 0, top);
+      vg.addColorStop(0, 'rgba(255,255,255,0.85)'); vg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = vg; g.fillRect(x, top, 1 + Math.random() * 2.2, h - top);
+    }
+  });
+  /** Hang the theatre's ember on a rock material. At emberI 0 the map is still
+      bound but multiplies by black, so every other theatre looks untouched. */
+  function emberOn(mat, def) {
+    mat.emissive.setHex(def.world.ember);
+    mat.emissiveIntensity = def.world.emberI;
+    mat.needsUpdate = true;
+  }
+  const islandMat = keep(new THREE.MeshStandardMaterial({ color: SCN.world.land, roughness: 1, flatShading: true, emissiveMap: emberTex, emissive: 0x000000, emissiveIntensity: 0 }));
   const islands = [];
   for (const [x, z, s, h] of [[-150, -230, 34, 10], [-70, -280, 52, 16], [35, -250, 28, 8], [120, -215, 44, 13], [215, -160, 30, 9], [-240, -130, 38, 11], [270, -40, 26, 7], [-275, 30, 30, 8], [80, -300, 60, 18]]) {
     const geo = new THREE.ConeGeometry(1, 1, 8, 3); const p = geo.attributes.position;
@@ -8254,6 +8505,7 @@ function createThreeRenderer(THREE, host, cb) {
   }
   function applyLand(def) {
     islandMat.color.setHex(def.world.land);
+    emberOn(islandMat, def);
     const f = def.world.landH;
     for (const m of islands) { const h = m.userData.h * f; m.scale.y = h; m.position.y = h / 2 - 1.2; }
   }
@@ -8343,12 +8595,13 @@ function createThreeRenderer(THREE, host, cb) {
   })());
   const bodyGeo = keep(new THREE.ConeGeometry(0.07, 0.62, 5).rotateX(Math.PI / 2));
   const sandMat = keep(new THREE.MeshStandardMaterial({ color: SCN.world.sand, roughness: 0.96, flatShading: true }));
-  const rockMat = keep(new THREE.MeshStandardMaterial({ color: SCN.world.rock, roughness: 1, flatShading: true }));
+  const rockMat = keep(new THREE.MeshStandardMaterial({ color: SCN.world.rock, roughness: 1, flatShading: true, emissiveMap: emberTex, emissive: 0x000000, emissiveIntensity: 0 }));
   const trunkMat = keep(new THREE.MeshStandardMaterial({ color: SCN.world.trunk, roughness: 0.92 }));
   const frondMat = keep(new THREE.MeshStandardMaterial({ color: SCN.world.frond, map: frondTex, transparent: true, alphaTest: 0.34, side: THREE.DoubleSide, roughness: 0.78 }));
   const birdMat = keep(new THREE.MeshStandardMaterial({ color: SCN.world.bird, roughness: 0.85, side: THREE.DoubleSide }));
   const foamMat = keep(new THREE.MeshBasicMaterial({ color: 0xdfeef2, transparent: true, opacity: 0.4, depthWrite: false, fog: true }));
   const cloudMat = keep(new THREE.MeshBasicMaterial({ map: cloudTex, color: 0xffffff, transparent: true, opacity: 0.82, depthWrite: false, fog: false }));
+  emberOn(rockMat, SCN);                  // near rock gets the same band as the far land
 
   /** An irregular sandbar: a hemisphere pulled out of round by a few low
       harmonics, so no two cays are the same shape and none is a dome. */
@@ -10626,10 +10879,42 @@ function createCanvasRenderer(host, cb) {
     g.fillStyle = rgba(c); g.fillRect(0, 0, src.width, src.height);
     g.globalCompositeOperation = 'destination-in'; g.drawImage(src, 0, 0);
   });
+  /* ---- cooled crust over molten ----
+     A theatre whose sea is not water. There is no sea in here to light from
+     underneath, so the band below the horizon is given the look directly: it
+     goes matte and nearly black, and a vein network drifts across it, broken
+     into runs by the dried plate lying over the top. The veins drift because
+     the molten is the thing that is moving, which is the only part of this a
+     flat canvas can state as plainly as the shader does. */
+  let crust2 = { d: 0, n: 0 }, glowC2 = null, veins2 = [];
+  function makeVeins2() {
+    const out = [];
+    for (let i = 0; i < 16; i++) {
+      const v = 0.05 + (i / 16) * 0.98 + Math.random() * 0.05;   // how far down the band it runs
+      const pts = [];
+      for (let u = -0.3 - Math.random() * 0.2; u < 1.3; u += 0.05 + Math.random() * 0.09) {
+        pts.push([u, clamp(v + (Math.random() - 0.5) * 0.07, 0.01, 1.1)]);
+      }
+      /* The plate: whole runs of the vein are simply covered over, which is
+         what makes the glow occasional rather than a grid of hot wires. */
+      const runs = [];
+      for (let k = 0; k < pts.length - 2;) {
+        const len = 2 + (Math.random() * 5 | 0);
+        if (Math.random() < 0.62) runs.push([k, Math.min(pts.length - 1, k + len)]);
+        k += len + 1 + (Math.random() * 3 | 0);
+      }
+      out.push({ pts, runs, sp: 0.004 + Math.random() * 0.009, ph: Math.random() * 6.283, off: 0 });
+    }
+    return out;
+  }
   function setScene(def) {
     GRD_D = def.day.grad2.map(hex); GRD_N = def.night.grad2.map(hex);
     world2 = def.world;
     cloudSpr = { d: tinted(cloudBase, hex(def.day.cloud)), n: tinted(cloudBase, hex(def.night.cloud)) };
+    crust2 = { d: def.day.crust, n: def.night.crust };
+    glowC2 = { d: hex(def.day.glow), n: hex(def.night.glow) };
+    // Built only for a theatre that asked for it; the rest never pay for it.
+    veins2 = (crust2.d > 0.01 || crust2.n > 0.01) ? makeVeins2() : [];
     buildProps2(def);
   }
   /** Flatten the prop list into what a flat sky can draw. A solid prop's
@@ -11666,6 +11951,57 @@ function createCanvasRenderer(host, cb) {
   /** The theatre's furniture: the cloud deck, the horizon, and the birds
       working in front of it. Drawn in screen space, like the stars and the
       moon above it, and on real time for the same reason. */
+  /**
+   * The crust. The plate first, as a darkening of the whole band — it is the
+   * sea here, and it is nearly black — then the molten in the cracks, drawn
+   * twice per run: a wide faint pass and a thin bright one over it, which is
+   * what a canvas has instead of a bloom.
+   *
+   * Each vein is drawn at two offsets a loop apart so the drift never has a
+   * seam, and never wraps inside a path, which would put a straight line
+   * across the screen once a cycle.
+   */
+  function drawCrust2(cr, dt, rm) {
+    const HZ = H * HZ_F, band = H - HZ;
+    if (band <= 2) return;
+    const gc = mix(glowC2.d, glowC2.n, nk);
+    ctx.save();
+    const pl = ctx.createLinearGradient(0, HZ, 0, H);
+    pl.addColorStop(0, `rgba(7,3,2,${0.3 * cr})`); pl.addColorStop(1, `rgba(4,2,1,${0.74 * cr})`);
+    ctx.fillStyle = pl; ctx.fillRect(0, HZ, W, band);
+    ctx.globalCompositeOperation = 'lighter';
+    /* The glow in the air just above it — the fissures out past the horizon,
+       seen from here. This is the whole of the background lava look in a
+       renderer with no distance in it. */
+    const eg = ctx.createLinearGradient(0, HZ - band * 0.4, 0, HZ + band * 0.04);
+    eg.addColorStop(0, rgba(gc, 0)); eg.addColorStop(1, rgba(gc, 0.26 * cr));
+    ctx.fillStyle = eg; ctx.fillRect(0, HZ - band * 0.4, W, band * 0.45);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const v of veins2) {
+      v.off += v.sp * dt * (rm ? 0.25 : 1);
+      if (v.off > 1.6) v.off -= 1.6;
+      const pulse = 0.58 + 0.42 * Math.sin(time * 0.6 + v.ph);
+      for (const [a, b] of v.runs) {
+        const dpt = v.pts[a][1];                       // nearer runs are fatter and hotter
+        const wideW = Math.max(1.4, band * 0.013 * (0.4 + 1.6 * dpt));
+        const hotW = Math.max(0.6, wideW * 0.34);
+        for (const shift of [v.off, v.off - 1.6]) {
+          ctx.beginPath();
+          for (let i = a; i <= b; i++) {
+            const p = v.pts[i], x = (p[0] + shift) * W, y = HZ + p[1] * band;
+            if (i === a) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.lineWidth = wideW;
+          ctx.strokeStyle = rgba(gc, clamp(0.08 + 0.2 * dpt, 0, 1) * cr * pulse);
+          ctx.stroke();
+          ctx.lineWidth = hotW;
+          ctx.strokeStyle = rgba(gc.map(x => Math.min(255, x * 1.5 + 60)), clamp(0.3 + 0.55 * dpt, 0, 1) * cr * pulse);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
   function drawProps2(dt) {
     if (!cb.settings().scenery || !world2) return;
     const rm = cb.reducedMotion();
@@ -11683,6 +12019,9 @@ function createCanvasRenderer(host, cb) {
       }
       ctx.restore();
     }
+    /* ---- the crust, under everything that stands on the horizon ---- */
+    const cr = crust2.d + (crust2.n - crust2.d) * nk;
+    if (cr > 0.01 && veins2.length) drawCrust2(cr, dt, rm);
     /* ---- the horizon ----
        Everything standing on it is distant, so everything standing on it is
        most of the way to the colour of the air behind it. A cay painted its
@@ -11702,6 +12041,18 @@ function createCanvasRenderer(host, cb) {
           const bw = Math.max(2, w * 0.1 * (0.7 + 0.6 * ((Math.sin(c.seed + i) + 1) / 2)));
           ctx.beginPath(); ctx.moveTo(bx - bw, HZ); ctx.lineTo(bx - bw * 0.42, HZ - bh);
           ctx.lineTo(bx + bw * 0.3, HZ - bh * 0.84); ctx.lineTo(bx + bw, HZ); ctx.closePath(); ctx.fill();
+          /* The ember band at the foot of it, when the theatre asks for one —
+             the same thing the 3D rock carries as an emissive map, which is
+             why it is banked low and gone by a third of the way up. */
+          if (world2.emberI > 0.01) {
+            ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.clip();
+            const ec = hex(world2.ember);
+            const fg = ctx.createLinearGradient(0, HZ, 0, HZ - bh * 0.42);
+            fg.addColorStop(0, rgba(ec, Math.min(0.85, 0.5 * world2.emberI)));
+            fg.addColorStop(1, rgba(ec, 0));
+            ctx.fillStyle = fg; ctx.fillRect(bx - bw, HZ - bh * 0.42, bw * 2, bh * 0.42);
+            ctx.restore();
+          }
         }
         continue;
       }

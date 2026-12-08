@@ -27,7 +27,7 @@ the picker shows one theatre and says why.
 | — | **Nightfall** — the North Atlantic at dusk | baked into the page, not a file in here; open ocean, no props |
 | `caribbean.js` | Caribbean | high near-white sun, rich sapphire-to-azure water, four coconut cays, two flocks of seabirds, a cloud deck and a trade wind |
 | `iceland.js` | Icelandic Shelf | a raking low sun, bone-white horizon, cold green-grey sea, basalt stacks, an aurora after dark |
-| `volcanic.js` | Volcanic Rift | ash overhead, ember key light, the sea lit red from underneath, black ridges — and nothing alive in the sky |
+| `volcanic.js` | Volcanic Rift | ash overhead, a weak ember key with the real light arriving from below, a sea of black crust with molten drifting through the cracks, ridges with lava banked at the foot of them — and nothing alive in the sky |
 
 **Nightfall is not a file in this folder, and should not become one.** A sky
 is not optional — the game has to have one even when this folder cannot be
@@ -91,6 +91,41 @@ wrong sees their island — further away.
 The breeze is one number and everything moves off it: `world.wind` scales the
 swell itself, the palm sway, the cloud drift and how hard the birds are
 working, and `world.windDir` is the direction all of it goes.
+
+## When the sea is not water
+
+`crust` is the one parameter in the format that changes what the ocean shader
+*does* rather than only what colour it comes out, and the only one worth a
+section of its own.
+
+Above 0, most of the surface stops being water: it goes matte and nearly
+black, stops reflecting the sky, and the light arrives instead along a vein
+network that **drifts**, because the molten is under the crust and moving.
+A second, coarse, motionless mask lays dried plate over whole stretches of it,
+so the glow is occasional rather than a grid of hot wires, and a crest riding
+over a vein spatters. Foam goes grey and mostly away — over crust it is ash off
+the plate, not water breaking. `glow` is the colour of the molten.
+
+Three things follow, and the Volcanic Rift does all three:
+
+- **Drop the body wash.** The flat `glowI` glow in the water is attenuated by
+  nearly the whole of `crust`. A sheet of red is not fire, it is a filter, and
+  it was what made everything happening on top of that sea unreadable.
+- **Move the light.** The key goes weak — the sun is not what is lighting the
+  place — and the **fill** comes up and goes hot, because it is the only lamp in
+  the rig pointing upward.
+- **Light the land to match.** `world.ember` and `world.emberI` bank a band of
+  light along the foot of the far headlands and of every sea stack, gone by half
+  their height. Without it the water glows and the ridges behind it read as
+  cardboard; `scenecheck` refuses a theatre with crust and no ember for exactly
+  that reason.
+
+Offline mode answers the same thing in the only way a flat canvas can: the band
+below the horizon goes matte, the veins drift across it in broken runs, and
+there is a glow in the air just above the horizon for the fissures out past it.
+
+At 0 — which is every other theatre — not a line of that path runs. The sea is
+exactly the sea it always was.
 
 ## Rules worth knowing
 
