@@ -11,6 +11,12 @@
    there is an aurora sitting along the horizon and a trace of it down in the
    water. Nothing is drawn for it — it is the same horizon glow every theatre
    has, turned to a colour that only means one thing this far north.
+
+   And it snows. Two thin layers of it, carried sideways by the hardest wind
+   of the three rather than falling: the near one fat and slow, the far one
+   fine and faint. It is kept well under what the air could hold, because the
+   point of it is depth, and a blizzard you cannot see the boards through is
+   not depth.
    --------------------------------------------------------------------- */
 export default {
   id: 'iceland',
@@ -20,11 +26,13 @@ export default {
   moon: [0.60, 0.22, -0.77],
   /* The hardest wind of the three, out of the north-west, and black basalt
      for the stacks. Nothing grows here, so there is no frond colour worth
-     setting and no cay to put one on. */
+     setting and no cay to put one on. `fall` is the snow: not quite white,
+     because snow in this light never is. */
   world: {
     wind: 1.5, windDir: [0.62, 0.78],
     land: 0x2d3a46, landH: 1.45,
     rock: 0x23282e, bird: 0xe8eef4,
+    fall: 0xeef6ff,
   },
   props: [
     { kind: 'stacks', x: -32, z: -26, r: 6, n: 4, h: 7, rot: 0.6 },
@@ -34,6 +42,15 @@ export default {
     // tells you they are fulmars
     { kind: 'birds', n: 6, r: 28, y: 9, size: 0.6 },
     { kind: 'clouds', n: 16, y: 82, size: 94 },
+    /* Snow, in two layers, because one layer of identical flakes is a
+       screen effect and two with different sizes is weather. The near one
+       is fatter, slower and swirls hard — this wind is the hardest of the
+       three and the flakes are not falling so much as being carried. The
+       far one is fine, faster and faint, and is most of what gives the air
+       any depth at all. Kept deliberately thin: at full strength it would
+       be a blizzard, and a blizzard you cannot see the boards through. */
+    { kind: 'fall', n: 260, size: 0.17, speed: 1.9, swirl: 1.5, op: 0.5, span: 46 },
+    { kind: 'fall', n: 400, size: 0.085, speed: 2.8, swirl: 0.9, op: 0.3, span: 104 },
   ],
   day: {
     fog: 0xa8bac4,

@@ -20,6 +20,11 @@
    banked along the foot of every one of them, and a glow in the air just
    above the horizon.
 
+   The air is not empty either: ash coming down, a quarter of it going back
+   up off water that hot, and a few embers rising with it — tinted to the
+   theatre's own glow, so they are the same colour as whatever is coming up
+   through the cracks and follow it into the night.
+
    It gets darker at night rather than merely colder, and the molten gets
    STRONGER, because a volcano does not care what time it is and is the only
    thing left once the sun has gone. Explosions read very differently in
@@ -42,6 +47,10 @@ export default {
     wind: 0.5, windDir: [-0.42, 0.91],
     land: 0x0c0a09, landH: 1.7,
     rock: 0x120e0d, bird: 0xb8a69c,
+    /* Ash: a warm grey, and LIGHTER than almost everything it is drawn over.
+       Ash in the air reads by being paler than the black behind it, and a
+       dark mote on a dark crust is a mote nobody can see. */
+    fall: 0x9a8a80,
     ember: 0xff5a18, emberI: 1.5,
   },
   props: [
@@ -50,6 +59,16 @@ export default {
     { kind: 'stacks', x: -4, z: -48, r: 8, n: 6, h: 9, rot: 2.6 },
     { kind: 'stacks', x: 46, z: 10, r: 3, n: 2, h: 5, rot: 1.1 },
     { kind: 'clouds', n: 18, y: 96, size: 110 },
+    /* Ashfall. Slower than snow and barely swirling — there is hardly any
+       wind in here — and a quarter of it going UP, because a sea this hot is
+       carrying as much off the water as the sky is dropping onto it. */
+    { kind: 'fall', n: 300, size: 0.15, speed: 1.0, swirl: 0.55, rise: 0.25, op: 0.34, span: 54 },
+    { kind: 'fall', n: 380, size: 0.07, speed: 1.5, swirl: 0.4, rise: 0.2, op: 0.22, span: 110 },
+    /* And the embers: few, small, nearly all of them rising, and tinted most
+       of the way to the theatre's own glow — so they are the same colour as
+       whatever is coming up through the cracks, and go with it into the
+       night when the glow does. */
+    { kind: 'fall', n: 90, size: 0.1, speed: 1.4, swirl: 0.8, rise: 0.85, op: 0.72, tint: 0.88, span: 40 },
   ],
   day: {
     fog: 0x1a0e0b,

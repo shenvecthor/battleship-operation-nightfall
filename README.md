@@ -43,7 +43,7 @@ The game opens on a **Command Entry** screen over the live ocean, with three cho
 - **Join Battle Room:** type in a commander's code, or just open their invite link and the code fills itself in.
 - **Solo vs. Admiral AI:** pick one of six enemy doctrines. No connection needed.
 
-Below the choices, the **Fleet register** shows the battles happening right now, live, with how far along each one is (Open, Deploying, In battle, Finished).
+Below the choices, the **Fleet register** shows the battles happening right now, live, with how far along each one is (Open, Deploying, In battle, Finished). Battles against the Admiral AI appear too, marked **vs Admiral**, under the player's callsign (or anonymously). There's no room behind those, so there's nothing to join. You can keep yours off the board in Settings (Interface → **Show my Admiral battles on the register**).
 
 - **Commander name:** your name (up to 16 characters), which your opponent and anyone you ask to battle will see. It's remembered between visits and cleaned as you type, so hidden or text-flipping characters can't be used to fake a name.
 - **Named engagements:** every battle room gets a name, up to 36 characters, shown on the register and in the waiting room. One is picked for you. The ⚄ dice rolls a new one, or you can type your own.
@@ -95,14 +95,14 @@ Pick a **Theatre** at Command Entry, beside your commander name. The sky behind 
 |---|---|
 | **Nightfall** (default) | The North Atlantic at dusk: open ocean. Built into the page, so it's always available. |
 | **Caribbean** | A high near-white sun, rich sapphire-to-azure water over sand, four palm-covered sandbars (cays) whose palms sway in a trade wind, two flocks of seabirds, and a drifting cloud deck. |
-| **Icelandic Shelf** | A raking low sun, a bone-white horizon, a cold green-grey sea, basalt sea stacks, and an aurora after dark. |
-| **Volcanic Rift** | Ash overhead and a weak ember sun. The sea is a near-black cooled crust with molten rock drifting through its cracks, the light comes up from below, lava glows along the foot of the black ridges, and nothing is alive in the sky. |
+| **Icelandic Shelf** | A raking low sun, a bone-white horizon, a cold green-grey sea, basalt sea stacks, two thin layers of snow carried sideways by the wind, and an aurora after dark. |
+| **Volcanic Rift** | Ash overhead and a weak ember sun. The sea is a near-black cooled crust with molten rock drifting through its cracks, the light comes up from below, lava glows along the foot of the black ridges, ash drifts down (some of it rising off the hot sea) with a few embers going up, and nothing is alive in the sky. |
 
 - **Every theatre has its own night,** so Moonlight still works wherever you fight. A tropical night isn't just a darker North Atlantic one.
-- **Wind and scenery:** each theatre has its own breeze, which drives the swell, the palms, the clouds and the birds together. The scenery is weather only: nothing in it can be targeted, and it never gets in the way of a shot. Scenery can be switched off in Settings (Graphics → **Theatre scenery**), which keeps the theatre's colours and light but leaves open ocean, and is a little cheaper to draw.
+- **Wind and scenery:** each theatre has its own breeze, which drives the swell, the palms, the clouds, the birds and any weather in the air (snow on the Icelandic Shelf, ash and embers over the Volcanic Rift) together. The scenery is weather only: nothing in it can be targeted, and it never gets in the way of a shot. Scenery can be switched off in Settings (Graphics → **Theatre scenery**), which keeps the theatre's colours and light but leaves open ocean and clear air, and is a little cheaper to draw.
 - **Both the 3D and the 2D offline views** use the same theatre colours, so switching renderer mid-match doesn't change the weather.
 - **In a battle room the theatre is the host's choice,** made when the room is opened and shared with the guest. It's purely cosmetic. A player whose copy doesn't have that theatre sees Nightfall instead, and nothing about a theatre affects the rules.
-- **Make your own:** a theatre is one small file of colours and numbers in the [`scenes/`](scenes/) folder, with a day and a night state. It can add scenery by naming items the game already knows how to draw: palm-covered sandbars, sea stacks, seabirds and clouds. See [`scenes/README.md`](scenes/README.md).
+- **Make your own:** a theatre is one small file of colours and numbers in the [`scenes/`](scenes/) folder, with a day and a night state. It can add scenery by naming items the game already knows how to draw: palm-covered sandbars, sea stacks, seabirds, clouds, and snow, ash or embers in the air. See [`scenes/README.md`](scenes/README.md).
 
 ### Moonlight
 Press **Moonlight** in the top bar (or **N**) and the sky turns over in about two seconds: the sun goes down, the moon rises over the starboard horizon, more stars come out, and the sea turns silver on black. The sound has its own soft, echoing transition. Switch back to dusk any time.
@@ -203,7 +203,7 @@ Settings are grouped into tabs, and every choice is saved on your device:
 - **Effects:** camera shake, screen flashes and impact frames, reduced motion, and particle detail (low / medium / high).
 - **Graphics:** soft shadows, performance mode (lower resolution), ship idle motion, and theatre scenery.
 - **Camera and mods bar:** zoom toward the pointer (the water under your cursor or pinch stays put as you zoom), and stacking the mods bar vertically.
-- **Interface:** coordinate tooltip, DIRECT HIT / MISS callouts, radar sweep, collapsing the fleet panel when battle starts, and locking panel positions.
+- **Interface:** coordinate tooltip, DIRECT HIT / MISS callouts, radar sweep, collapsing the fleet panel when battle starts, locking panel positions, and whether your battles against the Admiral are shown on the Fleet register (on by default).
 - **Audio:** sound on/off, master volume, and a separate interface-sounds level. Drag it to zero to leave only the guns.
 - Buttons to reset the panel layout, restore the defaults, or switch to the 2D offline mode.
 
@@ -265,7 +265,7 @@ The Firebase web config in `index.html` is public by design. It identifies the p
 ### Fair play and known limits
 The security rules stop players from reading each other's fleets, moving ships after locking in, firing out of turn, firing twice at one cell, or ruling on their own shots.
 
-The Fleet register is kept in a separate public list holding only a battle's name, stage and seat count, never anything tactical. Each entry is tied to its host's account, so nobody can list, edit or remove someone else's battle. The rules only accept a room code on an entry marked public, so a private battle can never publish its own way in, even from a modified copy of the game. Only the host can seat a guest in a public room, and only someone who actually asked.
+The Fleet register is kept in a separate public list holding only a battle's name, stage and seat count, never anything tactical. Each entry is tied to its host's account, so nobody can list, edit or remove someone else's battle. The rules only accept a room code on an entry marked public, so a private battle can never publish its own way in, even from a modified copy of the game. Only the host can seat a guest in a public room, and only someone who actually asked. A battle against the Admiral is listed with no code at all, so it can't be mistaken for a room or joined.
 
 Some limits remain:
 - A private room seats by code alone, so a 4-digit code can be guessed while it waits for its second player. Nothing a guesser does exposes a fleet.

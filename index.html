@@ -717,9 +717,17 @@ body.inspecting #inspectBar{display:flex}
 .rm-chip.live{color:#ffc877;background:rgba(255,179,64,.14);border:1px solid rgba(255,179,64,.42)}
 .rm-chip.done{color:#a9bccb;background:rgba(150,180,200,.1);border:1px solid rgba(150,180,200,.3)}
 .rm-chip.priv{color:#c9b9ea;background:rgba(150,130,210,.13);border:1px solid rgba(150,130,210,.38)}
+/* A battle against the Admiral. Its own colour, because it is its own kind of
+   thing: busy water with no room behind it. */
+.rm-chip.ai{color:#ff9fb4;background:rgba(255,110,140,.12);border:1px solid rgba(255,110,140,.4)}
 /* A private battle is on the board without its code. Showing the shape of
    what is withheld reads better than leaving a hole in the row. */
 .lb-room .code.sealed b{color:#5d7183;background:rgba(6,14,22,.5);border-style:dashed;font-size:11px}
+/* A solo battle has no code at all — not a withheld one — so it gets one
+   plate saying so rather than four dots implying something behind them. */
+.lb-room.solo{border-color:rgba(255,110,140,.26)}
+.lb-room .code.ai b{width:40px;color:#ffc3cf;background:rgba(40,10,18,.6);border-color:rgba(255,110,140,.42);
+  font-size:10px;letter-spacing:.12em}
 /* ---- the host's door: who is asking for the seat ---- */
 .lb-knocks{margin-top:14px;border-top:1px solid rgba(255,179,64,.26);padding-top:12px;text-align:left}
 .lb-knocks .lb-rooms-h .t{color:#ffc877}
@@ -2767,6 +2775,42 @@ const Net = (() => {
     if (!db || !(u || uid)) return Promise.resolve();
     return fb.remove(regRef(u)).catch(() => {});
   }
+  /* ---------- a battle against the Admiral ----------
+     A solo match has no room: no pin, no fleets on the wire, nothing to join
+     and nothing for a stranger to reach. What it does have is the one thing
+     the register exists to say — that this water is busy — so it goes on the
+     board as an entry with no door at all, which is exactly what a private
+     engagement already looks like, plus a flag naming who the other
+     commander is.
+
+     `set` rather than `update`, so it REPLACES whatever this uid published
+     last: a pin left behind by a room that has since been closed must not
+     survive into a solo entry, and update would carry it through.
+
+     Best effort from end to end, and deliberately unable to throw. A solo
+     game is the one mode that works with no network at all, and it has to go
+     on working identically when the register is absent, misconfigured or
+     refusing writes. Nothing here is ever awaited by the game. */
+  async function announceSolo(summary) {
+    if (pin) return null;                 // hosting a room: that entry is the truth
+    try {
+      await connect();
+      if (!db || !uid) return null;
+      const now = Date.now();
+      await fb.set(regRef(), Object.assign({
+        status: 'battle', createdAt: now, updatedAt: now,
+        public: false, solo: true, players: 2, round: 0,
+      }, summary));
+      try { fb.onDisconnect(regRef()).remove(); } catch (e) { /* best effort */ }
+      return uid;
+    } catch (e) { return null; }
+  }
+  /** Keep a solo entry's round and timestamp honest. Best effort, as above. */
+  async function touchSolo(patch) {
+    if (pin || !db || !uid) return;
+    try { await fb.update(regRef(), Object.assign({ updatedAt: Date.now() }, patch)); }
+    catch (e) { /* cosmetic, always */ }
+  }
   /** Watch the whole register. Resolves to an unsubscribe function. */
   async function watchRooms(onRooms) {
     await connect();
@@ -3122,7 +3166,7 @@ const Net = (() => {
 
   return {
     H, connect, configured, createRoom, joinRoom, resume, peek, loadRoom, attach, detach, leave,
-    announce, unannounce, watchRooms, setListed, get listed() { return role === 'host' && listed; },
+    announce, unannounce, announceSolo, touchSolo, watchRooms, setListed, get listed() { return role === 'host' && listed; },
     knock, cancelKnock, watchKnocks, acceptKnock, declineKnock, get knocking() { return !!pendingKnock; },
     uploadFleet, setReady, setRematch, setStatus, setNight, setMods, setScene, sendShot, sendResult, setReveal, getMove, claimWin, resetRoom,
     moveKey, otherRole,
@@ -3244,6 +3288,7 @@ const SCENE_DEFAULT = {
     wind: 1, windDir: [0.8, 0.6],
     land: 0x241f30, landH: 1,
     sand: 0xe8d8b0, frond: 0x4f8f3c, trunk: 0x8a6b4a, rock: 0x2a2630, bird: 0xf0f4f8,
+    fall: 0xffffff,                        // snow, ash or ember — whatever is in the air
     /* Light coming out of the land rather than falling on it, banked at the
        foot of the far headlands and of any bare rock in the near field. At 0
        the rock is lit by the sky like everything else, which is what every
@@ -3289,6 +3334,13 @@ const PROP_RULES = {
      overview camera is still thirty pixels of bird and is not absurd. */
   birds: { n: [0, 18, 8], r: [14, 70, 26], y: [4, 40, 11], size: [0.25, 1.6, 0.6] },
   clouds: { n: [0, 24, 12], y: [40, 220, 110], size: [20, 150, 64] },
+  /* Weather in the air itself: snow, ash, embers. A slab `span` units on a
+     side that follows the camera, so the field is always around whoever is
+     looking without anything being drawn where nobody is. `rise` is the
+     fraction of motes that go UP instead of down, and `tint` blends their
+     colour toward the state's `glow` — which is the difference between ash
+     and an ember, and the only reason this takes a colour at all. */
+  fall: { n: [0, 900, 320], size: [0.02, 0.8, 0.12], speed: [0.1, 16, 2.2], swirl: [0, 3, 1], rise: [0, 1, 0], op: [0.04, 1, 0.5], tint: [0, 1, 0], span: [20, 180, 70] },
 };
 const Scenes = (() => {
   const defs = new Map(), order = [];
@@ -3333,6 +3385,7 @@ const Scenes = (() => {
       land: hexOf(s.land, b.land), landH: clamp(num(s.landH, b.landH), 0.15, 3),
       sand: hexOf(s.sand, b.sand), frond: hexOf(s.frond, b.frond),
       trunk: hexOf(s.trunk, b.trunk), rock: hexOf(s.rock, b.rock), bird: hexOf(s.bird, b.bird),
+      fall: hexOf(s.fall, b.fall),
       ember: hexOf(s.ember, b.ember), emberI: clamp(num(s.emberI, b.emberI), 0, 2.5),
     };
   }
@@ -4447,6 +4500,7 @@ async function runSweep(def, t, info, side) {
  */
 function newGame(mode) {
   G.token++;
+  soloRegDown();                  // whatever was on the board, that match is over
   if (mode) G.mode = mode;
   Object.assign(G, { phase: 'deploy', turn: 'player', busy: false, locked: false, pending: null, destroyed: null, result: null, scoreCard: null, ai: null, profile: null, hoverCell: null });
   G.player = makeBoard(); G.enemy = makeBoard(); randomizeBoard(G.player);
@@ -4474,6 +4528,7 @@ function newGame(mode) {
 /** Park the renderer on the empty ocean while the lobby is open. */
 function enterLobbyState() {
   G.token++;
+  soloRegDown();                  // back at the board, and no longer one of its battles
   Object.assign(G, { phase: 'lobby', turn: 'player', busy: false, locked: false, pending: null, destroyed: null, result: null, scoreCard: null, ai: null, profile: null, hoverCell: null });
   G.player = makeBoard(); G.enemy = makeBoard();
   G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0, saves: 0, judged: 0 };
@@ -4561,6 +4616,7 @@ function startBattle() {
   Sound.play('ready');
   if (R && R.heloVisit) R.heloVisit(G.player);
   offerOpening();
+  soloRegUp();                     // the board should say this water is busy
 }
 /**
  * Stereo placement for combat sounds, matching the boards on screen: the
@@ -4860,6 +4916,7 @@ async function finale(defeated, r, c, res, tok) {
 }
 function endGame(win) {
   G.phase = 'over'; G.busy = true; G.result = win ? 'win' : 'lose';
+  soloRegOver();                   // decided: it ages off the board like any result
   if (G.mode === 'pvp') {
     PVP.finished = true; PVP.ending = true;
     stopBattleWatchdog();
@@ -5552,6 +5609,58 @@ function toggleListing(on) {
   return wantListed;
 }
 
+/* ---------- a battle against the Admiral, on the register ----------
+   The register is the board of battles, and a battle against the Admiral is
+   a battle: the water is busy, and that is the whole of what the board is
+   for. It goes up with NO PIN, because there is no room — so unlike a
+   private engagement, which withholds its code, a solo entry has no code to
+   withhold and nothing anyone could do with one. It carries the commander's
+   own callsign when they have set one and nothing at all when they have
+   not, which is what "named or anonymous" comes to in practice.
+
+   Every call in here is fire-and-forget. Solo is the one mode that works
+   with no network whatsoever, and it has to keep working identically when
+   the register is absent, misconfigured or refusing writes — so nothing is
+   awaited, nothing is reported, and a failure is not even logged. */
+const SR = { on: false, timer: 0, name: '' };
+/** Our own solo match, as the board would describe it. Nothing tactical. */
+function soloSummary() {
+  const s = { round: G.stats ? Math.max(0, G.stats.shots) : 0 };
+  const who = myCallsign();
+  if (who) s.host = who;
+  if (SR.name) s.name = SR.name;
+  return s;
+}
+function soloRegUp() {
+  soloRegDown();
+  if (G.mode !== 'solo' || G.phase !== 'battle' || !SET.listSolo || !Net.configured()) return;
+  SR.on = true;
+  /* Named here rather than taken from the lobby field: that field belongs to
+     a room, and reading it would put the name of a room this commander once
+     opened on top of a solo battle. */
+  SR.name = `${battleName()} · vs the Admiral`;
+  Net.announceSolo(soloSummary());
+  /* One refresh every half minute while it runs, which is enough to keep the
+     round and the "4 min ago" honest without a write per shot. */
+  SR.timer = setInterval(() => {
+    if (G.mode !== 'solo' || G.phase !== 'battle') return;
+    Net.touchSolo(soloSummary());
+  }, 30000);
+}
+/** Mark it finished, and let it age off the board like any other result. */
+function soloRegOver() {
+  if (!SR.on) return;
+  clearInterval(SR.timer); SR.timer = 0;
+  Net.touchSolo(Object.assign({ status: 'over' }, soloSummary()));
+}
+/** Off the board outright: quitting, a new game, or back to the lobby. */
+function soloRegDown() {
+  const was = SR.on;
+  SR.on = false; SR.name = '';
+  clearInterval(SR.timer); SR.timer = 0;
+  if (was) Net.unannounce();
+}
+
 function renderRoomInfo() {
   if (!PVP.pin) return;
   $('#riPin').textContent = PVP.pin;
@@ -6075,13 +6184,18 @@ function liveRooms() {
     const pin = /^\d{4}$/.test(String(r.pin || '')) ? String(r.pin) : '';
     out.push({
       key, pin, open: !!pin && r.public === true,
+      /* A battle against the Admiral. It has no room at all, so there is not
+         even a code being withheld — which is why it is a flag of its own
+         rather than another kind of private entry. */
+      solo: r.solo === true,
       status, created, updated: r.updatedAt || created,
       players: r.players === 2 ? 2 : 1, round: r.round || 0,
       host: cleanName(r.host || ''), name: cleanBattle(r.name || ''),
     });
   }
-  // Asking is the only action, so the rooms that take an ask come first.
-  const rank = r => (r.status === 'waiting' ? (r.open ? 0 : 1) : r.status === 'over' ? 3 : 2);
+  /* Asking is the only action, so the rooms that take an ask come first, and
+     the solo battles sort with the other things nobody can join. */
+  const rank = r => (r.status === 'waiting' ? (r.open ? 0 : 1) : r.status === 'over' ? 3 : r.solo ? 2.5 : 2);
   out.sort((a, b) => rank(a) - rank(b) || b.created - a.created);
   return out.slice(0, 24);
 }
@@ -6089,8 +6203,10 @@ function renderRooms() {
   const box = $('#lbRooms'); if (!box || box.hidden) return;
   const list = $('#lbRoomList'), rooms = liveRooms();
   const open = rooms.filter(r => r.open && r.status === 'waiting' && r.key !== Net.uid).length;
-  const live = rooms.filter(r => r.status === 'deploying' || r.status === 'battle').length;
-  $('#lbRoomCount').textContent = `${open} taking asks · ${live} in battle`;
+  const live = rooms.filter(r => (r.status === 'deploying' || r.status === 'battle') && !r.solo).length;
+  const solo = rooms.filter(r => r.solo && r.status !== 'over').length;
+  $('#lbRoomCount').textContent = `${open} taking asks · ${live} in battle`
+    + (solo ? ` · ${solo} vs the Admiral` : '');
   list.textContent = '';
   if (!rooms.length) {
     const li = document.createElement('li');
@@ -6102,14 +6218,21 @@ function renderRooms() {
   for (const r of rooms) {
     const mine = r.key === Net.uid;
     const li = document.createElement('li');
-    li.className = 'lb-room' + (mine ? ' mine' : '');
+    li.className = 'lb-room' + (mine ? ' mine' : '') + (r.solo ? ' solo' : '');
 
     /* The code plates, or four sealed ones where a private battle keeps it.
-       Showing the shape of what is withheld reads better than a gap. */
+       Showing the shape of what is withheld reads better than a gap.
+
+       A solo battle has no code to withhold, so it says so outright rather
+       than wearing a private room's sealed plates: there is nothing behind
+       them, and four dots would imply there was. */
     const code = document.createElement('div');
-    code.className = 'code' + (r.pin ? '' : ' sealed');
+    code.className = 'code' + (r.pin ? '' : r.solo ? ' ai' : ' sealed');
     if (r.pin) for (const ch of r.pin) { const b = document.createElement('b'); b.textContent = ch; code.append(b); }
-    else {
+    else if (r.solo) {
+      const b = document.createElement('b'); b.textContent = 'AI'; code.append(b);
+      code.title = 'A battle against the Admiral — no room, and nothing to join';
+    } else {
       for (let i = 0; i < 4; i++) { const b = document.createElement('b'); b.textContent = '•'; code.append(b); }
       code.title = 'Private engagement — the code is not published';
     }
@@ -6121,23 +6244,35 @@ function renderRooms() {
     // room that takes no requests simply says the one true thing about itself.
     const priv = r.status === 'waiting' && !r.open;
     const chip = document.createElement('i');
-    chip.className = 'rm-chip ' + (priv ? 'priv' : cls);
-    chip.textContent = priv ? 'Private' : label;
+    chip.className = 'rm-chip ' + (r.solo ? 'ai' : priv ? 'priv' : cls);
+    chip.textContent = r.solo ? (r.status === 'over' ? 'Solo · done' : 'vs Admiral') : priv ? 'Private' : label;
     line.append(chip, document.createTextNode(r.name || (mine ? 'Your engagement' : 'Unnamed engagement')));
 
     const sub = document.createElement('span'); sub.className = 'a';
     const bits = [];
     if (mine) bits.push('Yours');
     else if (r.host) bits.push(r.host);
-    bits.push(r.players === 2 ? 'Two commanders' : 'One commander waiting');
-    if (r.round) bits.push(`round ${r.round + 1}`);
+    /* An anonymous commander is named as one rather than left out: a line
+       reading only "round 7 · just now" tells you less than it looks like. */
+    else if (r.solo) bits.push('Anonymous commander');
+    if (r.solo) bits.push('Against the Admiral');
+    else bits.push(r.players === 2 ? 'Two commanders' : 'One commander waiting');
+    if (r.round) bits.push(r.solo ? `${r.round} ${r.round === 1 ? 'salvo' : 'salvos'}` : `round ${r.round + 1}`);
     bits.push(agoText(r.created));
     sub.textContent = bits.join(' · ');
     meta.append(line, sub);
 
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'btn sm';
-    if (mine) {
+    if (mine && r.solo) {
+      /* Our own solo entry, seen from the lobby — which means the battle it
+         describes is already over, because leaving one takes it off the
+         board. So this is a leftover, and the only useful thing to offer is
+         taking it down by hand. */
+      btn.classList.add('warn'); btn.textContent = '✕ Remove';
+      btn.title = 'Take this finished solo battle off the board.';
+      btn.addEventListener('click', () => { Sound.play('back'); Net.unannounce(); });
+    } else if (mine) {
       btn.classList.add('warn'); btn.textContent = '✕ Close';
       btn.addEventListener('click', async () => {
         const ok = await confirmAsk({
@@ -6146,6 +6281,10 @@ function renderRooms() {
         });
         if (ok) { Sound.play('back'); closeOwnRoom(); }
       });
+    } else if (r.solo) {
+      // There is no room. Nothing to ask for, and nothing to ask with.
+      btn.disabled = true; btn.textContent = r.status === 'over' ? 'Finished' : 'Solo';
+      btn.title = 'A battle against the Admiral. There is no room to join.';
     } else if (r.status === 'waiting' && r.open && r.players < 2) {
       btn.classList.add('primary'); btn.textContent = 'Ask to battle';
       btn.addEventListener('click', () => { Sound.unlock(); Sound.play('select'); askToBattle(r); });
@@ -7288,6 +7427,7 @@ const SETTING_DEFS = [
     { key: 'zoomCursor', label: 'Zoom toward the pointer', desc: 'The wheel and a pinch close in on whatever is under the pointer, holding that water still, instead of always closing in on the middle of the screen. Off, the middle of the screen is the anchor.', def: true },
     { key: 'modVert', label: 'Stack the mod bar vertically', desc: 'Lays the mod buttons out in a column instead of a row. The bar itself can be dragged anywhere by its grip, whichever way it is laid out.', def: false },
     { key: 'lockPanels', label: 'Lock panel positions', desc: 'Stops panels and the mod bar from being dragged.', def: false },
+    { key: 'listSolo', label: 'Show my Admiral battles on the register', desc: 'Puts a battle against the Admiral on the fleet register while it is being fought, under your callsign if you have set one and anonymously if you have not. There is no room behind it, so there is no code to publish and nothing for anyone to join — only that this water is busy. It comes off the board the moment you leave the battle.', def: true },
   ]],
   ['Audio', [
     { key: 'sound', label: 'Sound', def: true },
@@ -7318,6 +7458,11 @@ function applySettings() {
   Sound.setMuted(!SET.sound); Sound.setVolume(SET.volume / 100);
   Sound.setUiLevel((SET.uiVolume == null ? 60 : SET.uiVolume) / 100); syncSoundButton();
   if (!SET.tooltips) hideTip();
+  /* Turned off mid-battle it comes off the board at once, which is the only
+     behaviour a privacy switch is allowed to have. Turned back on it goes
+     straight up, so the switch is never a thing you have to restart for. */
+  if (!SET.listSolo) soloRegDown();
+  else if (!SR.on && G.mode === 'solo' && G.phase === 'battle') soloRegUp();
   if (R && R.applySettings) R.applySettings(SET);
   for (const [, items] of SETTING_DEFS) for (const it of items) {
     const el = document.getElementById('set_' + it.key); if (!el) continue;
@@ -8539,7 +8684,8 @@ function createThreeRenderer(THREE, host, cb) {
      loud: no prop is ever picked, raycast, told about a shot or consulted
      about where a rocket may fly. It is weather with a trunk. */
   const propGroup = new THREE.Group(); scene.add(propGroup);
-  const palms = [], birdFlocks = [], clouds = [], foams = [];
+  const palms = [], birdFlocks = [], clouds = [], foams = [], falls = [];
+  const fallC = new Col();                 // the theatre's mote colour, for tinting
 
   /* A crown card: two arching coconut fronds radiating from the centre of
      the texture, drawn in GREYS so the theatre's own frond colour can
@@ -8734,17 +8880,56 @@ function createThreeRenderer(THREE, host, cb) {
     c.m.position.set(x, y, z);
     c.m.rotation.y = Math.atan2(-x, -z);
   }
+  /**
+   * Weather in the air: snow, ash, embers. One Points per layer, in a slab
+   * `span` units on a side that is kept around the camera — so the field is
+   * everywhere the commander is looking and nowhere else, and a thousand
+   * motes do the work of a world full of them.
+   *
+   * The motes live in WORLD coordinates and the slab is wrapped toward the
+   * camera rather than parented to it, which is the difference between
+   * weather falling through a place and weather glued to a viewport. Height
+   * wraps in [0, span] off the sea rather than around the camera: a flake
+   * reaching the water has landed, and belongs back at the top.
+   */
+  function buildFall(p) {
+    const n = p.n | 0;
+    if (!n) return new THREE.Group();
+    const H = p.span, pos = new Float32Array(n * 3), st = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const j = i * 3;
+      pos[j] = rnd(-H / 2, H / 2); pos[j + 1] = Math.random() * H; pos[j + 2] = rnd(-H / 2, H / 2);
+      /* A rising mote is an ember off the water, so it is slower than it would
+         be falling and there are never many of them. */
+      st[j] = (Math.random() < p.rise ? -0.42 : 1) * p.speed * (0.65 + Math.random() * 0.7);
+      st[j + 1] = Math.random() * 6.283;                       // its own phase in the swirl
+      st[j + 2] = 0.5 + Math.random();                         // how much of the swirl it takes
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.boundingSphere = new THREE.Sphere(new V3(), 1e5);      // never recomputed: it moves every frame
+    const mat = new THREE.PointsMaterial({
+      map: glowTex, color: SCN.world.fall, size: p.size, sizeAttenuation: true,
+      transparent: true, opacity: p.op, depthWrite: false, fog: true,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    falls.push({ pts, mat, st, H, p });
+    return pts;
+  }
   /** Tear the furniture out and put the new theatre's in. Called on a change
       of theatre and when the scenery setting is turned off or on. */
   function buildProps() {
     while (propGroup.children.length) { const c = propGroup.children[0]; propGroup.remove(c); disposeObject(c); }
-    palms.length = 0; birdFlocks.length = 0; clouds.length = 0; foams.length = 0;
+    palms.length = 0; birdFlocks.length = 0; clouds.length = 0; foams.length = 0; falls.length = 0;
     if (!cb.settings().scenery) return;
+    fallC.setHex(SCN.world.fall);
     for (const p of SCN.props) {
       if (p.kind === 'cay') propGroup.add(buildCay(p));
       else if (p.kind === 'stacks') propGroup.add(buildStacks(p));
       else if (p.kind === 'birds') propGroup.add(buildBirds(p));
       else if (p.kind === 'clouds') propGroup.add(buildClouds(p));
+      else if (p.kind === 'fall') propGroup.add(buildFall(p));
       // anything else is a kind this renderer does not know, and is skipped
     }
   }
@@ -8809,6 +8994,34 @@ function createThreeRenderer(THREE, host, cb) {
        looking at. Increasing the angle moves a cloud out there toward +X. */
     const cspd = (1.5 + 1.5 * str) * (wx >= 0 ? 1 : -1);
     for (const c of clouds) { c.a += cspd * dt / c.r; placeCloud(c, t); }
+    /* ---- snow, ash, embers ----
+       Integrated on the CPU, which for a thousand motes is nothing and buys
+       a field that behaves: a swirl each mote takes its own share of, a
+       sideways drift off the same breeze as everything else, and a slab
+       wrapped toward the camera so none of it is ever drawn behind the
+       commander's back. Reduced motion slows the fall and stills the swirl
+       rather than clearing the sky — the weather is still the weather. */
+    const fsp = rm ? 0.45 : 1;
+    for (const f of falls) {
+      const attr = f.pts.geometry.attributes.position, a = attr.array, st = f.st, H = f.H;
+      const cx = camera.position.x, cz = camera.position.z;
+      const dx = wx * str * f.p.speed * 0.28, dz = wz * str * f.p.speed * 0.28;
+      for (let i = 0; i < a.length; i += 3) {
+        const sw = st[i + 2] * f.p.swirl * (rm ? 0.25 : 1), ph = st[i + 1];
+        a[i + 1] -= st[i] * dt * fsp;
+        a[i] += (dx + Math.sin(t * 0.9 + ph) * sw) * dt;
+        a[i + 2] += (dz + Math.cos(t * 0.7 + ph * 1.3) * sw) * dt;
+        // Landed on the water, or climbed out of the slab: round it goes.
+        if (a[i + 1] < 0) a[i + 1] += H; else if (a[i + 1] > H) a[i + 1] -= H;
+        // And the slab itself follows the camera, one period at a time.
+        a[i] -= H * Math.round((a[i] - cx) / H);
+        a[i + 2] -= H * Math.round((a[i + 2] - cz) / H);
+      }
+      attr.needsUpdate = true;
+      /* An ember is the theatre's own glow wearing a mote, so its colour is
+         taken from the live blend and follows the sky into the night. */
+      if (f.p.tint > 0) f.mat.color.copy(fallC).lerp(glowU.value, f.p.tint);
+    }
   }
   buildProps();
   propsReady = true;
@@ -10935,7 +11148,7 @@ function createCanvasRenderer(host, cb) {
       decides how big, so the two renderers put the same island in the same
       quarter of the sky. */
   function buildProps2(def) {
-    props2 = { isles: [], birds: [], clouds: [] };
+    props2 = { isles: [], birds: [], clouds: [], falls: [] };
     for (const p of def.props) {
       if (p.kind === 'cay' || p.kind === 'stacks') {
         const far = Math.hypot(p.x, p.z) || 1;
@@ -10951,6 +11164,20 @@ function createCanvasRenderer(host, cb) {
         for (let i = 0; i < p.n; i++) props2.clouds.push({
           x: Math.random(), y: 0.015 + Math.random() * 0.3, w: 0.09 + Math.random() * 0.21,
           sp: 0.005 + Math.random() * 0.011, bob: Math.random() * 6.283 });
+      } else if (p.kind === 'fall') {
+        /* Weather in the air, in screen space, because a flat canvas has no
+           air to put it in. One layer per prop so a theatre that asked for
+           two reads as two here as well, and capped below what the 3D field
+           carries: a fleck here is a pixel or two, and a thousand of them
+           would be a texture rather than a snowfall. */
+        const motes = [];
+        for (let i = 0, n = Math.min(p.n, 220); i < n; i++) motes.push({
+          x: Math.random(), y: Math.random(),
+          s: 0.55 + Math.random() * 1.1,
+          v: (Math.random() < p.rise ? -0.42 : 1) * (0.55 + Math.random() * 0.9),
+          ph: Math.random() * 6.283,
+        });
+        if (motes.length) props2.falls.push({ p, motes });
       }
       // any other kind is one this renderer does not know, and is skipped
     }
@@ -12114,6 +12341,36 @@ function createCanvasRenderer(host, cb) {
         b.y = clamp(b.y + (b.flap ? -1 : 1) * dt * (rm ? 0.002 : 0.009), 0.07, 0.4);
         ctx.globalAlpha = 0.86;
         drawBird2(b, b.x * W, b.y * H, birdC, lift);
+      }
+      ctx.restore();
+    }
+    /* ---- snow, ash, embers ----
+       Nearest of everything, so it goes last. One path per layer and one
+       fill: two hundred separate arcs would be two hundred draw calls for a
+       thing that is meant to be barely there. */
+    if (props2.falls.length) {
+      const base = hex(world2.fall), glow = glowC2 ? mix(glowC2.d, glowC2.n, nk) : base;
+      ctx.save();
+      for (const L of props2.falls) {
+        const p = L.p;
+        /* The 3D field falls through a slab `span` tall, so `speed/span` is
+           how much of it a mote crosses in a second — and that is the only
+           number that carries over to a screen of unknown height. */
+        const vy = (p.speed / p.span) * 4 * (rm ? 0.45 : 1);
+        const sw = p.swirl * (rm ? 0.25 : 1) * 0.02;
+        const px = Math.max(0.6, p.size * 14);
+        ctx.fillStyle = rgba(p.tint > 0 ? mix(base, glow, p.tint) : base, clamp(p.op, 0, 1) * 0.92);
+        ctx.beginPath();
+        for (const m of L.motes) {
+          m.y += m.v * vy * dt;
+          m.x += (dirx * wind * 0.012 + Math.sin(time * 0.9 + m.ph) * sw) * dt;
+          if (m.y > 1.04) m.y -= 1.08; else if (m.y < -0.04) m.y += 1.08;
+          if (m.x > 1.04) m.x -= 1.08; else if (m.x < -0.04) m.x += 1.08;
+          const r = px * m.s;
+          ctx.moveTo(m.x * W + r, m.y * H);
+          ctx.arc(m.x * W, m.y * H, r, 0, 6.283);
+        }
+        ctx.fill();
       }
       ctx.restore();
     }

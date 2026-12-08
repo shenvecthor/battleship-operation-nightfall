@@ -26,8 +26,8 @@ the picker shows one theatre and says why.
 |---|---|---|
 | — | **Nightfall** — the North Atlantic at dusk | baked into the page, not a file in here; open ocean, no props |
 | `caribbean.js` | Caribbean | high near-white sun, rich sapphire-to-azure water, four coconut cays, two flocks of seabirds, a cloud deck and a trade wind |
-| `iceland.js` | Icelandic Shelf | a raking low sun, bone-white horizon, cold green-grey sea, basalt stacks, an aurora after dark |
-| `volcanic.js` | Volcanic Rift | ash overhead, a weak ember key with the real light arriving from below, a sea of black crust with molten drifting through the cracks, ridges with lava banked at the foot of them — and nothing alive in the sky |
+| `iceland.js` | Icelandic Shelf | a raking low sun, bone-white horizon, cold green-grey sea, basalt stacks, two thin layers of snow carried sideways, an aurora after dark |
+| `volcanic.js` | Volcanic Rift | ash overhead, a weak ember key with the real light arriving from below, a sea of black crust with molten drifting through the cracks, ridges with lava banked at the foot of them, ashfall with a quarter of it rising and a few embers going up with it — and nothing alive in the sky |
 
 **Nightfall is not a file in this folder, and should not become one.** A sky
 is not optional — the game has to have one even when this folder cannot be
@@ -72,6 +72,7 @@ props: [
   { kind: 'stacks', x:  34, z: -22, r: 6.5, n: 5, h: 9 },
   { kind: 'birds',  n: 7, r: 24, y: 10, size: 0.7 },
   { kind: 'clouds', n: 13, y: 118, size: 72 },
+  { kind: 'fall',   n: 260, size: 0.17, speed: 1.9, swirl: 1.5, op: 0.5, span: 46 },
 ]
 ```
 
@@ -81,6 +82,19 @@ props: [
 | `stacks` | a cluster of bare rock teeth standing out of the water | rock teeth on the horizon |
 | `birds` | seabirds on a banked circuit, wings beating or held out | the same birds as curved strokes, flapping or gliding |
 | `clouds` | billboards facing the field, drifting along the breeze, painted the state's `cloud` colour | the same deck, as two pre-tinted sprites crossfaded |
+| `fall` | snow, ash or embers: a point field in a slab kept around the camera, swirling and drifting on the same breeze | the same motes in screen space, one path per layer |
+
+`fall` is the one kind whose cost is **per frame and per particle** rather than
+per object, so it is the one worth a budget: `scenecheck` refuses a theatre
+asking for more than 1600 motes in total. Use two layers — a near one fat and
+slow, a far one fine and faint. One layer of identical motes is a screen
+effect; two at different sizes is air. And keep them thin: the point is depth,
+and weather you cannot see the boards through is not depth.
+
+`rise` is the fraction of motes that go **up** instead of down, and `tint`
+blends their colour from `world.fall` toward the state's `glow` — between
+them, that is the entire difference between a speck of ash and an ember, and
+the reason this prop needs no colour of its own.
 
 Every number is clamped on the way in (`PROP_RULES` in the page), the list is
 cut at 24, and a `kind` neither renderer knows is simply not built. A cay or a

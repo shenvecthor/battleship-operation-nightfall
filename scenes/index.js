@@ -49,6 +49,11 @@
                            landH how high they stand (1 = as always).
                  sand      the cays. frond and trunk, the palms on them.
                  rock      the sea stacks. bird, the seabirds.
+                 fall      snow, ash or ember — whatever is in the air. See
+                           the 'fall' prop below; this is only its colour,
+                           and it wants to be LIGHTER than what it is drawn
+                           over, because a mote reads by contrast and a dark
+                           one on a dark sea reads as nothing.
                  ember     light coming OUT of bare rock rather than falling
                            on it, banked along the foot of the far headlands
                            and of any sea stack and gone by half height, with
@@ -148,6 +153,22 @@
      { kind: 'clouds', n, y, size }
          A deck of `n` clouds (0..24) around height `y`, painted the state's
          `cloud` colour and drifting along `windDir`.
+
+     { kind: 'fall',   n, size, speed, swirl, rise, op, tint, span }
+         Weather in the air: snow, ash, embers. `n` motes (0..900) of `size`
+         falling at `speed` through a slab `span` units on a side that is
+         kept around the camera, so the field is wherever the commander is
+         looking and nowhere else. `swirl` is how much each one wanders on
+         the way down, `op` how solid they are, and `rise` the fraction that
+         go UP instead — embers off hot water, not flakes. `tint` blends
+         their colour from `world.fall` toward the state's `glow`, which is
+         the whole difference between a speck of ash and an ember, and the
+         reason this needs no colour of its own.
+
+         Use TWO layers, not one: a near one fat and slow, a far one fine
+         and faint. One layer of identical motes is a screen effect; two at
+         different sizes is air. And keep them thin — the point is depth,
+         and weather you cannot see the boards through is not depth.
 
    A solid prop — a cay or a stack — has to stand clear of the boards, which
    reach about 13 units from the centre. One moored closer than that is
