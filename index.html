@@ -1474,6 +1474,16 @@ function takeNews(board) {
 function resolveShot(board, r, c) {
   const i = idx(r, c);
   if (board.decoy === i && !board.shots[i]) {
+    /* A buoy only ever answers for EMPTY water, and this is the line that
+       guarantees it rather than assuming it. Answering for a cell that holds a
+       hull would rule a real hit a miss, spend the cell, and leave that hull
+       one short of sinkable for the rest of the match — a cell marked spent
+       that no longer counts as a hit is a cell nobody can ever fill in.
+       berthClear now refuses to moor a hull over the buoy, so this should be
+       unreachable; if some path ever gets here anyway the hull wins and the
+       buoy is quietly lifted. Nothing was claimed, so there is nothing to
+       unmask and no news to send. */
+    if (shipAtCell(board, r, c)) { board.decoy = -1; return fireAt(board, r, c); }
     board.shots[i] = 1;         // really a miss: nothing of ours is there
     board.decoy = -1;
     board.news.decoy = i;       // ...but they only learn that on their next shot
@@ -1506,9 +1516,16 @@ function patchCell(board, i) {
   return s;
 }
 /**
- * Can this hull moor here? Ordinary placement rules, plus one more: not a
- * single cell either side has fired into. A spent cell under a hull is a cell
- * nobody can ever fill in, and a hull with one of those can never be sunk.
+ * Can this hull moor here? Ordinary placement rules, plus two more.
+ *
+ * Not a single cell either side has fired into. A spent cell under a hull is a
+ * cell nobody can ever fill in, and a hull with one of those can never be sunk.
+ *
+ * And not across our own decoy buoy. Same trap by a different road: the buoy
+ * answers a round into its cell as a hit and marks the cell a miss, so a hull
+ * moored on top of one would have a cell that is spent, counts as no hit, and
+ * can never be filled in either. The buoy is never planted under a hull; this
+ * is the other direction, a hull arriving on top of the buoy.
  */
 function berthClear(board, id, r, c, horiz) {
   const s = board.ships.find(x => x.id === id);
@@ -1516,7 +1533,9 @@ function berthClear(board, id, r, c, horiz) {
   const chk = placementCheck(board, id, r, c, horiz);
   if (!chk.valid) return { valid: false, why: chk.inBounds ? 'She would foul another hull.' : 'She would run off the board.' };
   for (const [rr, cc] of shipCells(r, c, s.len, horiz)) {
-    if (board.shots[idx(rr, cc)]) return { valid: false, why: `${coordName(rr, cc)} has been fired into — she cannot moor on spent water.` };
+    const i = idx(rr, cc);
+    if (board.shots[i]) return { valid: false, why: `${coordName(rr, cc)} has been fired into — she cannot moor on spent water.` };
+    if (board.decoy === i) return { valid: false, why: `Our own buoy is moored at ${coordName(rr, cc)}.` };
   }
   return { valid: true, why: '' };
 }
@@ -3558,7 +3577,14 @@ function loadOwn() {
     if (!fleetLegal(G.player)) { G.player.ships.forEach((x, i) => Object.assign(x, before[i])); G.player.occ = null; }
     G.player.occ = occupancy(G.player);
   }
-  if (Number.isInteger(s.decoy) && s.decoy >= 0 && s.decoy < SIZE * SIZE) G.player.decoy = s.decoy;
+  /* The buoy comes back only onto water that is still empty and still unshot.
+     The layout above may have been rolled back to the committed one, and a
+     stored buoy read against a different layout could land under a hull —
+     which is a hull that could never be sunk. See berthClear. */
+  if (Number.isInteger(s.decoy) && s.decoy >= 0 && s.decoy < SIZE * SIZE) {
+    const [dr, dc] = rc(s.decoy);
+    if (!G.player.shots[s.decoy] && !shipAtCell(G.player, dr, dc)) G.player.decoy = s.decoy;
+  }
   if (Number.isFinite(s.saves) && s.saves >= 0) G.stats.saves = Math.floor(s.saves);
   const n = newsFrom(s.news); if (n) G.player.news = n;
   for (const d of Mods.all) if (d.side === 'own' && Number.isInteger(s.spent && s.spent[d.id])) MX.mine[d.id] = clamp(s.spent[d.id], 0, d.uses);
