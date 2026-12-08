@@ -33,6 +33,11 @@
      aim       'cell' — one cell, or
                'line' — a whole row or column, the commander picks which
                with R. The target is then {r, c, axis:'row'|'col'}.
+     window    'any'     — usable whenever it is your turn. The default.
+               'opening' — only while nothing at all has been fired into
+                           the water it is aimed at. Enforced on both
+                           ends off the board itself, so it needs no
+                           counter and survives a refresh.
 
    ---------------------------------------------------------------------
    AN ENEMY-SIDE MOD describes cells, and nothing more.
@@ -41,11 +46,20 @@
                        hit, sink, and end the match.
                false → nothing in the water is touched. It still costs
                        the turn: information is never free.
+     smite     true  → a contact takes the WHOLE hull, not the one cell:
+                       every sector of her at once. Implies strikes. The
+                       only verb in the game that a description is
+                       allowed to ask for across the water, because it
+                       asks for more of the same thing a round already
+                       does rather than for something new.
      report    'map'   → the defender sends back WHICH scanned cells
                          hold hull.
                'count' → only HOW MANY. The positions never leave the
                          defender's machine, so there is nothing to
                          intercept.
+               'none'  → nothing is learned about any other cell. The
+                         result is the whole of the answer. read() is
+                         still called, and still writes the log line.
 
      footprint(t, api) → [cell index, ...]
                Everything the shot covers. Drawn under the pointer
@@ -59,6 +73,8 @@
                One line for the comms log. `info` carries
                {contacts: [cell index, ...], count: number} — contacts
                is empty under 'count', where only the number came back.
+               A smiting mod is handed the outcome as well, because a
+               description cannot see one: {smote, dud, ship, len}.
 
    ---------------------------------------------------------------------
    AN OWN-SIDE MOD names a verb instead.
@@ -88,13 +104,17 @@
    `api` is {SIZE, ROWS, inB, idx, rc, coordName}. Nothing else is
    offered, and nothing else is needed.
    ===================================================================== */
+import actOfGod from './act-of-god.js';
 import reconNuke from './recon-nuke.js';
 import sonarSweep from './sonar-sweep.js';
 import decoyBuoy from './decoy-buoy.js';
 import damageControl from './damage-control.js';
 import scuttleMove from './scuttle.js';
 
-export const MODS = [reconNuke, sonarSweep, decoyBuoy, damageControl, scuttleMove];
+/* Act of God leads, and the order matters for once: it is the only mod with a
+   deadline, its window shuts after the first round of the match, and the bar
+   is read left to right. Everything else keeps its place behind it. */
+export const MODS = [actOfGod, reconNuke, sonarSweep, decoyBuoy, damageControl, scuttleMove];
 
 /** Called once at boot. Returns how many mods went in. */
 export function install(api) {

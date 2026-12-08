@@ -24,6 +24,7 @@ package could not be loaded, greys out the toggle, and plays vanilla.
 
 | File | Mod | Aimed at | Uses | Costs |
 |---|---|---|---|---|
+| `act-of-god.js` | Act of God — one guess on the opening salvo; a hull under it is destroyed whole, open water is a dud | them | 1 | your turn |
 | `recon-nuke.js` | Recon Nuke — live strike on the centre cell, the eight around it come back marked and unspent | them | 1 | your turn |
 | `sonar-sweep.js` | Sonar Sweep — a count of how many cells in one row or column hold hull, never which | them | 2 | your turn |
 | `decoy-buoy.js` | Decoy Buoy — an empty cell of yours that answers a round as a hit, until their next shot tells them | you | 1 | nothing |
@@ -54,8 +55,10 @@ export default {
   icon: '➤',
   uses: 1,
   aim: 'line',               // 'cell' | 'line' (line lets R swing the axis)
+  window: 'any',             // 'any' | 'opening' (opening: only while that water is untouched)
   strikes: false,            // true → the aimed cell resolves as a live shot
-  report: 'map',             // 'map' → which cells hold hull | 'count' → how many
+  smite: false,              // true → a contact takes the whole hull, not one cell
+  report: 'map',             // 'map' which cells hold hull | 'count' how many | 'none' nothing
   blurb: '…',                // the help modal
   tip: '…',                  // under the pointer while it is armed
 
@@ -111,6 +114,35 @@ hull sitting on a spent cell, or holding a hit that has quietly stopped
 counting, is a hull nobody can ever sink. Only the `decoy` stays quiet, and
 only for one shot: it is a *miss* wearing a hit's clothes, so it costs the
 other side nothing it can never get back.
+
+**A cell can only be fired into once, and that is the rule every defensive
+verb has to be checked against.** A ship sinks when all of its cells have been
+hit, so a cell that is marked spent but no longer counts as a hit is a cell
+nobody can ever fill in — and a hull holding one can never be sunk. `repair`
+is public for exactly this reason. `reposition` refuses spent water for it.
+And `reposition` also refuses to moor a hull across your own decoy buoy, which
+is the same trap by the other road: the buoy answers a round into its cell as
+a hit and marks the cell a miss, so a hull parked on top of one would be
+carrying a cell that is spent, counts as nothing, and can never be filled in.
+`resolveShot` enforces the invariant a second time regardless — a buoy only
+ever answers for genuinely empty water.
+
+**A window is a property of the water, not a counter.** `window: 'opening'`
+means "only while nothing at all has been fired into the board you are aiming
+at". Both ends check it against their own copy — the shooter before the click,
+the defender before it rules — so there is nothing to store, nothing to put on
+the wire, and nothing for a refresh to lose. A mod that fires nothing spends no
+water, so a Sonar Sweep does not close the window: buying a count down one row
+and then gambling inside it is legal, and is the only skill an Act of God will
+ever allow.
+
+**A smite is the one thing a description may ask for across the water.** Every
+other enemy-side mod only describes cells; `smite: true` asks the game to take
+a whole hull instead of a cell, which the game does in `smiteAt` — every cell
+of her marked, `hits` set to `len`, sunk. It is allowed because it asks for more
+of what a round already does rather than for something new, and because it
+leaves nothing half-counted: no cell is ever spent without also counting as the
+hit it was. That invariant is the one every verb in here is checked against.
 
 **Own-side mods are remembered by the browser, not the room.** They leave no
 move in the log, so a refresh mid-match would hand them back. The game keeps
