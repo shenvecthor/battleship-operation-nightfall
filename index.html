@@ -382,6 +382,7 @@ body.lock-panels #modBar .mb-grip{opacity:.25}
 .mi-tag.own{border-color:rgba(62,230,210,.5);color:#8fe8dc}
 .mi-tag.free{border-color:rgba(255,186,90,.55);color:#ffd08a}
 .mi-tag.left{border-color:rgba(255,255,255,.2);color:var(--mute)}
+.mi-tag.shut{border-color:rgba(255,120,110,.5);color:#ffb0a8}
 .mi-bl{margin:5px 0 0;font-size:12.5px;line-height:1.55;color:#c3d3e6}
 .mi-use{margin:5px 0 0;font-size:11.5px;line-height:1.5;color:var(--mute);font-family:var(--mono)}
 .mi-rules{margin-top:14px;padding-top:4px;border-top:1px solid rgba(120,200,230,.14)}
@@ -414,6 +415,11 @@ body.lock-panels #modBar .mb-grip{opacity:.25}
   box-shadow:0 0 16px rgba(255,179,64,.3)}
 .mod-btn[aria-pressed="true"] .mu i{background:#ffc264;box-shadow:0 0 5px rgba(255,194,100,.85)}
 .mod-btn:disabled{opacity:.4;cursor:not-allowed;filter:saturate(.4)}
+/* Carried, counted, and out of time. Struck through rather than merely dimmed:
+   a disabled button says "not now", and this one has to say "not again". */
+.mod-btn.shut{opacity:.34}
+.mod-btn.shut .mn{text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:rgba(255,120,110,.8)}
+.mod-btn.shut .mu i{background:transparent;border:1px solid rgba(255,120,110,.4);box-shadow:none}
 /* A mod aimed at our own grid wears the friendly colour, because clicking it
    asks for one of our cells — the bar should never have to be read twice to
    work out which board a button is pointing at. */
@@ -1508,10 +1514,20 @@ function takeNews(board) {
 /**
  * Resolve one shot against a board, defensive mods included. The single place
  * every incoming round goes through, on whichever machine owns that water.
+ * @param {object} [mod] the mod it was fired with, when it was one. Only
+ *   `smite` changes anything here: it changes what a contact costs.
  * @returns the same shape as fireAt, with `decoy` set when a buoy answered.
  */
-function resolveShot(board, r, c) {
+function resolveShot(board, r, c, mod) {
   const i = idx(r, c);
+  /* A divine strike reads the water itself, so a buoy has nothing to offer it:
+     the buoy's whole trick is to answer a round as a hit, and a hit here means
+     a named hull going down whole. There is no hull behind a buoy to go down,
+     so the lie cannot be told — it is passed over, left where it is, and the
+     cell it sits on is spent honestly. A buoy on a cell that has been fired
+     into can never answer again (see the guard below), so it is inert from
+     then on, which is the right outcome and costs no bookkeeping. */
+  if (mod && mod.smite) return smiteAt(board, r, c);
   if (board.decoy === i && !board.shots[i]) {
     /* A buoy only ever answers for EMPTY water, and this is the line that
        guarantees it rather than assuming it. Answering for a cell that holds a
@@ -1615,6 +1631,30 @@ function fireAt(board, r, c) {
 function shipAtCell(board, r, c) {
   for (const s of board.ships) { if (!s.placed) continue; for (const [rr, cc] of shipCells(s.r, s.c, s.len, s.horiz)) if (rr === r && cc === c) return s; }
   return null;
+}
+/**
+ * One cell, and the whole hull under it. What an Act of God does, resolved
+ * here rather than in the mod file for the same reason the defensive verbs
+ * are: changing the board is the game's business.
+ *
+ * Empty water is an ordinary miss, and the cell is spent — the round really
+ * did go into the sea. A contact is not a hit on one cell: every cell of her
+ * is marked and she is sunk outright, which is consistent with the one rule
+ * everything else in here is built around, that a hull is gone when all of
+ * her cells have been hit. Nothing is left half-counted.
+ *
+ * @returns the same shape as fireAt, so every caller is unchanged.
+ */
+function smiteAt(board, r, c) {
+  const i = idx(r, c);
+  if (!inB(r, c) || board.shots[i]) return null;
+  if (!board.occ) board.occ = occupancy(board);
+  const si = board.occ[i];
+  if (si < 0) { board.shots[i] = 1; return { result: 'miss' }; }
+  const s = board.ships[si], cells = shipCells(s.r, s.c, s.len, s.horiz);
+  for (const [rr, cc] of cells) board.shots[idx(rr, cc)] = 2;
+  s.hits = s.len; s.sunk = true;
+  return { result: 'sunk', ship: s, cells, gameOver: board.ships.every(x => x.sunk) };
 }
 
 /* =====================================================================
@@ -1862,6 +1902,21 @@ class FleetAI {
    */
   pickMod(avail, api) {
     if (!avail || !avail.length) return null;
+    /* A mod that may only be called down before a round has gone into the
+       water is a gamble by construction: there is nothing read yet and so
+       nothing for the scoring below to work on. It is taken at once or it
+       expires, so it is taken at once — on the densest water, which at this
+       point is the middle of the board, with enough spread that the Admiral
+       does not open the same way every match. */
+    if (this.shots === 0) {
+      const now = avail.filter(m => m.window === 'opening' && m.aim !== 'line');
+      if (now.length) {
+        const def = now[rint(now.length)], d = this.density(false);
+        const cells = []; for (let i = 0; i < SIZE * SIZE; i++) cells.push(i);
+        const i = weightedPick(cells, cells.map(j => Math.pow(d[j], 1.4) * (0.4 + Math.random())));
+        if (i != null) { for (const m of avail) this.modAt[m.id] = Math.max(this.modAt[m.id] || 0, 2); return { id: def.id, r: Math.floor(i / SIZE), c: i % SIZE, axis: 'row' }; }
+      }
+    }
     if (this.freeContact() != null) return null;
     for (let i = 0; i < SIZE * SIZE; i++) if (this.k[i] === 2) return null;
     for (const m of avail) if (this.modAt[m.id] == null) this.modAt[m.id] = 1 + rint(4);
@@ -2312,6 +2367,39 @@ const Sound = (() => {
         osc({ type: 'sine', f0: 784 + i * 46, dur: 0.22, gain: 0.03, attack: 0.004, t: i * 0.1, pan: pan + (Math.random() - 0.5) * 0.4, send: 0.65 });
       }
       osc({ type: 'sine', f0: 196, dur: 0.7, gain: 0.05, attack: 0.03, t: 0.05, pan, send: 0.3 });
+    },
+
+    /* ---------- the one nothing of ours fires ----------
+       An Act of God is the only ordnance in the loadout with no machinery
+       behind it, so it is the only voice in here with no machinery in it: a
+       struck bell, a fifth held under it, and air drawn in rather than blown
+       out. The dud is the same voice with the bell taken away — it opens,
+       finds nothing, and shuts. */
+    judgment({ pan = 0 } = {}) {
+      for (const f of [196, 294, 392, 587]) osc({ type: 'sine', f0: f, dur: 3.4, gain: 0.045, attack: 0.02, pan, send: 0.7 });
+      metal({ f0: 392, dur: 2.4, gain: 0.055, pan, send: 0.6, spread: 3 });
+      // the fifth coming in underneath, slowly, so the bell lands on its own
+      osc({ type: 'triangle', f0: 98, dur: 3.2, gain: 0.07, attack: 0.9, pan, send: 0.5 });
+      osc({ type: 'triangle', f0: 147, dur: 3.2, gain: 0.05, attack: 1.1, pan, send: 0.5 });
+      nz({ type: 'bandpass', f0: 300, f1: 2600, Q: 0.8, dur: 2.2, gain: 0.09, attack: 1.4, pan, send: 0.6 });
+    },
+    /** One rocket arriving. The ladder's hit, with the bell's interval on top. */
+    judgeHit({ pan = 0, last = false } = {}) {
+      nz({ type: 'lowpass', f0: 2400, f1: 90, dur: 0.5, gain: 0.46, attack: 0.001, drive: 2, pan, send: 0.3 });
+      osc({ type: 'sine', f0: 86, f1: 32, dur: 0.9, gain: 0.46, attack: 0.003, pan });
+      osc({ type: 'sine', f0: last ? 784 : 1176, dur: 0.5, gain: 0.028, attack: 0.004, pan, send: 0.6 });
+      // the last one is allowed to ring, because by then she is gone
+      if (last) {
+        osc({ type: 'sine', f0: 392, dur: 1.8, gain: 0.05, attack: 0.01, t: 0.06, pan, send: 0.6 });
+        metal({ f0: 523, dur: 1.4, gain: 0.045, t: 0.04, pan, send: 0.5, spread: 2.4 });
+      }
+    },
+    /** A dud: two notes going down a minor third, and the air letting go. */
+    judgeDud({ pan = 0 } = {}) {
+      nz({ type: 'lowpass', f0: 900, f1: 120, dur: 0.5, gain: 0.17, attack: 0.02, pan, send: 0.3 });
+      osc({ type: 'sine', f0: 392, dur: 0.3, gain: 0.05, attack: 0.01, pan, send: 0.4 });
+      osc({ type: 'sine', f0: 311, dur: 0.75, gain: 0.055, attack: 0.012, t: 0.22, pan, send: 0.5 });
+      osc({ type: 'sine', f0: 78, f1: 54, dur: 0.8, gain: 0.17, attack: 0.02, t: 0.2, pan });
     },
 
     /* ---------- the defensive three ----------
@@ -3112,14 +3200,20 @@ const Mods = (() => {
     if (!def || typeof def.id !== 'string' || !def.id) throw new Error('a mod needs a string id');
     if (defs.has(def.id)) throw new Error(`duplicate mod id: ${def.id}`);
     const d = Object.assign({
-      name: def.id, icon: '◆', uses: 1, aim: 'cell', strikes: false, report: 'map', blurb: '', tip: '',
+      name: def.id, icon: '◆', uses: 1, aim: 'cell', strikes: false, smite: false, window: 'any', report: 'map', blurb: '', tip: '',
       side: 'enemy', cost: 'turn', effect: null,
     }, def);
     d.uses = Math.max(1, Math.min(9, Math.floor(d.uses) || 1));
     if (d.aim !== 'cell' && d.aim !== 'line') d.aim = 'cell';
-    if (d.report !== 'map' && d.report !== 'count') d.report = 'map';
+    if (d.report !== 'map' && d.report !== 'count' && d.report !== 'none') d.report = 'map';
     if (d.side !== 'own' && d.side !== 'enemy') d.side = 'enemy';
     if (d.cost !== 'free' && d.cost !== 'turn') d.cost = 'turn';
+    if (d.window !== 'opening') d.window = 'any';
+    /* Taking a whole hull is something only a live round can do, and only
+       across the water: a mod that asks for it is a strike by definition, and
+       asking for it on our own grid is meaningless. */
+    d.smite = !!d.smite && d.side === 'enemy';
+    if (d.smite) d.strikes = true;
     /* An enemy-side mod describes the cells it covers; an own-side mod names a
        verb the host knows how to perform on our own water, and the targeting
        rules come with the verb, because those rules ARE the verb. */
@@ -3238,12 +3332,15 @@ function renderModsInfo() {
     tag(own ? 'our own grid' : 'enemy waters', own ? 'own' : '');
     tag(d.cost === 'free' ? 'free action' : 'costs your turn', d.cost === 'free' ? 'free' : '');
     tag(`${d.uses} per match`);
+    // The one thing about a mod that a count of uses cannot tell you.
+    if (d.window === 'opening') tag('opening salvo only', 'shut');
     if (live) tag(`${MX.mine[d.id] || 0} left`, 'left');
     const bl = document.createElement('p'); bl.className = 'mi-bl'; bl.textContent = d.blurb || '';
     const use = document.createElement('p'); use.className = 'mi-use';
     use.textContent = own
       ? (d.effect === 'reposition' ? 'Arm it, click the hull, then click her new bow cell. R swings her round.' : 'Arm it, then click the cell on Friendly Fleet.')
-      : `Arm it, then click a cell on Enemy Waters.${d.aim === 'line' ? ' R swings between a row and a column.' : ''}`;
+      : `Arm it, then click a cell on Enemy Waters.${d.aim === 'line' ? ' R swings between a row and a column.' : ''}`
+        + (d.window === 'opening' ? ' It has to be your first round of the match: the window shuts the moment anything has been fired into their water.' : '');
     body.append(hd, bl, use);
     row.append(ic, body);
     list.appendChild(row);
@@ -3306,14 +3403,20 @@ function renderModBar() {
   }
   for (const d of Mods.all) {
     const b = list.querySelector(`[data-mod="${d.id}"]`); if (!b) continue;
-    const left = MX.mine[d.id] || 0, armed = MX.armed === d.id;
+    const left = MX.mine[d.id] || 0, armed = MX.armed === d.id, shut = !modWindowOpen(d);
     b.setAttribute('aria-pressed', String(armed));
-    b.disabled = !left || G.busy || G.turn !== 'player';
+    b.disabled = !left || shut || G.busy || G.turn !== 'player';
+    // A mod whose window has closed is still carried and still counted; it just
+    // cannot be fired. Saying so is the difference between a dead button and a
+    // button that looks broken.
+    b.classList.toggle('shut', shut && left > 0);
     // Both of these say the same thing the pips do, for anyone who would
     // rather read it than count dots.
-    const uses = `${left} of ${d.uses} left`;
+    const uses = shut && left > 0 ? 'window closed' : `${left} of ${d.uses} left`;
     b.setAttribute('aria-label', `${d.name} — ${uses}${armed ? ', armed' : ''}. Press ${(Mods.all.indexOf(d) + 1)} to arm.`);
-    b.title = `${d.name} — ${uses} · press ${Mods.all.indexOf(d) + 1}`;
+    b.title = shut && left > 0
+      ? `${d.name} — the opening salvo only, and that has gone`
+      : `${d.name} — ${uses} · press ${Mods.all.indexOf(d) + 1}`;
     const lbl = b.querySelector('.ml'); if (lbl) lbl.textContent = uses;
     const pips = b.querySelector('.mu');
     if (pips.childElementCount !== d.uses) { pips.textContent = ''; for (let k = 0; k < d.uses; k++) pips.appendChild(document.createElement('i')); }
@@ -3330,7 +3433,9 @@ function renderModBar() {
   // mean losing track of the loadout rather than just tidying it.
   const sum = $('#modSum');
   if (sum) {
-    const left = Mods.all.filter(d => (MX.mine[d.id] || 0) > 0);
+    // What is still usable, not merely still carried: a mod whose window has
+    // shut is spent in every sense that matters to a folded tally.
+    const left = Mods.all.filter(d => (MX.mine[d.id] || 0) > 0 && modWindowOpen(d));
     sum.hidden = !modMin;
     sum.textContent = left.length
       ? left.map(d => `${d.icon}${(MX.mine[d.id] || 0) > 1 ? '×' + MX.mine[d.id] : ''}`).join(' ')
@@ -3351,6 +3456,7 @@ function armMod(id) {
   if (MX.armed === id) return disarmMod();
   if (G.busy || G.turn !== 'player') { Sound.play('error'); log('Stand by — the salvo on the board has to resolve first.', 'sys'); return; }
   if (!(MX.mine[id] > 0)) { Sound.play('error'); log(`No ${def.name} left — one loadout per match.`, 'sys'); return; }
+  if (!modWindowOpen(def)) { Sound.play('error'); log(`${def.name} can only be called down before the first round goes into their water. That moment has gone.`, 'sys'); return; }
   MX.armed = id;
   OWN.ship = null; OWN.horiz = true;
   Sound.unlock(); Sound.play('modArm');
@@ -3412,9 +3518,19 @@ function modCells(def, t, which) {
 }
 const modFootprint = (def, t) => modCells(def, t, 'footprint');
 const modScan = (def, t) => modCells(def, t, 'scan');
+/**
+ * Has a round gone into this water yet? The opening salvo, and the whole of
+ * what `window: 'opening'` means. Read off the board rather than counted,
+ * which is what lets both ends enforce it from their own copy and lets it
+ * survive a refresh without being stored anywhere.
+ */
+const virginWater = board => !!board && !board.shots.some(v => v);
+/** Is this mod's window still open, on the board we are shooting at? */
+const modWindowOpen = def => def.window !== 'opening' || virginWater(G.enemy);
 /** Can this mod go here? A mod that strikes needs its aimed cell fresh. */
 function modLegal(def, t) {
   if (!inB(t.r, t.c)) return { ok: false, why: 'Off the board.' };
+  if (!modWindowOpen(def)) return { ok: false, why: `${def.name} is an opening-salvo weapon — the window shut the moment a round went into their water.` };
   if (def.strikes && G.enemy.shots[idx(t.r, t.c)]) return { ok: false, why: `${coordName(t.r, t.c)} is already spent — a ${def.name} needs fresh water under it.` };
   if (!modFootprint(def, t).length) return { ok: false, why: 'Nothing in range there.' };
   return { ok: true, why: '' };
@@ -3434,7 +3550,12 @@ function contactsIn(board, cells) {
 function applyModInfo(def, t, info, quiet) {
   const cells = modScan(def, t);
   let contacts = 0;
-  if (def.report === 'map') {
+  if (def.report === 'none') {
+    /* Nothing is learned about any other cell: a divine strike either takes a
+       hull or it does not, and the board shows which without a chart being
+       marked. Its read() line still runs, because a dud leaves nothing behind
+       and so has to be said out loud. */
+  } else if (def.report === 'map') {
     const hot = new Set(info.contacts || []);
     for (const i of cells) {
       if (G.enemy.shots[i]) continue;                       // already spent — nothing to add
@@ -3451,16 +3572,56 @@ function applyModInfo(def, t, info, quiet) {
   }
   if (quiet) return;                      // restoring a match: the news is old
   let line = '';
-  try { line = def.read(t, { contacts: info.contacts || [], count: info.count || 0 }, MOD_API); } catch (e) { console.warn(`mod ${def.id}.read() threw`, e); }
-  log(line || `${def.name} reading received.`, contacts ? 'h' : 'p');
+  const told = { contacts: info.contacts || [], count: info.count || 0, smote: !!info.smote, dud: !!info.dud, ship: info.ship || '', len: info.len || 0 };
+  try { line = def.read(t, told, MOD_API); } catch (e) { console.warn(`mod ${def.id}.read() threw`, e); }
+  log(line || `${def.name} reading received.`, contacts || told.smote ? 'h' : 'p');
+  /* A mod that reports nothing gets no reading sound: everything it had to say
+     it said with the water. The dud's own voice is played at the impact. */
+  if (def.report === 'none') return;
   if (def.report === 'count') Sound.play('sonarReturn', { pan: PAN.enemy, n: contacts });
   else Sound.play('reconRead', { pan: PAN.enemy, n: contacts });
   announce(def.report === 'count' ? `${contacts} returns` : `${contacts} contacts`);
 }
+/**
+ * What a mod that takes a whole hull has to hand its own read(): mods are pure
+ * description and cannot see an outcome, so the outcome is given to them. The
+ * shape of the result is enough on either side of the relay — the defender
+ * resolves it, and the shooter reads the same three words back off the ruling.
+ */
+const modOutcome = (def, res) => (def && def.smite && res
+  ? { smote: res.result === 'sunk', dud: res.result === 'miss', ship: res.ship ? res.ship.name : '', len: res.ship ? res.ship.len : 0 }
+  : {});
+/** How a mod's own dispatch reads. Nothing is launched for a divine strike, so
+    nothing is "away": it is called down, and then it arrives. */
+const modAway = (mod, cn) => `${mod.name} ${mod.smite ? 'called down on' : 'away →'} ${cn}`;
+/**
+ * Every cell of a hull taken whole, marked as the hit it now is. The ordinary
+ * path marks one cell per round because that is how a hull is normally emptied;
+ * a divine strike empties her in one, so the rest of her has to be written onto
+ * the board here or she would show as untouched water under a wreck.
+ */
+function markHull(side, cells) {
+  if (!R || !R.mark || !cells) return;
+  for (const [rr, cc] of cells) R.mark(side, rr, cc, 'hit');
+}
+/**
+ * Points for the sectors a divine strike took that no round was ever fired at.
+ * The aimed cell is NOT among them — it is already counted as the hit it was —
+ * so this is the hull's length less one, and the board cannot be read for it
+ * afterwards because a cell taken whole looks like a cell shelled in turn.
+ */
+function creditJudged(mod, res) {
+  if (!mod || !mod.smite || !res || !res.cells || !res.cells.length) return;
+  G.stats.judged = (G.stats.judged || 0) + Math.max(0, res.cells.length - 1);
+  saveOwn();
+}
 /** Tell this end that the opponent spent one on us. They should feel it land. */
 function noteOppMod(def, t) {
   const who = G.mode === 'pvp' ? oppLabel() : 'The Admiral';
-  if (def.report === 'count') {
+  if (def.smite) {
+    log(`${who} has called down ${def.name} on ${coordName(t.r, t.c)} — one guess, before a round had gone into our water.`, 'e');
+    announce(`Enemy ${def.name}`);
+  } else if (def.report === 'count') {
     const where = t.axis === 'col' ? `column ${t.c + 1}` : `row ${ROWS[t.r]}`;
     log(`${who} dragged a sonar array down ${where} of our water. They have a count now, not a bearing.`, 'e');
     announce('Enemy sonar sweep');
@@ -3548,6 +3709,10 @@ function takeNewsFrom(src, quiet) {
  * ordinary round goes down the path it always has.
  */
 function shotFx(mod, o) {
+  /* A divine strike is not a flight — nothing is launched at all — so it does
+     not go down the finishing-strike cinematic even when it is the round that
+     empties a hull. It is checked first for exactly that reason. */
+  if (mod && mod.smite && R.judgment) return R.judgment({ ...o, mod: mod.id });
   if (mod && mod.strikes && R.modStrike) return R.modStrike({ ...o, mod: mod.id });
   return R.fire(o);
 }
@@ -3560,7 +3725,10 @@ function shotFx(mod, o) {
  * plays here is the motor lighting.
  */
 function shotVoice(mod, pan, big) {
-  if (mod && mod.strikes) Sound.play('reconDrop', { pan });
+  // Nothing of ours is firing, so there is no motor to hear: what opens an Act
+  // of God is the thing that sends it, and that is a bell and a held fifth.
+  if (mod && mod.smite) Sound.play('judgment', { pan });
+  else if (mod && mod.strikes) Sound.play('reconDrop', { pan });
   else if (SET.thrustSim) Sound.play('ignite', { pan, big });
   else Sound.play('launch', { big, pan });
 }
@@ -3606,9 +3774,11 @@ function saveOwn() {
      a refresh would restore the committed layout and then rule every replayed
      shot against a fleet that is no longer where it is. */
   const ships = G.player.ships.filter(s => s.placed).map(s => ({ id: s.id, r: s.r, c: s.c, horiz: !!s.horiz }));
-  // `saves` rides along for the same reason the rest of this does: points for
-  // a round that landed on nothing cannot be read back off the board.
-  try { localStorage.setItem(ownKey(), JSON.stringify({ decoy: G.player.decoy, news: G.player.news, spent, ships, saves: G.stats.saves || 0 })); } catch (e) { /* ignore */ }
+  /* `saves` rides along for the same reason the rest of this does: points for
+     a round that landed on nothing cannot be read back off the board. Nor can
+     `judged` — a cell an Act of God took looks exactly like a cell we shelled,
+     and the difference between them is four hundred points. */
+  try { localStorage.setItem(ownKey(), JSON.stringify({ decoy: G.player.decoy, news: G.player.news, spent, ships, saves: G.stats.saves || 0, judged: G.stats.judged || 0 })); } catch (e) { /* ignore */ }
 }
 function loadOwn() {
   if (!MX.on) return;
@@ -3636,6 +3806,7 @@ function loadOwn() {
     if (!G.player.shots[s.decoy] && !shipAtCell(G.player, dr, dc)) G.player.decoy = s.decoy;
   }
   if (Number.isFinite(s.saves) && s.saves >= 0) G.stats.saves = Math.floor(s.saves);
+  if (Number.isFinite(s.judged) && s.judged >= 0) G.stats.judged = Math.min(Math.floor(s.judged), 17);
   const n = newsFrom(s.news); if (n) G.player.news = n;
   for (const d of Mods.all) if (d.side === 'own' && Number.isInteger(s.spent && s.spent[d.id])) MX.mine[d.id] = clamp(s.spent[d.id], 0, d.uses);
 }
@@ -3843,7 +4014,7 @@ function newGame(mode) {
   Object.assign(G, { phase: 'deploy', turn: 'player', busy: false, locked: false, pending: null, destroyed: null, result: null, scoreCard: null, ai: null, profile: null, hoverCell: null });
   G.player = makeBoard(); G.enemy = makeBoard(); randomizeBoard(G.player);
   G.selected = 'carrier'; G.horiz = true;
-  G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0, saves: 0 };
+  G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0, saves: 0, judged: 0 };
   closeModal('result'); closeModal('lobby'); stopRoomWatch(); updateQuitBtn();
   document.body.classList.remove('inspecting', 'tracking', 'lobby', 'oppgone');
   document.body.classList.toggle('pvp', G.mode === 'pvp');
@@ -3868,7 +4039,7 @@ function enterLobbyState() {
   G.token++;
   Object.assign(G, { phase: 'lobby', turn: 'player', busy: false, locked: false, pending: null, destroyed: null, result: null, scoreCard: null, ai: null, profile: null, hoverCell: null });
   G.player = makeBoard(); G.enemy = makeBoard();
-  G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0, saves: 0 };
+  G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0, saves: 0, judged: 0 };
   MX.on = false; resetMods(); renderModBar();
   closeModal('result'); cineOff(); hideBanner(); hideTip();
   document.body.classList.remove('inspecting', 'tracking', 'oppgone', 'pvp');
@@ -3998,30 +4169,36 @@ async function soloFire(r, c, mod, modInfo) {
   // Whatever the Admiral's own defences did last turn, we hear about it now —
   // the same one-shot delay a PvP ruling imposes, for the same reason.
   takeNewsFrom(takeNews(G.enemy));
-  const res = resolveShot(G.enemy, r, c);
+  const res = resolveShot(G.enemy, r, c, mod);
   const hit = res.result !== 'miss';
   G.stats.shots++; if (hit) G.stats.hits++;
+  creditJudged(mod, res);
   G.pending = { side: 'enemy', i: idx(r, c), sunkId: res.result === 'sunk' ? res.ship.id : null };
   if (res.gameOver) return finale('enemy', r, c, res, tok);
   const t = mod ? modTarget(r, c) : null;
-  setStatus(mod ? `${mod.name} away → ${cn}` : `Missile away → ${cn}`, 'player');
-  log(mod ? `${mod.name} on ${cn} — canister away.` : `Fire mission: ${cn}.`, 'p');
+  setStatus(mod ? modAway(mod, cn) : `Missile away → ${cn}`, 'player');
+  log(mod ? `${mod.name} on ${cn} — ${mod.smite ? 'the call is in. Nothing of ours is firing.' : 'canister away.'}` : `Fire mission: ${cn}.`, 'p');
   updateStatsOnly(true);
   shotVoice(mod, PAN.enemy, res.result === 'sunk');
-  if (res.result === 'sunk') cineOn('Finishing Strike', '撃沈', 'player', 'gekichin · sunk');
-  await shotFx(mod, { target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, ring: mod ? modScan(mod, t) : [] });
+  if (res.result === 'sunk') sinkCine(false, mod);
+  await shotFx(mod, { target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, t) : [] });
   if (tok !== G.token) return;
   G.pending = null; R.mark('enemy', r, c, hit ? 'hit' : 'miss');
-  if (!hit) { Sound.play('miss', { pan: PAN.enemy }); callout('Miss', 'miss'); log(`${cn}: splash — no contact.`, 'p'); announce(`Miss at ${cn}`); }
-  else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.enemy }); callout('Direct Hit', 'hit'); log(`${cn}: DIRECT HIT!`, 'h'); announce(`Direct hit at ${cn}`); }
+  // A hull taken whole was holed everywhere at once: write the rest of her on.
+  if (mod && mod.smite) markHull('enemy', res.cells);
+  if (!hit) {
+    if (mod && mod.smite) dudWord(true, cn, mod);
+    else { Sound.play('miss', { pan: PAN.enemy }); callout('Miss', 'miss'); announce(`Miss at ${cn}`); }
+    log(`${cn}: splash — no contact.`, 'p');
+  } else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.enemy }); callout(mod && mod.smite ? 'Judgment' : 'Direct Hit', 'hit'); log(`${cn}: DIRECT HIT!`, 'h'); announce(`Direct hit at ${cn}`); }
   setStatus(hit ? `Direct hit at ${cn}` : `Splash at ${cn} — no contact`, 'player'); updateStatsOnly();
-  if (mod && modInfo) { await sleep(260); if (tok !== G.token) return; applyModInfo(mod, t, modInfo); }
+  if (mod && modInfo) { await sleep(260); if (tok !== G.token) return; applyModInfo(mod, t, { ...modInfo, ...modOutcome(mod, res) }); }
   escortWatch(G.enemy);
   if (res.result === 'sunk') {
     await sleep(650); if (tok !== G.token) return;
     setStatus(`Enemy ${res.ship.name} sinking`, 'player');
     G.stats.sunk++; Sound.play('sink', { pan: PAN.enemy }); shockDOM(false);
-    sunkBanner('enemy', res.ship, cn);
+    sunkBanner('enemy', res.ship, cn, mod && mod.smite ? 'taken whole' : '');
     log(`Enemy ${res.ship.name} destroyed!`, 's'); announce(`Enemy ${res.ship.name} sunk`);
     updateHUD();
     await R.sink('enemy', res.ship);
@@ -4052,6 +4229,12 @@ function aiModPick() {
   if (!def || !inB(p.r, p.c)) return null;
   const t = { r: p.r, c: p.c, axis: p.axis === 'col' ? 'col' : 'row' };
   if (def.strikes && G.player.shots[idx(t.r, t.c)]) return null;
+  /* The same window, enforced here against the board the Admiral is shooting
+     at — our own. It never comes up in practice, because the Admiral's first
+     turn is the only one on which our water is untouched and the only one it
+     would ask for this; it is here because a rule that holds on one side of
+     the water and not the other is not a rule. */
+  if (def.window === 'opening' && !virginWater(G.player)) return null;
   return { def, t };
 }
 /**
@@ -4161,7 +4344,7 @@ async function aiTurn(tok) {
     [r, c] = rc(free[rint(free.length)]);
     mod = null; mt = null;
   }
-  const res = resolveShot(G.player, r, c);
+  const res = resolveShot(G.player, r, c, mod);
   /* A buoy answered. The Admiral is told it was a hit and records one; we know
      better, so on this board it is a splash, and nothing of ours was touched. */
   const dec = !!res.decoy;
@@ -4174,22 +4357,26 @@ async function aiTurn(tok) {
   setStatus(mod ? `Incoming ${mod.name} → ${cn}` : `Incoming missile → ${cn}`, 'enemy');
   log(mod ? `Enemy ${mod.name} inbound on ${cn}.` : `Enemy launch detected — inbound ${cn}.`, 'e');
   shotVoice(mod, PAN.player, res.result === 'sunk');
-  if (res.result === 'sunk') cineOn('Hull Going Down', '沈没', 'enemy', 'chinbotsu · foundering');
-  await shotFx(mod, { target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, ring: mod ? modScan(mod, mt) : [] });
+  if (res.result === 'sunk') sinkCine(true, mod);
+  await shotFx(mod, { target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, mt) : [] });
   if (tok !== G.token) return;
   G.pending = null; R.mark('player', r, c, dec ? 'decoy' : hit ? 'hit' : 'miss');
+  if (mod && mod.smite) markHull('player', res.cells);
   // A round they spent on nothing is a round that did not land on a hull: the
   // only thing we do that the board cannot be read for afterwards.
   if (dec) { G.stats.saves += SCORE.decoySave; Sound.play('decoyTake', { pan: PAN.player }); callout(`Decoy Struck  +${SCORE.decoySave}`, 'miss'); log(`${cn}: our decoy buoy took that round. They will be calling it a hit.`, 'p'); announce('Our decoy buoy was struck'); saveOwn(); }
-  else if (!hit) { Sound.play('miss', { pan: PAN.player }); callout('Enemy Missed', 'miss'); log(`${cn}: enemy round splashed harmlessly.`, 'e'); announce(`Enemy missed at ${cn}`); }
-  else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.player }); callout('Direct Hit', 'hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Enemy hit our ${res.ship.name} at ${cn}`); }
+  else if (!hit) {
+    if (mod && mod.smite) dudWord(false, cn, mod);
+    else { Sound.play('miss', { pan: PAN.player }); callout('Enemy Missed', 'miss'); announce(`Enemy missed at ${cn}`); }
+    log(`${cn}: enemy round splashed harmlessly.`, 'e');
+  } else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.player }); callout('Direct Hit', 'hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Enemy hit our ${res.ship.name} at ${cn}`); }
   renderRoster(); updateStatsOnly();
   setStatus(dec ? `Decoy buoy struck at ${cn}` : hit ? `Our ${res.ship.name} hit at ${cn}` : `Enemy round splashed at ${cn}`, dec ? 'player' : 'enemy');
   if (res.result === 'sunk') {
     await sleep(650); if (tok !== G.token) return;
     setStatus(`Our ${res.ship.name} is going down`, 'alert');
     Sound.play('sink', { pan: PAN.player }); shockDOM(false);
-    sunkBanner('player', res.ship, cn);
+    sunkBanner('player', res.ship, cn, mod && mod.smite ? 'taken whole' : '');
     log(`Friendly ${res.ship.name} lost.`, 's'); announce(`Our ${res.ship.name} has been sunk`);
     await R.sink('player', res.ship);
     if (tok !== G.token) return;
@@ -4563,23 +4750,28 @@ async function playOutgoing(r, c, ruling, tok, mod, t) {
   const res = applyRemoteResult(G.enemy, r, c, ruling);
   const hit = res.result !== 'miss';
   G.stats.shots++; if (hit) G.stats.hits++;
+  creditJudged(mod, res);
   G.pending = { side: 'enemy', i: idx(r, c), sunkId: res.result === 'sunk' ? res.ship.id : null };
   // PVP.ending tells the lobby listener that this 'over' status is our own doing,
   // not an opponent's forfeit claim — otherwise it would cut the finale short.
   if (res.gameOver) { PVP.ending = true; publishReveal(); return finale('enemy', r, c, res, tok); }
-  setStatus(mod ? `${mod.name} away → ${cn}` : `Missile away → ${cn}`, 'player');
+  setStatus(mod ? modAway(mod, cn) : `Missile away → ${cn}`, 'player');
   updateStatsOnly();
   shotVoice(mod, PAN.enemy, res.result === 'sunk');
-  if (res.result === 'sunk') cineOn('Finishing Strike', '撃沈', 'player', 'gekichin · sunk');
-  await shotFx(mod, { target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, ring: mod ? modScan(mod, t || modTarget(r, c)) : [] });
+  if (res.result === 'sunk') sinkCine(false, mod);
+  await shotFx(mod, { target: 'enemy', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, t || modTarget(r, c)) : [] });
   if (tok !== G.token) return;
   G.pending = null; R.mark('enemy', r, c, hit ? 'hit' : 'miss');
-  if (!hit) { Sound.play('miss', { pan: PAN.enemy }); callout('Miss', 'miss'); log(`${cn}: splash — no contact.`, 'p'); announce(`Miss at ${cn}`); }
-  else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.enemy }); callout('Direct Hit', 'hit'); log(`${cn}: DIRECT HIT!`, 'h'); announce(`Direct hit at ${cn}`); }
+  if (mod && mod.smite) markHull('enemy', res.cells);
+  if (!hit) {
+    if (mod && mod.smite) dudWord(true, cn, mod);
+    else { Sound.play('miss', { pan: PAN.enemy }); callout('Miss', 'miss'); announce(`Miss at ${cn}`); }
+    log(`${cn}: splash — no contact.`, 'p');
+  } else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.enemy }); callout(mod && mod.smite ? 'Judgment' : 'Direct Hit', 'hit'); log(`${cn}: DIRECT HIT!`, 'h'); announce(`Direct hit at ${cn}`); }
   setStatus(hit ? `Direct hit at ${cn}` : `Splash at ${cn} — no contact`, 'player'); updateStatsOnly();
   if (mod) {
     await sleep(260); if (tok !== G.token) return;
-    applyModInfo(mod, t || modTarget(r, c), { contacts: Array.isArray(ruling && ruling.probe) ? ruling.probe : [], count: 0 });
+    applyModInfo(mod, t || modTarget(r, c), { contacts: Array.isArray(ruling && ruling.probe) ? ruling.probe : [], count: 0, ...modOutcome(mod, res) });
   }
   escortWatch(G.enemy);          // still the one that brings her down on a sinking
   /* In a room we are not told which hull a round found, so the plane guard
@@ -4597,7 +4789,7 @@ async function playOutgoing(r, c, ruling, tok, mod, t) {
     await sleep(650); if (tok !== G.token) return;
     setStatus(`Enemy ${res.ship.name} sinking`, 'player');
     G.stats.sunk++; Sound.play('sink', { pan: PAN.enemy }); shockDOM(false);
-    sunkBanner('enemy', res.ship, cn);
+    sunkBanner('enemy', res.ship, cn, mod && mod.smite ? 'taken whole' : '');
     log(`Enemy ${res.ship.name} destroyed!`, 's'); announce(`Enemy ${res.ship.name} sunk`);
     updateHUD();
     await R.sink('enemy', res.ship);
@@ -4633,6 +4825,10 @@ async function pvpDefend(key, move) {
     const def = Mods.get(move.mod);
     if (!MX.on || !def) log(`Opponent fired something this build does not carry (${move.mod.slice(0, 24)}) — ruled as an ordinary round.`, 'sys');
     else if (!(MX.theirs[def.id] > 0)) log(`Opponent tried a ${def.name} they had already spent. Refused — ruled as an ordinary round.`, 'sys');
+    /* The window, checked here against our own board — which is the water it
+       is aimed at, and so the only copy that can answer. A commander who holds
+       one back for later finds it is not a later weapon. */
+    else if (def.window === 'opening' && !virginWater(G.player)) log(`Opponent tried ${def.name} after the opening salvo. Refused — ruled as an ordinary round.`, 'sys');
     else { mod = def; mt = { r, c, axis: move.axis === 'col' ? 'col' : 'row' }; MX.theirs[def.id]--; }
   }
   let res, ruling;
@@ -4643,7 +4839,7 @@ async function pvpDefend(key, move) {
     res = { result: 'miss' };
     ruling = { outcome: 'miss', at: Date.now(), count: n };
   } else {
-    res = resolveShot(G.player, r, c);
+    res = resolveShot(G.player, r, c, mod);
     // A duplicate or replayed coordinate: answer "miss" so the shooter is never stranded.
     if (!res) res = { result: 'miss' };
     ruling = { outcome: res.result, at: Date.now() };
@@ -4709,20 +4905,24 @@ async function playIncoming(r, c, res, tok, mod, mt) {
   setStatus(mod ? `Incoming ${mod.name} → ${cn}` : `Incoming missile → ${cn}`, 'enemy');
   log(mod ? `Opponent ${mod.name} inbound on ${cn}.` : `Opponent launch detected — inbound ${cn}.`, 'e');
   shotVoice(mod, PAN.player, res.result === 'sunk');
-  if (res.result === 'sunk') cineOn('Hull Going Down', '沈没', 'enemy', 'chinbotsu · foundering');
-  await shotFx(mod, { target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, ring: mod ? modScan(mod, mt) : [] });
+  if (res.result === 'sunk') sinkCine(true, mod);
+  await shotFx(mod, { target: 'player', r, c, outcome: hit ? 'hit' : 'miss', finisher: res.result === 'sunk', shipId: res.ship && res.ship.id, label: cn, cells: res.cells || [], ring: mod ? modScan(mod, mt) : [] });
   if (tok !== G.token) return;
   G.pending = null; R.mark('player', r, c, dec ? 'decoy' : hit ? 'hit' : 'miss');
+  if (mod && mod.smite) markHull('player', res.cells);
   if (dec) { G.stats.saves += SCORE.decoySave; Sound.play('decoyTake', { pan: PAN.player }); callout(`Decoy Struck  +${SCORE.decoySave}`, 'miss'); log(`${cn}: our decoy buoy took that round. They have been told it was a hit.`, 'p'); announce('Our decoy buoy was struck'); saveOwn(); }
-  else if (!hit) { Sound.play('miss', { pan: PAN.player }); callout('Enemy Missed', 'miss'); log(`${cn}: enemy round splashed harmlessly.`, 'e'); announce(`Opponent missed at ${cn}`); }
-  else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.player }); callout('Direct Hit', 'hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Opponent hit our ${res.ship.name} at ${cn}`); }
+  else if (!hit) {
+    if (mod && mod.smite) dudWord(false, cn, mod);
+    else { Sound.play('miss', { pan: PAN.player }); callout('Enemy Missed', 'miss'); announce(`Opponent missed at ${cn}`); }
+    log(`${cn}: enemy round splashed harmlessly.`, 'e');
+  } else { Sound.play('hit', { big: res.result === 'sunk', pan: PAN.player }); callout('Direct Hit', 'hit'); log(`${cn}: our ${res.ship.name} is hit!`, 'h'); announce(`Opponent hit our ${res.ship.name} at ${cn}`); }
   renderRoster(); updateStatsOnly();
   setStatus(dec ? `Decoy buoy struck at ${cn}` : hit ? `Our ${res.ship.name} hit at ${cn}` : `Enemy round splashed at ${cn}`, dec ? 'player' : 'enemy');
   if (res.result === 'sunk') {
     await sleep(650); if (tok !== G.token) return;
     setStatus(`Our ${res.ship.name} is going down`, 'alert');
     Sound.play('sink', { pan: PAN.player }); shockDOM(false);
-    sunkBanner('player', res.ship, cn);
+    sunkBanner('player', res.ship, cn, mod && mod.smite ? 'taken whole' : '');
     log(`Friendly ${res.ship.name} lost.`, 's'); announce(`Our ${res.ship.name} has been sunk`);
     await R.sink('player', res.ship);
     if (tok !== G.token) return;
@@ -5245,9 +5445,15 @@ function replayMoves(moves) {
       // so leave the board alone for it rather than resolving it twice.
       if (!m.result) { toResolve = { key, move: m }; PVP.seen.add(key); continue; }
       if (mod && !mod.strikes) continue;        // nothing of ours was ever touched
-      // Resolve it exactly as we did the first time round — buoy included, which
-      // is why the browser's copy of it had to be read back before this ran.
-      const res = resolveShot(G.player, m.r, m.c);
+      /* Resolve it exactly as we did the first time round — buoy included, which
+         is why the browser's copy of it had to be read back before this ran, and
+         a divine strike included, which is why the mod comes with it: ruled as an
+         ordinary round it would take one cell of a hull the shooter has already
+         been told is gone. The window is re-derived rather than assumed, and
+         re-derives the same way, because the replay reaches it with our board in
+         the state it was in then. */
+      const asMod = mod && (mod.window !== 'opening' || virginWater(G.player)) ? mod : null;
+      const res = resolveShot(G.player, m.r, m.c, asMod);
       if (!res) continue;
       G.stats.aiShots++; if (res.result !== 'miss' && !res.decoy) G.stats.aiHits++;
     }
@@ -5893,7 +6099,7 @@ async function resumeSession(sess) {
   G.token++;
   Object.assign(G, { mode: 'pvp', phase: 'battle', busy: false, locked: true, pending: null, destroyed: null, result: null, scoreCard: null, ai: null, profile: null, hoverCell: null });
   G.player = makeBoard(); G.enemy = makeBoard();
-  G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0, saves: 0 };
+  G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0, saves: 0, judged: 0 };
   PVP.myReady = true;
   if (!restoreFleet(room.fleet.ships)) {
     lobbyView('lbHome'); lobbyMsg('lbHomeMsg', 'That match could not be restored (invalid fleet data).', 'bad');
@@ -6214,11 +6420,14 @@ function countHits(s) {
    hit would have to be unwound by hand in all three places, and would be
    wrong the first time one of them was missed.
 
-   The one thing that cannot be read off the board is what our own
-   defences SAVED us, because a round that hit nothing leaves no trace of
-   having been aimed well. That is carried in G.stats.saves, and it rides
-   in the same per-room browser record as the mods themselves, for the
-   same reason: it never crossed the relay.
+   Two things cannot be read off the board. What our own defences SAVED
+   us, because a round that hit nothing leaves no trace of having been
+   aimed well — carried in G.stats.saves. And the sectors an Act of God
+   took without a round being fired at them, because the board cannot
+   tell those apart from cells we shelled one at a time — carried in
+   G.stats.judged, and paid at the same rate a hit is. Both ride in the
+   same per-room browser record as the mods themselves, for the same
+   reason: neither ever crossed the relay.
    ===================================================================== */
 const SCORE = {
   hit: 100,            // every confirmed hit on an enemy hull
@@ -6237,7 +6446,7 @@ const sunkValue = () => G.enemy.ships.reduce((a, s) => a + (s.sunk ? s.len * SCO
 /** What the score is right now, mid-match. */
 function liveScore() {
   if (!G.stats) return 0;
-  return G.stats.hits * SCORE.hit + sunkValue() + (G.stats.saves || 0);
+  return (G.stats.hits + (G.stats.judged || 0)) * SCORE.hit + sunkValue() + (G.stats.saves || 0);
 }
 /**
  * The full breakdown, for the after-action report. Victory, surviving hulls
@@ -6248,6 +6457,9 @@ function scoreReport() {
   const st = G.stats, win = G.result === 'win';
   const acc = st.shots ? st.hits / st.shots : 0;
   const lines = [[`Hits (${st.hits})`, st.hits * SCORE.hit]];
+  // Sectors taken whole, which no round was ever fired at. Paid as hits,
+  // because that is what they were — just all at once.
+  if (st.judged) lines.push([`Taken whole (${st.judged} sectors)`, st.judged * SCORE.hit]);
   const sv = sunkValue();
   const nSunk = G.enemy.ships.filter(s => s.sunk).length;
   if (sv) lines.push([`Hulls sunk (${nSunk})`, sv]);
@@ -6362,15 +6574,42 @@ function hideBanner() { $('#banner').className = ''; }
  * rather than tallied as we go, so a decoy unmasking, a repair or a hull that
  * repositioned cannot leave the number stale. The finale short-circuits before
  * this, so there is always at least one hull left to count.
+ * @param {string} [stamp] overprint, when the ordinary one would undersell it.
  */
-function sunkBanner(side, ship, cn) {
+function sunkBanner(side, ship, cn, stamp) {
   const mine = side !== 'enemy';
   const left = (mine ? G.player : G.enemy).ships.filter(s => !s.sunk).length;
   const rest = left <= 0 ? (mine ? 'Our fleet is gone' : 'Their fleet is gone')
     : left === 1 ? (mine ? 'One of ours left afloat' : 'One enemy hull left afloat')
     : `${left} ${mine ? 'of ours' : 'enemy hulls'} still afloat`;
   banner(`${mine ? 'Our' : 'Enemy'} ${ship.name}`, `${ship.len} cells · ${cn} · ${rest}`,
-    mine ? 'loss' : 'kill', mine ? 'hull lost' : 'sunk');
+    mine ? 'loss' : 'kill', stamp || (mine ? 'hull lost' : 'sunk'));
+}
+/**
+ * A dud, said twice over. It is the one round in the whole game that spends a
+ * mod outright and leaves the water exactly as it found it — and on screen it
+ * is a splash like any other splash, so it is the one that has to be told
+ * rather than shown. The mod's own read() writes the log line; this is the
+ * part the log cannot do.
+ * @param {boolean} mine true when we were the one who called it down
+ */
+function dudWord(mine, cn, def) {
+  Sound.play('judgeDud', { pan: mine ? PAN.enemy : PAN.player });
+  callout('Dud', 'miss');
+  banner('Dud', mine ? `${cn} · open water · the one guess spent` : `${cn} · open water · nothing of ours under it`,
+    mine ? 'enemy' : 'player', def ? def.name : 'no contact');
+  announce(mine ? 'Dud — open water' : 'Their strike was a dud');
+}
+/**
+ * The card over a sinking. A hull taken whole gets her own seal rather than the
+ * gunnery one, because she was not shot to pieces: 天罰 tenbatsu, punishment
+ * out of heaven, which is precisely what the thing on screen is pretending to be.
+ * @param {boolean} mine whose water the hull was in
+ */
+function sinkCine(mine, mod) {
+  if (mod && mod.smite) return cineOn(mine ? 'Judgment Fallen' : 'Judgment Passed', '天罰', mine ? 'alert' : 'player', 'tenbatsu · heaven’s punishment');
+  if (mine) return cineOn('Hull Going Down', '沈没', 'enemy', 'chinbotsu · foundering');
+  return cineOn('Finishing Strike', '撃沈', 'player', 'gekichin · sunk');
 }
 /* anime cinematic overlay: letterbox, focus lines, title card, impact frames */
 /**
@@ -7021,6 +7260,11 @@ const RCB = {
     /* The canister reaching the water. The renderer knows when that is; the
        voice of it lives out here with every other voice. */
     else if (type === 'mod-burst') { Sound.play('reconBurst', { pan: arg && arg.pan }); shockDOM(false); }
+    /* One rocket of a divine strike reaching its sector, and the last of them
+       shaking the interface the way a hull breaking up does. */
+    else if (type === 'judge-hit') { Sound.play('judgeHit', { pan: arg && arg.pan, last: !!(arg && arg.last) }); if (arg && arg.last) shockDOM(false); }
+    // The dud reaching the water is an ordinary splash, because that is all it is.
+    else if (type === 'judge-dud') Sound.play('miss', { pan: arg && arg.pan });
     else if (type === 'helo-down') {
       Sound.play('heloDown', { pan: arg.pan });
       log('Enemy plane guard knocked down — a sub-rocket broke formation and took it.', 's');
@@ -8146,6 +8390,88 @@ function createThreeRenderer(THREE, host, cb) {
     });
     cb.fx && cb.fx('mod-burst', { pan: clamp(to.x / 9, -1, 1) * 0.55 });
     await sleep(rm ? 240 : 420);
+  }
+
+  /* ---- Act of God -----------------------------------------------------
+     Nothing is launched here: this one arrives. A shaft of light stands up
+     on the cell, and a rocket comes down inside it — one per sector of the
+     hull, the aimed cell first because that is the guess, the rest running
+     out along her from there, so the order on screen says what happened.
+
+     A dud gets exactly one shaft and one rocket, both of them colder, and
+     the rocket goes into the sea. That reading matters as much as the kill
+     does: a dud is otherwise indistinguishable from an ordinary splash,
+     and it cost a whole mod.
+     -------------------------------------------------------------------- */
+  /** A column of light standing on one cell, out of the sky down onto the sea. */
+  function lightPillar(pos, { r = 0.5, h = 46, life = 1, delay = 0, color = 0xfff2cc, opacity = 0.4 } = {}) {
+    const geo = new THREE.CylinderGeometry(r * 3.2, r, 1, 20, 1, true); geo.translate(0, 0.5, 0);
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const m = new THREE.Mesh(geo, mat); m.position.set(pos.x, TOP + 0.02, pos.z); m.scale.set(1, h, 1); m.renderOrder = 8; scene.add(m);
+    let t = -delay;
+    const done = () => { scene.remove(m); geo.dispose(); mat.dispose(); };
+    addAnim({
+      update(dt) {
+        t += dt; if (t < 0) return false;
+        const k = Math.min(t / life, 1);
+        /* It does not grow: it lights. A column that extends is a column being
+           built, and whatever sends this does not build anything. */
+        mat.opacity = opacity * (k < 0.12 ? k / 0.12 : Math.pow(1 - (k - 0.12) / 0.88, 1.5));
+        if (k >= 1) { done(); return true; }
+        return false;
+      },
+      cancel: done,
+    });
+  }
+  /**
+   * @param {{target:string,r:number,c:number,outcome:string,cells:number[][]}} o
+   *   `cells` is every cell of the hull it took, empty when it took nothing.
+   */
+  async function judgment({ target, r, c, outcome, cells = [] }) {
+    const ep = epoch, rm = cb.reducedMotion(), ST = cb.settings();
+    const took = outcome !== 'miss' && cells.length > 0;
+    // Nearest the guess first, then out along her.
+    const hull = (took ? cells.slice() : [[r, c]])
+      .sort((a, b) => (Math.abs(a[0] - r) + Math.abs(a[1] - c)) - (Math.abs(b[0] - r) + Math.abs(b[1] - c)));
+    const pts = hull.map(([rr, cc]) => { const p = cellWorld(target, rr, cc); p.y = TOP + (target === 'player' && took ? 0.3 : 0.06); return p; });
+    const mid = new V3(); for (const p of pts) mid.add(p); mid.divideScalar(pts.length);
+    /* High, and off to one side rather than straight down. The only thing worth
+       framing is that they come out of nothing, so the shot has to hold sky. */
+    if (ST.finisherCam) startCine(o => {
+      const a = 0.6 + (rm ? 0 : cine.t * 0.1);
+      o.pos.set(mid.x + Math.sin(a) * (rm ? 7 : 9.5), TOP + (rm ? 11 : 15), mid.z + Math.cos(a) * (rm ? 8.5 : 11));
+      o.look.copy(mid); o.look.y = TOP + 1.1;
+    });
+    const K = rm ? 0.55 : 1, sky = new V3(mid.x, TOP + (rm ? 9 : 14), mid.z);
+    // The sky opening: one hoop over the hull, square to the eye, and a flare.
+    boomRing(sky, { r: 13 * K, life: 0.8, color: took ? 0xfff0c8 : 0xcfd8e4, opacity: took ? 0.6 : 0.3 });
+    flashSprite(sky, starTex, { S: 11 * K, life: 0.7, color: took ? 0xffeeb8 : 0xc8d4e0, opacity: took ? 0.72 : 0.34, spin: 0.5 });
+    const STEP = rm ? 170 : 270, pan = p => clamp(p.x / 9, -1, 1) * 0.55;
+    await Promise.all(pts.map((p, n) => (async () => {
+      await waitMs(n * STEP);
+      if (disposed || ep !== epoch) return;
+      lightPillar(p, { life: rm ? 0.65 : 1.15, color: took ? 0xfff4d2 : 0xffd9a0, opacity: took ? 0.4 : 0.22 });
+      ring(new V3(p.x, TOP + 0.03, p.z), { color: 0xfff0c0, r1: 2.3 * K, life: 0.55, opacity: 0.8 });
+      await waitMs(rm ? 120 : 200);
+      if (disposed || ep !== epoch) return;
+      const from = new V3(p.x, p.y + (rm ? 22 : 38), p.z);
+      await fly({ from, to: p, ctrl: from.clone().lerp(p, 0.5), dur: rm ? 0.5 : 0.78, kind: 'sub', outcome: took ? 'hit' : 'miss' });
+      if (disposed || ep !== epoch) return;
+      if (!took) { splash(p); cb.fx && cb.fx('judge-dud', { pan: pan(p) }); return; }
+      explosion(p, { scale: 1.15, big: n === 0, water: 0.8 });
+      boomRing(p, { r: 7 * K, life: 0.45, color: 0xffe6a8, opacity: 0.55 });
+      if (!rm) lightSpears(p, { n: 7, len: 5.5, life: 0.4, color: 0xffeec0, opacity: 0.34, spread: 0.8 });
+      cb.fx && cb.fx('judge-hit', { pan: pan(p), last: n === pts.length - 1 });
+    })()));
+    if (disposed || ep !== epoch) return;
+    if (took) {
+      if (ST.bulletTime) hitStop(0.3);
+      cb.fx && cb.fx('impact');
+      /* Settle where we are. She is about to go down and sink() ends the shot
+         when she has — the same hand-off the finishing strike uses. */
+      if (cine && ST.finisherCam) cine.fn = o => { o.pos.set(mid.x + 7.5, TOP + 12, mid.z + 9.5); o.look.copy(mid); };
+    } else endCine();           // nothing is going to sink, so nothing else would end it
+    await waitMs(rm ? 220 : 400);
   }
 
   /* =====================================================================
@@ -9495,7 +9821,7 @@ function createThreeRenderer(THREE, host, cb) {
   return {
     kind: '3d', applySettings, rebuild, syncFleet, setupEnemy, placeEnemyShip, setGhost, clearGhost, setHover, clearHover, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
     escort: escortSet, heloVisit, setNight, cam: camApi, update, resize, dispose,
-    aim, clearAim, reconMark, sweepMark, sweepPulse, modStrike, unmark, clearRecon,
+    aim, clearAim, reconMark, sweepMark, sweepPulse, modStrike, judgment, unmark, clearRecon,
     _debug: { boards, shipObjs, camera, cam, anims, fires, A, N, renderer, scene, V3,
       night: () => nightU.value, meteor, meteorShower,
       air: () => ({ escort, visitor, debris, blasts }), water: (x, z, power) => waterImpact(new V3(x, -0.3, z), power) },
@@ -9814,6 +10140,100 @@ function createCanvasRenderer(host, cb) {
     ctx.fillStyle = '#434d5e';
     for (let i = 0; i < 2; i++) { const sx = i ? 1 : -1; ctx.fillRect(sx * s * 0.42, s * 0.5, sx * s * 0.34, s * 0.44); }
     ctx.restore();
+  }
+
+  /* ---- Act of God, flattened onto the plot ----------------------------
+     Seen from above, a column of light is a disc of it, and a rocket coming
+     straight down is a streak that shortens into the cell with its shadow
+     tightening underneath. Same sequence as in 3D, same timings, same
+     order — the guess first and then out along her — so switching renderer
+     mid-match does not change what any of it means.
+     -------------------------------------------------------------------- */
+  function gate2(p, { life = 1.1, delay = 0, col = [255, 240, 200], a0 = 0.5 } = {}) {
+    const o = { x: p.x, y: p.y, t: -delay, life, col, a0 };
+    anims.push({ gate: o, update(dt) { o.t += dt; return o.t >= o.life; } });
+  }
+  function drawGate2(o) {
+    if (o.t < 0) return;
+    const k = Math.min(o.t / o.life, 1);
+    const a = o.a0 * (k < 0.12 ? k / 0.12 : Math.pow(1 - (k - 0.12) / 0.88, 1.6));
+    const R0 = (0.55 + k * 0.45) * 2.4;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, R0);
+    g.addColorStop(0, rgba(o.col, a)); g.addColorStop(0.34, rgba(o.col, a * 0.42)); g.addColorStop(1, rgba(o.col, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, R0, 0, 6.28); ctx.fill();
+    ctx.strokeStyle = rgba(o.col, a * 0.9); ctx.lineWidth = 0.05;
+    ctx.beginPath(); ctx.arc(o.x, o.y, R0 / 2.4, 0, 6.28); ctx.stroke();
+    ctx.restore();
+  }
+  /** One rocket on its way down. Resolves when it reaches the water. */
+  function rod2(p, { H = 7, dur = 0.8, col = '#dff2ff' } = {}) {
+    const d = deferred(), ep = epoch, o = { x: p.x, y: p.y, h: H, H, k: 0, col };
+    let t = 0;
+    anims.push({
+      rod: o,
+      update(dt) {
+        if (ep !== epoch) { d.resolve(); return true; }
+        t += dt; const k = Math.min(t / dur, 1);
+        o.k = k; o.h = H * (1 - k * k);          // gravity, not easing
+        if (k >= 1) { d.resolve(); return true; }
+        return false;
+      },
+      cancel: () => d.resolve(),
+    });
+    return d.p;
+  }
+  function drawRod2(o) {
+    if (o.k >= 1) return;
+    const down = 1 - o.h / o.H, y = o.y - o.h * 0.45;
+    ctx.save();
+    ctx.fillStyle = `rgba(0,0,0,${0.07 + 0.3 * down})`;
+    const sr = 0.13 + o.h * 0.045;
+    ctx.beginPath(); ctx.ellipse(o.x, o.y, sr, sr * 0.7, 0, 0, 6.28); ctx.fill();
+    // the trail, drawn back up the way it came
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createLinearGradient(o.x, y - 2.8, o.x, y);
+    g.addColorStop(0, 'rgba(180,225,255,0)'); g.addColorStop(1, o.col);
+    ctx.fillStyle = g; ctx.fillRect(o.x - 0.07, y - 2.8, 0.14, 2.8);
+    ctx.restore();
+    ctx.save(); ctx.translate(o.x, y);
+    ctx.fillStyle = '#20262f'; ctx.fillRect(-0.075, -0.3, 0.15, 0.52);
+    ctx.fillStyle = o.col;
+    ctx.beginPath(); ctx.moveTo(-0.075, 0.22); ctx.lineTo(0.075, 0.22); ctx.lineTo(0, 0.44); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  async function judgment({ target, r, c, outcome, cells = [] }) {
+    const ep = epoch, rm = cb.reducedMotion(), ST = cb.settings();
+    const took = outcome !== 'miss' && cells.length > 0;
+    const hull = (took ? cells.slice() : [[r, c]])
+      .sort((a, b) => (Math.abs(a[0] - r) + Math.abs(a[1] - c)) - (Math.abs(b[0] - r) + Math.abs(b[1] - c)));
+    const pts = hull.map(([rr, cc]) => cellC(target, rr, cc));
+    const mid = { x: 0, y: 0 };
+    for (const p of pts) { mid.x += p.x / pts.length; mid.y += p.y / pts.length; }
+    if (ST.finisherCam) startCine(() => ({ x: mid.x, y: mid.y, z: rm ? 1.25 : 1.5 }));
+    flash = Math.max(flash, rm ? 0.1 : 0.2);
+    const STEP = rm ? 170 : 270, pan = p => clamp(p.x / 9, -1, 1) * 0.55;
+    await Promise.all(pts.map((p, n) => (async () => {
+      await waitMs(n * STEP);
+      if (disposed || ep !== epoch) return;
+      gate2(p, { life: rm ? 0.65 : 1.15, col: took ? [255, 244, 210] : [255, 214, 160], a0: took ? 0.55 : 0.28 });
+      ring(p, [255, 240, 200], 1.7, 0.5);
+      await waitMs(rm ? 120 : 200);
+      if (disposed || ep !== epoch) return;
+      await rod2(p, { H: rm ? 4.5 : 7, dur: rm ? 0.5 : 0.78, col: took ? '#dff2ff' : '#ffcf90' });
+      if (disposed || ep !== epoch) return;
+      if (!took) { splash(p); cb.fx && cb.fx('judge-dud', { pan: pan(p) }); return; }
+      explode(p, n === 0, 1.1, 0.8);
+      ring(p, [255, 230, 168], 4.5, 0.5);
+      cb.fx && cb.fx('judge-hit', { pan: pan(p), last: n === pts.length - 1 });
+    })()));
+    if (disposed || ep !== epoch) return;
+    if (took) {
+      if (ST.bulletTime) hitStop(0.3);
+      cb.fx && cb.fx('impact');
+      if (cine && ST.finisherCam) cine.fn = () => ({ x: mid.x, y: mid.y, z: rm ? 1.25 : 1.45 });
+    } else endCine();
+    await waitMs(rm ? 220 : 400);
   }
 
   /* ---- air units -----------------------------------------------------
@@ -10516,8 +10936,10 @@ function createCanvasRenderer(host, cb) {
     for (const a of anims) if (a.sweep) drawSweep2(a.sweep);
     drawParticles(false);
     for (const a of anims) if (a.ring) { const o = a.ring; if (o.t < 0) continue; const kk = Math.min(o.t / o.life, 1), e = 1 - Math.pow(1 - kk, 3); ctx.save(); if (o.add) ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgba(o.col, 0.85 * (1 - kk)); ctx.lineWidth = 0.08 + 0.1 * (1 - kk); ctx.beginPath(); ctx.arc(o.x, o.y, 0.2 + o.r1 * e, 0, 6.28); ctx.stroke(); ctx.restore(); }
+    for (const a of anims) if (a.gate) drawGate2(a.gate);
     drawAir();
     for (const a of anims) if (a.can) drawCan2(a.can);
+    for (const a of anims) if (a.rod) drawRod2(a.rod);
     for (const pr of projs) drawRocket(pr);
     for (const a of anims) if (a.star) { const o = a.star; if (o.t < 0) continue; const kk = Math.min(o.t / (o.life || 0.42), 1); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(o.x, o.y); ctx.rotate(o.rot + kk * 0.6); ctx.globalAlpha = 1 - kk * kk; ctx.fillStyle = o.col || '#cfefff'; const R0 = (0.3 + kk * 1.8) * o.S; ctx.beginPath(); for (let i = 0; i < 28; i++) { const rr2 = i % 2 ? R0 * 0.25 : R0 * (0.8 + 0.2 * Math.sin(i * 7.3)); ctx.lineTo(Math.cos(i * Math.PI / 14) * rr2, Math.sin(i * Math.PI / 14) * rr2); } ctx.closePath(); ctx.fill(); ctx.restore(); }
     drawParticles(true);
@@ -10534,7 +10956,7 @@ function createCanvasRenderer(host, cb) {
     kind: '2d', applySettings() { /* 2D reads settings live */ }, rebuild, syncFleet, setupEnemy, placeEnemyShip, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
     setGhost(gs) { ghost = Object.assign({}, gs); }, clearGhost() { ghost = null; }, setHover(side, r, c) { hover = { side, r, c }; }, clearHover() { hover = null; },
     escort, heloVisit, setNight, cam: camApi, update, resize, dispose,
-    aim, clearAim, reconMark, sweepMark, sweepPulse, modStrike, unmark, clearRecon,
+    aim, clearAim, reconMark, sweepMark, sweepPulse, modStrike, judgment, unmark, clearRecon,
   };
 }
 
