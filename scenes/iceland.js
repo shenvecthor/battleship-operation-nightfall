@@ -1,0 +1,41 @@
+/* ---------------------------------------------------------------------
+   ICELANDIC SHELF — sub-arctic, and the sun never properly gets up.
+
+   A low pale key light raking in almost horizontally, which is what makes
+   this one read: long shadows across both boards and a hull lit down one
+   side only. The sky is grey-blue overhead and bleached bone at the horizon,
+   the sea is a cold green-grey, and the haze is the heaviest of any theatre
+   — in this weather the horizon simply is not a line.
+
+   After dark it earns its keep: the glow goes green and comes up hard, so
+   there is an aurora sitting along the horizon and a trace of it down in the
+   water. Nothing is drawn for it — it is the same horizon glow every theatre
+   has, turned to a colour that only means one thing this far north.
+   --------------------------------------------------------------------- */
+export default {
+  id: 'iceland',
+  name: 'Icelandic Shelf',
+  blurb: 'Sub-arctic water under a raking low sun — and an aurora after dark.',
+  sun: [-0.62, 0.05, -0.78],
+  moon: [0.60, 0.22, -0.77],
+  day: {
+    fog: 0xa8bac4,
+    key: 0xffe6d0, keyI: 1.6, keyPos: [-30, 20, -24],
+    hemiSky: 0xc8d8e4, hemiGnd: 0x2c3a40, hemiI: 1.25,
+    fill: 0x9fb8cc, fillI: 0.70, exposure: 1.05,
+    sky: { top: 0x2c4a66, mid: 0x6f90a8, hor: 0xe8d8c4 },
+    water: { deep: 0x071a20, shallow: 0x2d5a5c, skyH: 0xcbc4bc, skyT: 0x4a6a84 },
+    haze: 0.70, turb: 0.20, glow: 0x8fd8e8, glowI: 0.04,
+    grad2: [0x2c4a66, 0x56788e, 0x10242c],
+  },
+  night: {
+    fog: 0x0e1a24,
+    key: 0xd4e8ff, keyI: 0.72, keyPos: [28, 30, -30],
+    hemiSky: 0x44607f, hemiGnd: 0x060c14, hemiI: 0.44,
+    fill: 0x3a5c7c, fillI: 0.28, exposure: 1.26,
+    sky: { top: 0x01040c, mid: 0x05121f, hor: 0x11283a },
+    water: { deep: 0x01060a, shallow: 0x06202a, skyH: 0x152b3e, skyT: 0x080f24 },
+    haze: 0.35, turb: 0.10, glow: 0x3fe0a8, glowI: 0.11,
+    grad2: [0x041224, 0x08202f, 0x01060c],
+  },
+};

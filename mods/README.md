@@ -155,3 +155,9 @@ The sky and the mod setting both belong to the room. Mods are the host's
 call at creation, read from `lobby/mods`, and that field has to exist in
 `firebase-rules.json` for the write to be allowed. If it is refused the
 host is told, and the room runs vanilla rather than running out of step.
+
+The theatre the battle is fought in belongs to the room too, and works the
+same way — see [`../scenes/README.md`](../scenes/README.md). The difference
+is that scenery is cosmetic, so a refused write there costs the look of the
+room and nothing else, whereas a refused `lobby/mods` would have left two
+commanders disagreeing about what is legal to fire.

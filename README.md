@@ -88,6 +88,21 @@ Below the choices, the **Fleet register** shows the battles happening right now,
   - a freeze-frame and an inverted impact flash on hit;
   - an orbiting shot of the ship tilting and going down.
 
+### Theatres: choose where the battle is fought
+Pick a **Theatre** at Command Entry, beside your commander name. The sky behind the menu changes as you pick, so it's its own preview. The choice covers both battle rooms and solo matches.
+
+| Theatre | What makes it read |
+|---|---|
+| **Nightfall** (default) | The North Atlantic at dusk. Built into the page, so it's always available. |
+| **Caribbean** | A high near-white sun, short hard shadows, bright turquoise water over sand, and wet, hazy air. |
+| **Icelandic Shelf** | A raking low sun, a bone-white horizon, a cold green-grey sea, and an aurora after dark. |
+| **Volcanic Rift** | Ash overhead, an ember-orange sun, and the sea lit red from underneath. |
+
+- **Every theatre has its own night,** so Moonlight still works wherever you fight. A tropical night isn't just a darker North Atlantic one.
+- **Both the 3D and the 2D offline views** use the same theatre colours, so switching renderer mid-match doesn't change the weather.
+- **In a battle room the theatre is the host's choice,** made when the room is opened and shared with the guest. It's purely cosmetic. A player whose copy doesn't have that theatre sees Nightfall instead, and nothing about a theatre affects the rules.
+- **Make your own:** a theatre is one small file of colours and numbers in the [`scenes/`](scenes/) folder, with a day and a night state. See [`scenes/README.md`](scenes/README.md).
+
 ### Moonlight
 Press **Moonlight** in the top bar (or **N**) and the sky turns over in about two seconds: the sun goes down, the moon rises over the starboard horizon, more stars come out, and the sea turns silver on black. The sound has its own soft, echoing transition. Switch back to dusk any time.
 
@@ -125,6 +140,7 @@ Off by default. Turn them on at Command Entry, beside your commander name. The s
 
 | Mod | Uses | What it does |
 |---|---|---|
+| ✶ **Act of God** | 1 | One guess, only on the opening salvo before anything has been fired into their water. If a ship is under the cell, the **whole ship** is destroyed at once. If not, it's a dud: the cell and your turn are spent. A Sonar Sweep doesn't close the window, so you can sweep a row first and gamble inside it. |
 | ☢ **Recon Nuke** | 1 | A canister straight down onto one cell. The centre is a live strike that can hit, sink and end the match. The eight cells around it come back marked (open water or contact) without being spent. |
 | ◉ **Sonar Sweep** | 2 | A towed array down one row or column (**R** swings it). It reports **how many** of those ten cells hold hull, never which ones, and fires nothing. |
 
@@ -184,12 +200,13 @@ Settings are grouped into tabs, and every choice is saved on your device:
 - **Cinematics:** launch spool-up, hit cam, bullet-time, the finishing-strike cinematic, air units, blast–water interaction, and anime overlays (letterbox bars, speed lines, title cards, tracking frame). **Launch spool-up** holds each rocket on the pad for half a second (shuddering, venting, thrusters building) before it climbs away, still accelerating at the top of its arc. It adds about half a second to every shot.
 - **Effects:** camera shake, screen flashes and impact frames, reduced motion, and particle detail (low / medium / high).
 - **Graphics:** soft shadows, performance mode (lower resolution) and ship idle motion.
+- **Camera and mods bar:** zoom toward the pointer (the water under your cursor or pinch stays put as you zoom), and stacking the mods bar vertically.
 - **Interface:** coordinate tooltip, DIRECT HIT / MISS callouts, radar sweep, collapsing the fleet panel when battle starts, and locking panel positions.
 - **Audio:** sound on/off, master volume, and a separate interface-sounds level. Drag it to zero to leave only the guns.
 - Buttons to reset the panel layout, restore the defaults, or switch to the 2D offline mode.
 
 ### HUD and accessibility
-- **Draggable panels:** move the Fleet, Radar, Camera and Comms Log panels by their headers. Positions are remembered, can be locked in Settings and can be reset.
+- **Draggable panels:** move the Fleet, Radar, Camera and Comms Log panels, and the mods bar, by their headers. Positions are remembered, can be locked in Settings and can be reset.
 - Turn status, shots, accuracy, enemy ships sunk and friendly fleet count are always visible.
 - A ⏻ **Quit** button appears once a match is under way, and becomes a way back to the menu once the match is decided. Anything that can't be undone, such as quitting or closing a room, asks first. The safe choice has focus, and Escape means no.
 - Collapsible Fleet, Radar, Camera and Comms Log panels, plus a global Hide Panels button.
@@ -229,12 +246,12 @@ Solo play needs no connection at all. Two-player matches need both players onlin
 - **Online:** visit the GitHub Pages link at the top.
 - **With a friend:** choose **Create Battle Room**, then send them the code or the invite link. They choose **Join Battle Room** on their own device. If your room is public, they can also find it on the Fleet register and **Ask to battle**, and you accept them. Two tabs in the same browser count as the same player, so test with a second browser or a private window.
 - **Locally:** download `index.html` and open it in Chrome, Edge, Firefox or Safari. The 3D mode loads Three.js r160 from a pinned CDN link. Without internet the game falls back to the 2D mode, and solo play still works.
-- **Locally with mods:** browsers won't load the `mods/` folder from a page opened straight from disk (`file://`). Opened that way, the game says the mod package couldn't be loaded, greys out the switch and plays without mods. To test mods, download the repository and serve the folder over HTTP, for example with `python -m http.server 8080`, then open <http://localhost:8080/>. GitHub Pages already serves it this way.
+- **Locally with mods and theatres:** browsers won't load the `mods/` and `scenes/` folders from a page opened straight from disk (`file://`). Opened that way, the game plays without mods and with only the Nightfall theatre, and says why. To test them, download the repository and serve the folder over HTTP, for example with `python -m http.server 8080`, then open <http://localhost:8080/>. GitHub Pages already serves it this way.
 
 ### Hosting your own copy with PvP
 This repository is already connected to its own Firebase project. If you fork it, PvP needs a Firebase project of your own. It fits on the free Spark plan and takes about 10 minutes:
 1. Create a Firebase project and a **Realtime Database**, starting in locked mode.
-2. Publish the game's security rules in the database's **Rules** tab. Republish them whenever they change: the Fleet register needs the current rules.
+2. Publish the game's security rules in the database's **Rules** tab. Republish them whenever they change: the Fleet register, mods and theatres all need the current rules.
 3. Turn on **Anonymous** sign-in under Authentication.
 4. Register a web app and paste its config into the `firebaseConfig` block near the top of `index.html`.
 5. Add your Pages domain (for example `your-username.github.io`) under Authentication → Settings → **Authorized domains**.
@@ -260,7 +277,7 @@ That's fine for friendly matches, but not for anything competitive.
 - One HTML file containing the HTML, CSS and JavaScript (ES module).
 - [Three.js](https://threejs.org/) r160, loaded from the jsDelivr CDN with a time limit and a fallback.
 - [Firebase](https://firebase.google.com/) Realtime Database and Anonymous Authentication (JS SDK 10.12.5) for the two-player relay. Rooms expire after 6 hours.
-- An optional `mods/` folder of ES modules, loaded at start-up. The game runs without it.
+- Optional `mods/` and `scenes/` folders of ES modules, loaded at start-up. The game runs without either.
 - Procedural textures, ship models, shaders and particles, with no image files.
 - Web Audio API synthesis, with no audio files.
 

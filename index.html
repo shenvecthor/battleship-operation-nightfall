@@ -636,6 +636,18 @@ body.inspecting #inspectBar{display:flex}
 /* Mods run cold blue, so the two switches are never mistaken for each other. */
 #lbMods[aria-checked="true"] .track{background:rgba(132,176,255,.3);border-color:rgba(150,185,255,.62)}
 #lbMods[aria-checked="true"] .track i{background:#9fc0ff}
+/* --- where the battle is fought --- */
+.lb-scene{padding:8px 11px;border-radius:10px;border:1px solid rgba(120,160,190,.22);
+  background:rgba(8,16,25,.6);display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center}
+.lb-scene .k{font:800 8.5px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:#9fc0d6}
+.lb-scene select{min-width:0;width:100%;padding:5px 7px;border-radius:7px;cursor:pointer;outline:none;
+  border:1px solid rgba(120,160,190,.26);background:rgba(6,14,22,.85);color:#e4f1fa;
+  font:650 12.5px/1.3 var(--ui);letter-spacing:.02em;transition:border-color .15s,box-shadow .15s}
+.lb-scene select:hover:not(:disabled){border-color:rgba(62,230,210,.45)}
+.lb-scene select:focus-visible{border-color:rgba(62,230,210,.55);box-shadow:0 0 0 3px rgba(62,230,210,.12)}
+.lb-scene select:disabled{opacity:.55;cursor:not-allowed}
+.lb-scene select option{background:#0a1620;color:#e4f1fa}
+.lb-scene em{grid-column:1/-1;font-style:normal;font-size:10.5px;line-height:1.5;color:var(--mute)}
 .lb-listing{display:flex;align-items:center;justify-content:center;gap:9px;margin:11px 0 0;
   font:600 10.5px/1.5 var(--mono);letter-spacing:.05em;color:var(--mute)}
 /* --- the fleet register: rooms other commanders have open right now --- */
@@ -1304,6 +1316,15 @@ body.oppgone #pvpBar{display:flex}
               <span class="track" aria-hidden="true"><i></i></span>
               <span class="txt"><b>Enable mods</b><em id="lbModsNote">Checking the mod package…</em></span>
             </button>
+            <!-- Where the battle is fought. Scenery is loaded from the scenes
+                 folder; picking one changes the sky behind this panel at once,
+                 so the lobby is its own preview. In a room it is the host's
+                 call, settled the moment the room is opened. -->
+            <div class="lb-scene">
+              <label class="k" for="lbScene">Theatre</label>
+              <select id="lbScene" aria-describedby="lbSceneNote"></select>
+              <em id="lbSceneNote">Checking the scene package…</em>
+            </div>
           </div>
 
           <!-- Rooms other commanders have open right now. Live, so a room that
@@ -2993,6 +3014,11 @@ const Net = (() => {
       Unlike the sky this one is NOT shrugged off: a room where only one end
       believes in mods is a room that will desync, so the caller has to know. */
   const setMods = on => upd('/lobby', { mods: !!on });
+  /** Which theatre the room is fought in. The host's call, written once at
+      creation like the loadout — but unlike the loadout it is cosmetic, so a
+      refusal is survivable and the caller falls back to the default rather
+      than refusing to open the room. */
+  const setScene = id => upd('/lobby', { scene: String(id).slice(0, 24) });
 
   /** Atomic shot: append the move, bump seq, mark it pending and pass the turn.
       A single multi-path update, so the rules see a consistent picture.
@@ -3050,7 +3076,7 @@ const Net = (() => {
     H, connect, configured, createRoom, joinRoom, resume, peek, loadRoom, attach, detach, leave,
     announce, unannounce, watchRooms, setListed, get listed() { return role === 'host' && listed; },
     knock, cancelKnock, watchKnocks, acceptKnock, declineKnock, get knocking() { return !!pendingKnock; },
-    uploadFleet, setReady, setRematch, setStatus, setNight, setMods, sendShot, sendResult, setReveal, getMove, claimWin, resetRoom,
+    uploadFleet, setReady, setRematch, setStatus, setNight, setMods, setScene, sendShot, sendResult, setReveal, getMove, claimWin, resetRoom,
     moveKey, otherRole,
     get pin() { return pin; }, get role() { return role; }, get uid() { return uid; },
   };
@@ -3085,7 +3111,7 @@ const nextFrame = () => new Promise(res => requestAnimationFrame(() => res()));
    telling the other commander about it. A room's sky is written to
    `lobby/night`, which either player may set, so neither has to wait for a
    turn to change the weather. */
-const SKY = { night: false };
+const SKY = { night: false, scene: 'nightfall' };
 function renderNightBtn() {
   const b = $('#btnNight'); if (!b) return;
   b.setAttribute('aria-pressed', String(SKY.night));
@@ -3110,6 +3136,170 @@ function toggleNight() {
   log(on ? 'Moonlight filter engaged — stand by, the sky is turning.' : 'Sky returned to dusk.', 'sys');
   announce(on ? 'Moonlight' : 'Dusk');
   if (G.mode === 'pvp' && PVP.pin) Net.setNight(on);
+}
+
+/* ---------- the theatre: where a battle is fought ----------
+   The sky above, the sea below, and the light that falls on both. One
+   descriptor holds the entire look of the world as data — about thirty
+   colours and a dozen scalars — and the renderers read it instead of
+   carrying those numbers themselves.
+
+   The default theatre is baked in here rather than loaded, because a sky is
+   not optional: the game has to have one even on a file:// double-click,
+   where no module will import at all. ./scenes/ supplies the extras, exactly
+   as ./mods/ supplies extra ordnance, and if that import fails the game
+   simply has the one theatre it was born with.
+
+   Every theatre defines BOTH states — lit, and by moonlight. The moonlight
+   toggle has to keep working wherever the battle is fought, and a tropical
+   night is not a North Atlantic one with the brightness pulled down. The
+   renderers crossfade between the two on the same single number they always
+   used, so nothing about that machinery changes.
+
+   This is palette only, and deliberately: colours, light intensities, the
+   bearing of the sun and the moon, and four parameters of character — haze
+   on the horizon, turbidity in the water, and a coloured glow with its
+   strength. Nothing in here builds geometry. When a theatre wants an iceberg
+   or an ash plume it will get a build() hook, and that is a second contract;
+   this one stays data, so a scene file can never break a frame. */
+const SCENE_DEFAULT = {
+  id: 'nightfall',
+  name: 'Nightfall',
+  blurb: 'The North Atlantic at dusk, the sky still burning out in the west.',
+  sun: [-0.42, 0.07, -0.9],
+  moon: [0.55, 0.30, -0.78],
+  day: {
+    fog: 0x5d4560,
+    key: 0xffc796, keyI: 2.1, keyPos: [-24, 36, -20],
+    hemiSky: 0xa9bdf0, hemiGnd: 0x22192c, hemiI: 1.05,
+    fill: 0x7d9be0, fillI: 0.6, exposure: 1.1,
+    sky: { top: 0x070b26, mid: 0x33295a, hor: 0xf08a5e },
+    water: { deep: 0x041019, shallow: 0x0f3142, skyH: 0xd97c62, skyT: 0x2b2a58 },
+    haze: 0, turb: 0, glow: 0x000000, glowI: 0,
+    grad2: [0x2b2449, 0x14213a, 0x05111c],
+  },
+  night: {
+    fog: 0x121a33,
+    key: 0xbfd4ff, keyI: 0.78, keyPos: [26, 33, -30],
+    hemiSky: 0x4a5f9c, hemiGnd: 0x080d1a, hemiI: 0.46,
+    fill: 0x3f5a8c, fillI: 0.3, exposure: 1.22,
+    sky: { top: 0x01030c, mid: 0x070f28, hor: 0x16284a },
+    water: { deep: 0x010509, shallow: 0x071c2c, skyH: 0x1a2746, skyT: 0x0a1130 },
+    haze: 0, turb: 0, glow: 0x000000, glowI: 0,
+    grad2: [0x05081c, 0x070f26, 0x01030a],
+  },
+};
+const Scenes = (() => {
+  const defs = new Map(), order = [];
+  const num = (v, d) => (Number.isFinite(v) ? v : d);
+  const hexOf = (v, d) => (Number.isFinite(v) && v >= 0 && v <= 0xffffff ? Math.floor(v) : d);
+  const v3 = (v, d) => (Array.isArray(v) && v.length === 3 && v.every(Number.isFinite) ? v.slice() : d.slice());
+  /** One lighting state, with anything the file left out taken from the
+      default theatre's matching state. A scene that only wants a new sky says
+      only that, and still gets a complete, working world — which is also what
+      stops a half-written scene file from rendering a black frame. */
+  function state(src, base) {
+    const s = src && typeof src === 'object' ? src : {};
+    const sk = s.sky && typeof s.sky === 'object' ? s.sky : {};
+    const wa = s.water && typeof s.water === 'object' ? s.water : {};
+    return {
+      fog: hexOf(s.fog, base.fog),
+      key: hexOf(s.key, base.key), keyI: num(s.keyI, base.keyI), keyPos: v3(s.keyPos, base.keyPos),
+      hemiSky: hexOf(s.hemiSky, base.hemiSky), hemiGnd: hexOf(s.hemiGnd, base.hemiGnd), hemiI: num(s.hemiI, base.hemiI),
+      fill: hexOf(s.fill, base.fill), fillI: num(s.fillI, base.fillI), exposure: num(s.exposure, base.exposure),
+      sky: { top: hexOf(sk.top, base.sky.top), mid: hexOf(sk.mid, base.sky.mid), hor: hexOf(sk.hor, base.sky.hor) },
+      water: { deep: hexOf(wa.deep, base.water.deep), shallow: hexOf(wa.shallow, base.water.shallow),
+        skyH: hexOf(wa.skyH, base.water.skyH), skyT: hexOf(wa.skyT, base.water.skyT) },
+      haze: clamp(num(s.haze, base.haze), 0, 1), turb: clamp(num(s.turb, base.turb), 0, 1),
+      glow: hexOf(s.glow, base.glow), glowI: clamp(num(s.glowI, base.glowI), 0, 1),
+      grad2: Array.isArray(s.grad2) && s.grad2.length === 3 ? s.grad2.map((v, i) => hexOf(v, base.grad2[i])) : base.grad2.slice(),
+    };
+  }
+  /** Called by the scene package, once per theatre, at boot. */
+  function register(def) {
+    if (!def || typeof def.id !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,23}$/.test(def.id)) {
+      throw new Error('a theatre needs an id that will survive the relay: a letter, then letters, digits, - or _, 24 characters at most');
+    }
+    if (defs.has(def.id)) throw new Error(`duplicate theatre id: ${def.id}`);
+    const d = {
+      id: def.id,
+      name: typeof def.name === 'string' && def.name ? def.name.slice(0, 28) : def.id,
+      blurb: typeof def.blurb === 'string' ? def.blurb.slice(0, 160) : '',
+      sun: v3(def.sun, SCENE_DEFAULT.sun), moon: v3(def.moon, SCENE_DEFAULT.moon),
+      day: state(def.day, SCENE_DEFAULT.day), night: state(def.night, SCENE_DEFAULT.night),
+    };
+    defs.set(d.id, d); order.push(d.id);
+  }
+  register(SCENE_DEFAULT);                 // the one theatre that is always here
+  return {
+    register,
+    get all() { return order.map(id => defs.get(id)); },
+    get count() { return order.length; },
+    has(id) { return defs.has(id); },
+    /** Never null: an id nobody has is the default, because a sky we cannot
+        draw is worse than one we can. */
+    get(id) { return defs.get(id) || defs.get(SCENE_DEFAULT.id); },
+  };
+})();
+/** The scene package, and this device's standing preference. */
+const SC = { want: SCENE_DEFAULT.id, ready: false, err: null };
+const theatre = () => Scenes.get(SKY.scene);
+/** Put the world in a theatre. The renderer is handed the descriptor; it was
+    built with one already, from cb.scene(), so this is only for a change. */
+function applyScene(id) {
+  const def = Scenes.get(id);
+  SKY.scene = def.id;
+  if (R && R.setScene) R.setScene(def);
+  renderScenePick();
+}
+/** The lobby picker. Local and immediate — the sky behind the lobby IS the
+    preview — and remembered for next time. A room's theatre is settled at the
+    moment the room is opened, so there is nothing to send from here. */
+function pickScene(id) {
+  if (!Scenes.has(id) || id === SKY.scene) return;
+  SC.want = id;
+  try { localStorage.setItem('bs_nightfall_scene', id); } catch (e) { /* private mode */ }
+  applyScene(id);
+  Sound.play('select');
+  log(`Theatre: ${theatre().name} — ${theatre().blurb}`, 'sys');
+}
+/**
+ * Load the scene package. Same story as the mods folder: a browser will not
+ * import ./scenes/*.js from a page opened as file://, so failing here is
+ * expected on a double-click and is not an error — the picker shows the one
+ * baked-in theatre and the game looks exactly as it always did.
+ */
+async function loadScenes() {
+  try {
+    const pkg = await import('./scenes/index.js');
+    if (!pkg || typeof pkg.install !== 'function') throw new Error('scenes/index.js has no install()');
+    pkg.install({ register: Scenes.register });
+    SC.ready = true;
+  } catch (e) {
+    SC.ready = false; SC.err = e;
+    console.warn('Scenes: package not loaded —', e && e.message ? e.message : e);
+  }
+  let want = SCENE_DEFAULT.id;
+  try { const s = localStorage.getItem('bs_nightfall_scene'); if (s && Scenes.has(s)) want = s; } catch (e) { /* private mode */ }
+  SC.want = want;
+  if (want !== SKY.scene) applyScene(want); else renderScenePick();
+}
+/** The lobby control: the list, the current pick, and one line about it. */
+function renderScenePick() {
+  const sel = $('#lbScene'); if (!sel) return;
+  if (sel.options.length !== Scenes.count) {
+    sel.textContent = '';
+    for (const d of Scenes.all) {
+      const o = document.createElement('option');
+      o.value = d.id; o.textContent = d.name; sel.appendChild(o);
+    }
+  }
+  sel.value = SKY.scene;
+  sel.disabled = Scenes.count < 2;
+  const note = $('#lbSceneNote'); if (!note) return;
+  note.textContent = Scenes.count < 2
+    ? 'Scene package not loaded — open the page over http (node serve.js) for the other theatres.'
+    : `${theatre().blurb} In a battle room the host's theatre is the room's.`;
 }
 
 /* =====================================================================
@@ -4041,6 +4231,10 @@ function enterLobbyState() {
   G.player = makeBoard(); G.enemy = makeBoard();
   G.stats = { shots: 0, hits: 0, sunk: 0, aiShots: 0, aiHits: 0, saves: 0, judged: 0 };
   MX.on = false; resetMods(); renderModBar();
+  /* A room's theatre belonged to that room. Coming back to the register puts
+     the world back in the one this device picked, which is also the one the
+     picker is about to show as selected. */
+  applyScene(SC.want);
   closeModal('result'); cineOff(); hideBanner(); hideTip();
   document.body.classList.remove('inspecting', 'tracking', 'oppgone', 'pvp');
   document.body.classList.add('lobby');
@@ -5310,6 +5504,19 @@ Net.H.lobby = lob => {
       log(lob.night ? `${oppLabel()} turned the sky to moonlight.` : `${oppLabel()} brought the sky back to dusk.`, 'sys');
     }
   }
+  /* The room's theatre. The host's call at creation, so there is nothing to
+     negotiate and nothing to echo back: whatever the field says is where this
+     battle is fought. A room with no field is fought in the default — and so
+     is a room naming a theatre this build does not have, which is what happens
+     when the host has a scene file we do not. A sky we cannot draw is worse
+     than one we can. */
+  {
+    const want = typeof lob.scene === 'string' && Scenes.has(lob.scene) ? lob.scene : SCENE_DEFAULT.id;
+    if (want !== SKY.scene) {
+      applyScene(want);
+      log(`Theatre: ${theatre().name} — ${theatre().blurb}`, 'sys');
+    }
+  }
   /* Whether this room runs mods. The host's call, made once at creation, and
      adopted only while nobody is fighting yet — a loadout that appeared or
      vanished mid-match would put the two ends out of step over what is even
@@ -5556,6 +5763,7 @@ async function closeOwnRoom() {
   try { sessionStorage.removeItem(PVP_SESSION_KEY); } catch (e) { /* private mode */ }
   PVP.pin = null; PVP.role = null; PVP.started = false; PVP.finished = false;
   G.mode = 'solo';
+  applyScene(SC.want);                 // the room's theatre went with the room
   log('Room closed.', 'sys');
   lobbyMsg('lbHomeMsg', 'Room closed.', '');
   lobbyView('lbHome', '#lbCreate');
@@ -5915,6 +6123,19 @@ async function createRoom() {
       }
     }
     resetMods();
+    /* The theatre, likewise the host's call and likewise written once — but
+       cosmetic, so a refusal costs nothing that can be fired. The host drops
+       back to the default so that both ends are at least looking at the same
+       sea. A room in the default theatre writes no field at all, which is why
+       an older set of rules still opens one. */
+    if (SKY.scene !== SCENE_DEFAULT.id) {
+      try { await Net.setScene(SKY.scene); }
+      catch (e) {
+        console.warn('setScene refused', e && e.code, e);
+        log(`The ${theatre().name} theatre could not be set for this room — the database rules need republishing (lobby/scene). Fighting in ${SCENE_DEFAULT.name}.`, 'sys');
+        applyScene(SCENE_DEFAULT.id);
+      }
+    }
     PVP.round = 0; PVP.started = false; PVP.finished = false;
     await enterRoom(true);
     G.mode = 'pvp';
@@ -6058,6 +6279,8 @@ async function resumeSession(sess) {
   // is what spends each side's uses back down to where they were.
   MX.on = modsAvailable() && lob.mods === true;
   resetMods();
+  // And the theatre, so the sea comes back the colour it was.
+  applyScene(typeof lob.scene === 'string' && Scenes.has(lob.scene) ? lob.scene : SCENE_DEFAULT.id);
   const room = await Net.loadRoom();
   // Seed the de-dupe set from the stored log, then replay it below without
   // awaiting anything — so no listener callback can slip in between.
@@ -6215,6 +6438,7 @@ function initLobby() {
   /* ---- who we are, and whether the net gets told ---- */
   $('#lbListed').addEventListener('click', () => { Sound.unlock(); Sound.play('click'); toggleListing(); });
   $('#lbMods').addEventListener('click', () => { if ($('#lbMods').disabled) return; Sound.unlock(); Sound.play('click'); toggleModsWant(); });
+  $('#lbScene').addEventListener('change', e => { Sound.unlock(); pickScene(e.target.value); });
   // One delegated handler: the bar is rebuilt from whatever registered.
   $('#modList').addEventListener('click', e => {
     const b = e.target.closest('[data-mod]');
@@ -7175,6 +7399,10 @@ function initHUD() {
 const RCB = {
   reducedMotion: () => G.reduced,
   settings: () => SET,
+  /* The theatre to build in. Read at construction, so a renderer that is
+     built late — offline mode, or a fallback after a context loss — opens in
+     the world the game is already fighting in rather than in the default. */
+  scene: () => theatre(),
   safeRect,
   onGesture() { hideTip(); },
   onCellClick(side, r, c) {
@@ -7329,21 +7557,29 @@ function createThreeRenderer(THREE, host, cb) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; const EXPOSURE = 1.1; renderer.toneMappingExposure = EXPOSURE;
+  /* A placeholder: the theatre's own exposure lands in EXPOSURE_BASE below,
+     before the first frame, and every frame after sets it from there. */
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
   let exposureKick = 0;
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!disposed) cb.onContextLost(); });
 
   const scene = new THREE.Scene();
-  const FOG = new Col(0x5d4560);
+  /* The theatre this renderer opens in. Everything below reads its palette
+     instead of carrying the numbers itself, and setScene() swaps it. */
+  let SCN = cb.scene();
+  const FOG = new Col(SCN.day.fog);
   scene.fog = new THREE.Fog(FOG, 90, 330);
   const bgCol = FOG.clone(); scene.background = bgCol;
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 1200);
   const timeU = { value: 0 };
-  const sunDir = new V3(-0.42, 0.07, -0.9).normalize();
+  /* Both bearings come from the theatre, and both are shared BY REFERENCE
+     into the sky and ocean shaders — so a scene change sets them in place
+     and never reassigns them. */
+  const sunDir = new V3().fromArray(SCN.sun).normalize();
   /* The moon stands up and across from the sun, over the far horizon past the
      starboard board, so it is in frame at the overview camera and its glitter
      path lies on the water the fleets are fighting over. */
-  const moonDir = new V3(0.55, 0.30, -0.78).normalize();
+  const moonDir = new V3().fromArray(SCN.moon).normalize();
   /* 0 at dusk, 1 by moonlight. One uniform, shared by the sky and the sea so
      they can never disagree about what time it is; the lights, the fog and the
      meteors read the same number out here. */
@@ -7359,13 +7595,13 @@ function createThreeRenderer(THREE, host, cb) {
   const randDir = (o = new V3()) => { const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u); return o.set(s * Math.cos(a), u, s * Math.sin(a)); };
 
   /* ---- lights ---- */
-  const hemi = new THREE.HemisphereLight(0xa9bdf0, 0x22192c, 1.05); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffc796, 2.1);
-  sun.position.set(-24, 36, -20); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  const hemi = new THREE.HemisphereLight(SCN.day.hemiSky, SCN.day.hemiGnd, SCN.day.hemiI); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(SCN.day.key, SCN.day.keyI);
+  sun.position.fromArray(SCN.day.keyPos); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 13, bottom: -13, near: 1, far: 120 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.025; sun.shadow.radius = 3;
   scene.add(sun, sun.target);
-  const fill = new THREE.DirectionalLight(0x7d9be0, 0.6); fill.position.set(30, 20, 34); scene.add(fill);
+  const fill = new THREE.DirectionalLight(SCN.day.fill, SCN.day.fillI); fill.position.set(30, 20, 34); scene.add(fill);
 
   /* ---- dusk ⇄ moonlight ----
      Two complete lighting states, crossfaded on one number. Moonlight is not
@@ -7374,17 +7610,33 @@ function createThreeRenderer(THREE, host, cb) {
      blue-grey, and the exposure comes up a little to claw back the shadows a
      real camera would have lost. Everything else in the scene — hulls, fires,
      rockets, the SUNK plates — is lit by these lights, so the whole battle
-     changes colour without a single material being touched. */
-  const DUSK = {
-    fog: FOG.clone(), key: new Col(0xffc796), keyI: 2.1, keyPos: new V3(-24, 36, -20),
-    hemiSky: new Col(0xa9bdf0), hemiGnd: new Col(0x22192c), hemiI: 1.05,
-    fillC: new Col(0x7d9be0), fillI: 0.6, exposure: 1.1,
-  };
-  const NIGHT = {
-    fog: new Col(0x121a33), key: new Col(0xbfd4ff), keyI: 0.78, keyPos: new V3(26, 33, -30),
-    hemiSky: new Col(0x4a5f9c), hemiGnd: new Col(0x080d1a), hemiI: 0.46,
-    fillC: new Col(0x3f5a8c), fillI: 0.3, exposure: 1.22,
-  };
+     changes colour without a single material being touched.
+
+     The two states are no longer written here: they are the theatre's `day`
+     and `night` blocks, loaded in below and reloaded whenever the theatre
+     changes. What stays here is the crossfade, which never varies. */
+  const blankState = () => ({
+    fog: new Col(), key: new Col(), keyI: 1, keyPos: new V3(),
+    hemiSky: new Col(), hemiGnd: new Col(), hemiI: 1,
+    fillC: new Col(), fillI: 1, exposure: 1,
+    haze: 0, turb: 0, glow: new Col(), glowI: 0,
+  });
+  const DUSK = blankState(), NIGHT = blankState();
+  function loadState(dst, src) {
+    dst.fog.setHex(src.fog); dst.key.setHex(src.key); dst.keyI = src.keyI; dst.keyPos.fromArray(src.keyPos);
+    dst.hemiSky.setHex(src.hemiSky); dst.hemiGnd.setHex(src.hemiGnd); dst.hemiI = src.hemiI;
+    dst.fillC.setHex(src.fill); dst.fillI = src.fillI; dst.exposure = src.exposure;
+    dst.haze = src.haze; dst.turb = src.turb; dst.glow.setHex(src.glow); dst.glowI = src.glowI;
+  }
+  loadState(DUSK, SCN.day); loadState(NIGHT, SCN.night);
+  /* The four parameters of character, which the shaders take as SINGLE
+     uniforms rather than as a day/night pair: haze on the horizon, turbidity
+     in the water, and a coloured glow with its strength. The colour pairs in
+     the shaders predate all this and are crossfaded in GLSL; these four are
+     crossfaded out here, on the CPU, alongside the lights, the fog and the
+     exposure. One deliberate inconsistency, and the reason is that it meant
+     not a line of the existing GLSL had to move. */
+  const hazeU = { value: 0 }, turbU = { value: 0 }, glowU = { value: new Col(0x000000) }, glowIU = { value: 0 };
   let EXPOSURE_BASE = DUSK.exposure;
   function applySkyBlend() {
     const k = nightU.value;
@@ -7399,6 +7651,10 @@ function createThreeRenderer(THREE, host, cb) {
     fill.color.copy(DUSK.fillC).lerp(NIGHT.fillC, k);
     fill.intensity = DUSK.fillI + (NIGHT.fillI - DUSK.fillI) * k;
     EXPOSURE_BASE = DUSK.exposure + (NIGHT.exposure - DUSK.exposure) * k;
+    hazeU.value = DUSK.haze + (NIGHT.haze - DUSK.haze) * k;
+    turbU.value = DUSK.turb + (NIGHT.turb - DUSK.turb) * k;
+    glowU.value.copy(DUSK.glow).lerp(NIGHT.glow, k);
+    glowIU.value = DUSK.glowI + (NIGHT.glowI - DUSK.glowI) * k;
     if (moonGroup) {
       moonGroup.visible = k > 0.002;
       if (moonMats[0]) moonMats[0].opacity = k;
@@ -7410,6 +7666,32 @@ function createThreeRenderer(THREE, host, cb) {
   function setNight(on, snap) {
     nightGoal = on ? 1 : 0;
     if (snap) { nightU.value = nightGoal; applySkyBlend(); }
+  }
+  /** The colour pairs the sky dome and the sea crossfade between in GLSL.
+      Written from here and nowhere else, so the uniforms are declared empty
+      and this is the single place that knows which field feeds which. */
+  function writeSkyWater(def) {
+    const s = skyMat.uniforms, o = oceanMat.uniforms;
+    s.uTop.value.setHex(def.day.sky.top); s.uMid.value.setHex(def.day.sky.mid); s.uHor.value.setHex(def.day.sky.hor);
+    s.uTopN.value.setHex(def.night.sky.top); s.uMidN.value.setHex(def.night.sky.mid); s.uHorN.value.setHex(def.night.sky.hor);
+    o.uDeep.value.setHex(def.day.water.deep); o.uShallow.value.setHex(def.day.water.shallow);
+    o.uSkyH.value.setHex(def.day.water.skyH); o.uSkyT.value.setHex(def.day.water.skyT);
+    o.uDeepN.value.setHex(def.night.water.deep); o.uShallowN.value.setHex(def.night.water.shallow);
+    o.uSkyHN.value.setHex(def.night.water.skyH); o.uSkyTN.value.setHex(def.night.water.skyT);
+  }
+  /** Change theatre. A cut, not a crossfade: a theatre is chosen in the lobby
+      or handed over as a room is joined, never during a battle, so there is
+      nothing on screen for a fade to protect — and a second blend dimension
+      would double every table in here for no one to see. The night blend is
+      untouched, so a commander who was under moonlight stays under it. */
+  function setScene(def) {
+    SCN = def;
+    sunDir.fromArray(def.sun).normalize();
+    moonDir.fromArray(def.moon).normalize();
+    loadState(DUSK, def.day); loadState(NIGHT, def.night);
+    writeSkyWater(def);
+    if (moonGroup) { moonGroup.position.copy(moonDir).multiplyScalar(MOON_R); moonGroup.lookAt(0, 0, 0); }
+    applySkyBlend();
   }
   const flashLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 16, 2); l.userData = { peak: 0, t: 1, dur: 1 }; scene.add(l); return l; });
   let flashIdx = 0;
@@ -7526,14 +7808,16 @@ function createThreeRenderer(THREE, host, cb) {
   /* ---- sky dome ---- */
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uTop: { value: new Col(0x070b26) }, uMid: { value: new Col(0x33295a) }, uHor: { value: new Col(0xf08a5e) },
-      /* the same three bands, after dark: almost black overhead, deep blue
-         through the middle, and a cold grey-blue sitting on the horizon where
-         the last of the light would be */
-      uTopN: { value: new Col(0x01030c) }, uMidN: { value: new Col(0x070f28) }, uHorN: { value: new Col(0x16284a) },
-      uFog: { value: FOG }, uSun: { value: sunDir }, uMoon: { value: moonDir }, uNight: nightU, uTime: timeU },
+    /* Three bands lit, and the same three after dark — almost black overhead,
+       deep blue through the middle, and whatever the theatre leaves sitting on
+       the horizon. All six come from the theatre, via writeSkyWater(), so they
+       are declared empty here and filled before the first frame. */
+    uniforms: { uTop: { value: new Col() }, uMid: { value: new Col() }, uHor: { value: new Col() },
+      uTopN: { value: new Col() }, uMidN: { value: new Col() }, uHorN: { value: new Col() },
+      uFog: { value: FOG }, uSun: { value: sunDir }, uMoon: { value: moonDir }, uNight: nightU, uTime: timeU,
+      uHaze: hazeU, uGlow: glowU, uGlowI: glowIU },
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position = p.xyww; }`,
-    fragmentShader: `varying vec3 vDir; uniform vec3 uTop,uMid,uHor,uTopN,uMidN,uHorN,uFog,uSun,uMoon; uniform float uTime,uNight;
+    fragmentShader: `varying vec3 vDir; uniform vec3 uTop,uMid,uHor,uTopN,uMidN,uHorN,uFog,uSun,uMoon,uGlow; uniform float uTime,uNight,uHaze,uGlowI;
       float hash(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
       void main(){ vec3 d = normalize(vDir); float h = d.y;
         vec3 cTop = mix(uTop,uTopN,uNight), cMid = mix(uMid,uMidN,uNight), cHor = mix(uHor,uHorN,uNight);
@@ -7551,7 +7835,15 @@ function createThreeRenderer(THREE, host, cb) {
         vec3 sp = floor(d*380.0); float hs = hash(sp);
         float st = step(0.9978 - uNight*0.0022, hs)*smoothstep(0.22 - uNight*0.15, 0.6, h);
         col += vec3(0.8,0.86,1.0)*st*(0.55+0.45*sin(uTime*2.0+hs*40.0))*(1.0+uNight*2.4);
-        col = mix(uFog, col, smoothstep(-0.015, 0.045, h));
+        /* The theatre's own light sitting on the horizon: an aurora, a volcano
+           throwing its glow up into the ash, the heat coming off a tropical
+           sea. Zero in a theatre that wants none, and then this line costs a
+           multiply and changes nothing. */
+        col += uGlow*uGlowI*pow(max(1.0 - abs(h)*3.4, 0.0), 2.2);
+        /* And how far up the haze reaches. At uHaze 0 this is the band the
+           sky has always had; wound up, the horizon dissolves into the fog
+           the way a humid or an ash-laden one does. */
+        col = mix(uFog, col, smoothstep(-0.015 - uHaze*0.055, 0.045 + uHaze*0.33, h));
         gl_FragColor = vec4(col,1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -7582,8 +7874,11 @@ function createThreeRenderer(THREE, host, cb) {
     g.fillStyle = al; g.fillRect(0, 0, 256, 256);
   });
   let moonGroup = null, moonMats = [];
+  /* How far out the moon sits. Out here rather than in the block below,
+     because a theatre change has to put it back on its own bearing. */
+  const MOON_R = 460;
   {
-    const MR = 460, MS = 34;
+    const MS = 34;
     const disc = new THREE.Mesh(keep(new THREE.PlaneGeometry(MS, MS)),
       new THREE.MeshBasicMaterial({ map: moonTex, transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false }));
     const halo = new THREE.Mesh(keep(new THREE.PlaneGeometry(MS * 5.5, MS * 5.5)),
@@ -7591,7 +7886,7 @@ function createThreeRenderer(THREE, host, cb) {
     halo.position.z = -0.5;                                     // behind the disc, local +Z faces the field
     disc.renderOrder = -9; halo.renderOrder = -9;
     moonGroup = new THREE.Group(); moonGroup.add(halo, disc);
-    moonGroup.position.copy(moonDir).multiplyScalar(MR); moonGroup.lookAt(0, 0, 0);
+    moonGroup.position.copy(moonDir).multiplyScalar(MOON_R); moonGroup.lookAt(0, 0, 0);
     moonGroup.visible = false; scene.add(moonGroup);
     moonMats = [disc.material, halo.material];
   }
@@ -7728,19 +8023,23 @@ function createThreeRenderer(THREE, host, cb) {
       return h; }`;
   const oceanMat = new THREE.ShaderMaterial({
     fog: false, side: THREE.DoubleSide,
-    uniforms: { uTime: timeU, uDeep: { value: new Col(0x041019) }, uShallow: { value: new Col(0x0f3142) }, uSkyH: { value: new Col(0xd97c62) }, uSkyT: { value: new Col(0x2b2a58) },
-      /* The same water by moonlight. The body of it goes nearly black — there
-         is no warm sky left to carry — and what the surface reflects is the
-         cold sky above it, so the sea reads by its highlights alone. */
-      uDeepN: { value: new Col(0x010509) }, uShallowN: { value: new Col(0x071c2c) },
-      uSkyHN: { value: new Col(0x1a2746) }, uSkyTN: { value: new Col(0x0a1130) },
+    /* The body of the water and the sky it reflects, lit and by moonlight. By
+       moonlight the body of it usually goes nearly black — there is no warm sky
+       left to carry — and the surface reads by its highlights alone, but that
+       is the theatre's call, not this material's: all eight come from it, via
+       writeSkyWater(), so they are declared empty and filled before the first
+       frame. */
+    uniforms: { uTime: timeU, uDeep: { value: new Col() }, uShallow: { value: new Col() }, uSkyH: { value: new Col() }, uSkyT: { value: new Col() },
+      uDeepN: { value: new Col() }, uShallowN: { value: new Col() },
+      uSkyHN: { value: new Col() }, uSkyTN: { value: new Col() },
       uSun: { value: sunDir }, uMoon: { value: moonDir }, uNight: nightU,
+      uTurb: turbU, uGlow: glowU, uGlowI: glowIU,
       uFog: { value: FOG }, uFogNear: { value: 50 }, uFogFar: { value: 330 }, uBlast: blastU, uBlastOn: blastOnU },
     vertexShader: `uniform float uTime; varying vec3 vW;
       ${BLAST_GLSL}
       float wave(vec2 p){ return sin(p.x*0.16+uTime*0.7)*0.16 + sin(p.y*0.21-uTime*0.9)*0.13 + sin((p.x+p.y)*0.11+uTime*0.5)*0.12; }
       void main(){ vec4 w = modelMatrix*vec4(position,1.0); w.y += wave(w.xz) + blastH(w.xz); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform float uTime, uFogNear, uFogFar, uNight; uniform vec3 uDeep,uShallow,uSkyH,uSkyT,uDeepN,uShallowN,uSkyHN,uSkyTN,uSun,uMoon,uFog; varying vec3 vW;
+    fragmentShader: `uniform float uTime, uFogNear, uFogFar, uNight, uTurb, uGlowI; uniform vec3 uDeep,uShallow,uSkyH,uSkyT,uDeepN,uShallowN,uSkyHN,uSkyTN,uSun,uMoon,uFog,uGlow; varying vec3 vW;
       ${BLAST_GLSL}
       vec2 grad(vec2 p, float det){ vec2 g = vec2(0.0);
         g.x += 0.0256*cos(p.x*0.16+uTime*0.7); g.y += 0.0273*cos(p.y*0.21-uTime*0.9);
@@ -7763,7 +8062,16 @@ function createThreeRenderer(THREE, host, cb) {
         float fres = 0.04 + 0.86*pow(1.0-max(dot(n,v),0.0),5.0);
         vec3 r = reflect(-v,n);
         vec3 skyc = mix(mix(uSkyH,uSkyHN,uNight), mix(uSkyT,uSkyTN,uNight), smoothstep(0.0,0.45,r.y));
-        vec3 water = mix(mix(uDeep,uDeepN,uNight), mix(uShallow,uShallowN,uNight), clamp(0.45 + n.x*3.0 + n.z*2.0, 0.0, 1.0)*0.7);
+        /* How much of the sea reads as the shallow colour rather than the deep
+           one. Turbidity pushes it the whole way over: a tropical shelf is the
+           same bright water from one side to the other, a North Atlantic
+           trough is not, and the slope of the wave is all that lightens it. */
+        float wmix = mix(clamp(0.45 + n.x*3.0 + n.z*2.0, 0.0, 1.0)*0.7, 1.0, uTurb);
+        vec3 water = mix(mix(uDeep,uDeepN,uNight), mix(uShallow,uShallowN,uNight), wmix);
+        /* And the theatre's glow, in the BODY of the water rather than on its
+           surface — strongest where you are looking down into it, which is
+           where something lighting the sea from below would show. */
+        water += uGlow*uGlowI*(0.3 + 0.7*(1.0-fres));
         vec3 col = mix(water, skyc, fres);
         float sd = max(dot(r,uSun),0.0);
         col += (vec3(1.0,0.72,0.48)*pow(sd,240.0)*2.6 + vec3(0.9,0.42,0.28)*pow(sd,16.0)*0.13)*(1.0-uNight);
@@ -7788,6 +8096,9 @@ function createThreeRenderer(THREE, host, cb) {
   const oceanGeo = oceanDisc(520, 26, 0.26, 1.035, 224);
   const ocean = new THREE.Mesh(oceanGeo, oceanMat);
   ocean.position.y = -0.4; ocean.renderOrder = -5; ocean.frustumCulled = false; scene.add(ocean);
+  /* Both shaders exist now, so the theatre's colours can go in. Nothing has
+     rendered yet, so the empty uniforms above were never seen. */
+  writeSkyWater(SCN); applySkyBlend();
   /* ---- blast registry: the sea's side of an explosion ---- */
   const blasts = [];
   function waterBlast(pos, amp, delay = 0) {
@@ -9719,7 +10030,7 @@ function createThreeRenderer(THREE, host, cb) {
   function cancelAll() {
     const list = anims.splice(0); for (const a of list) { try { a.cancel && a.cancel(); } catch (e) { /* ignore */ } }
     for (const d of [...pending]) d.resolve();
-    A.clear(); N.clear(); shakeAmp = 0; exposureKick = 0; renderer.toneMappingExposure = EXPOSURE; cine = null; hitStopT = 0; timeScale = 1;
+    A.clear(); N.clear(); shakeAmp = 0; exposureKick = 0; renderer.toneMappingExposure = EXPOSURE_BASE; cine = null; hitStopT = 0; timeScale = 1;
     for (const l of flashLights) { l.intensity = 0; l.userData.peak = 0; }
     clearAir(); blasts.length = 0; blastIdle();
   }
@@ -9820,7 +10131,7 @@ function createThreeRenderer(THREE, host, cb) {
   resize(); camApi.preset('overview', true);
   return {
     kind: '3d', applySettings, rebuild, syncFleet, setupEnemy, placeEnemyShip, setGhost, clearGhost, setHover, clearHover, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
-    escort: escortSet, heloVisit, setNight, cam: camApi, update, resize, dispose,
+    escort: escortSet, heloVisit, setNight, setScene, cam: camApi, update, resize, dispose,
     aim, clearAim, reconMark, sweepMark, sweepPulse, modStrike, judgment, unmark, clearRecon,
     _debug: { boards, shipObjs, camera, cam, anims, fires, A, N, renderer, scene, V3,
       night: () => nightU.value, meteor, meteorShower,
@@ -9862,6 +10173,13 @@ function createCanvasRenderer(host, cb) {
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const rgba = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
   const shade = (h, f) => rgba(hex(h).map(v => v * f));
+  /* ---- the theatre ----
+     Offline mode has no dome and no sea: the whole world here is one vertical
+     gradient behind the boards, so a theatre is three colours lit and three
+     after dark. They are parsed once on the way in rather than every frame. */
+  let GRD_D = null, GRD_N = null;
+  function setScene(def) { GRD_D = def.day.grad2.map(hex); GRD_N = def.night.grad2.map(hex); }
+  setScene(cb.scene());
   const ACC = { player: '#3ee6d2', enemy: '#ffb340' };
   const EXH = { hit: { outer: hex(0x2a6dff), core: hex(0xeaf7ff), glow: hex(0x46c6ff), tA: hex(0xd2f0ff), tB: hex(0x1f5eff) }, miss: { outer: hex(0xff6a12), core: hex(0xfff2c4), glow: hex(0xff9a3c), tA: hex(0xffe2a0), tB: hex(0xff4a08) } };
   const cellC = (side, r, c) => ({ x: O[side].x + c - 4.5, y: O[side].y + r - 4.5 });
@@ -10858,7 +11176,7 @@ function createCanvasRenderer(host, cb) {
       clock: a sky that stalled during a bullet-time hit would read as a bug. */
   function drawSky2(dt) {
     if (nk !== nGoal) { const s = dt / 2.0; nk = nGoal > nk ? Math.min(nGoal, nk + s) : Math.max(nGoal, nk - s); }
-    const top = mix(hex(0x2b2449), hex(0x05081c), nk), midc = mix(hex(0x14213a), hex(0x070f26), nk), bot = mix(hex(0x05111c), hex(0x01030a), nk);
+    const top = mix(GRD_D[0], GRD_N[0], nk), midc = mix(GRD_D[1], GRD_N[1], nk), bot = mix(GRD_D[2], GRD_N[2], nk);
     const bg = ctx.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, rgba(top)); bg.addColorStop(0.3, rgba(midc)); bg.addColorStop(1, rgba(bot));
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
@@ -10955,7 +11273,7 @@ function createCanvasRenderer(host, cb) {
   return {
     kind: '2d', applySettings() { /* 2D reads settings live */ }, rebuild, syncFleet, setupEnemy, placeEnemyShip, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
     setGhost(gs) { ghost = Object.assign({}, gs); }, clearGhost() { ghost = null; }, setHover(side, r, c) { hover = { side, r, c }; }, clearHover() { hover = null; },
-    escort, heloVisit, setNight, cam: camApi, update, resize, dispose,
+    escort, heloVisit, setNight, setScene, cam: camApi, update, resize, dispose,
     aim, clearAim, reconMark, sweepMark, sweepPulse, modStrike, judgment, unmark, clearRecon,
   };
 }
@@ -11005,6 +11323,11 @@ async function boot() {
      critical path beyond this: it is a local import, and if it fails the game
      is unaffected — which is exactly what happens on a file:// double-click. */
   await loadMods();
+  /* And the scenery, before a renderer is built — a renderer reads its theatre
+     at construction, so loading these afterwards would open the game in the
+     default sky and then cut away from it. Same bargain as the mods: a local
+     import, and if it fails there is still the theatre baked into the page. */
+  await loadScenes();
   let settled = false;
   const msg = t => { $('#loadMsg').textContent = t; };
   const goOffline = reason => { if (settled) return; settled = true; startOffline(reason); };
