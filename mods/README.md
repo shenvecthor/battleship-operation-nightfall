@@ -136,18 +136,24 @@ water, so a Sonar Sweep does not close the window: buying a count down one row
 and then gambling inside it is legal, and is the only skill an Act of God will
 ever allow.
 
-**An opening window is offered once, and that is a UI concern, not a rule.**
-The bar writes `opening salvo only` on the button, which is the right thing to
-say and the wrong moment to say it — nobody reads a button they have not yet
-been given a reason to look at, and for this one the reason arrives and leaves
-in the same move. So at battle stations the game puts a glow against the bar
-naming the mod, with an **Arm it** and a dismiss. It waits for the turn to
-actually be the local commander's, times itself out, goes away the moment
-anything is armed, and goes away with the window when a round is fired. It
-answers to nothing: `offerOpening()` reads the board and the loadout and
-decides for itself whether there is anything to offer, which is why a mod
+**An opening window is advertised while it is open, and that is a UI concern,
+not a rule.** The bar writes `opening salvo only` on the button, which is the
+right thing to say and the wrong moment to say it — nobody reads a button they
+have not yet been given a reason to look at, and for this one the reason
+arrives and leaves in the same move. So from battle stations the game keeps a
+glowing indicator in the bottom right naming the mod, with an **Arm it** and a
+dismiss, and a line in the combat log saying the same thing. It stands for as
+long as the window does rather than timing out — a toast that can be missed is
+no use for a thing that can only be done once — goes the moment anything is
+armed or it is dismissed, and goes with the window when a round is fired. It
+goes up whether or not it is the local commander's move, because the window
+cannot shut while the *other* commander is shooting; `Arm it` is simply
+disabled until the move is theirs.
+
+It answers to nothing: `offerOpening()` reads the board and the loadout and
+decides for itself whether there is anything to advertise, which is why a mod
 added to this folder with `window: 'opening'` is advertised without a line
-being written for it. Arming from the glow goes through `armMod` like any
+being written for it. Arming from the indicator goes through `armMod` like any
 other route, so every rule about turns, uses and windows is still checked in
 exactly one place.
 

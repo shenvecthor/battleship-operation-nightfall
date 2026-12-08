@@ -368,36 +368,38 @@ body.lock-panels #modBar .mb-grip{opacity:.25}
 #modBar.min #modList,#modBar.min #modHint{display:none}
 #modBar.min{padding:5px 9px}
 #modBar.min #modMin{transform:rotate(180deg)}
-/* The opening-salvo offer. Placed in script against the bar's own rectangle,
-   so it follows the bar wherever it has been dragged; the arrow flips when
-   there is no room above. Amber, because nothing else on the HUD is — it has
-   to be noticed before it is read. */
-#modNudge{position:fixed;z-index:27;display:flex;align-items:center;gap:10px;max-width:min(430px,calc(100vw - 20px));
-  padding:9px 10px 9px 12px;border-radius:12px;border:1px solid rgba(255,186,90,.6);
-  background:linear-gradient(180deg,rgba(48,30,6,.95),rgba(18,10,2,.96));
+/* The opening-salvo indicator. Bottom right, where it stands on top of
+   whatever is already in that corner — `bottom` is set in script, because the
+   camera panel down there is draggable and collapsible. It stays up for as
+   long as the window it is about, which is the whole point: a toast that can
+   be missed is no use for a thing that can only be done once.
+
+   Amber, because nothing else on this HUD is. It has to be noticed before it
+   is read. */
+#modNudge{position:fixed;right:12px;bottom:12px;z-index:27;width:min(246px,calc(100vw - 24px));
+  display:flex;flex-direction:column;gap:7px;padding:10px 11px;border-radius:12px;
+  border:1px solid rgba(255,186,90,.6);background:linear-gradient(180deg,rgba(48,30,6,.95),rgba(18,10,2,.96));
   animation:nudgeGlow 2.1s ease-in-out infinite}
 #modNudge[hidden]{display:none}
-#modNudge.show{animation:nudgeIn .36s cubic-bezier(.2,1.5,.36,1) both,nudgeGlow 2.1s ease-in-out .36s infinite}
-#modNudge::after{content:'';position:absolute;left:50%;bottom:-6px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);
-  background:rgba(18,10,2,.96);border-right:1px solid rgba(255,186,90,.6);border-bottom:1px solid rgba(255,186,90,.6)}
-#modNudge.below::after{bottom:auto;top:-6px;background:rgba(48,30,6,.95);
-  border:0;border-left:1px solid rgba(255,186,90,.6);border-top:1px solid rgba(255,186,90,.6)}
-#modNudge .nd-ic{flex:0 0 auto;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:17px;color:#fff0cc;
+#modNudge.show{animation:nudgeIn .4s cubic-bezier(.2,1.5,.36,1) both,nudgeGlow 2.1s ease-in-out .4s infinite}
+#modNudge .nd-top{display:flex;align-items:center;gap:8px}
+#modNudge .nd-ic{flex:0 0 auto;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:16px;color:#fff0cc;
   border:1px solid rgba(255,196,110,.55);background:radial-gradient(circle at 50% 35%,rgba(255,190,90,.35),rgba(60,30,0,.6));
   text-shadow:0 0 12px rgba(255,180,70,.9)}
-#modNudge .nd-txt{min-width:0;display:flex;flex-direction:column;gap:2px}
-#modNudge .nd-nm{font:800 12px/1.25 var(--font);letter-spacing:.04em;color:#ffe6b4}
-#modNudge .nd-sub{font:600 10.5px/1.4 var(--mono);letter-spacing:.02em;color:#ceb28c;font-style:normal}
+#modNudge .nd-nm{flex:1 1 auto;min-width:0;font:800 11.5px/1.3 var(--font);letter-spacing:.05em;color:#ffe6b4}
+#modNudge .nd-sub{font:600 10px/1.45 var(--mono);letter-spacing:.02em;color:#ceb28c;font-style:normal}
 #modNudge .nd-x{flex:0 0 auto;width:20px;height:20px;border-radius:5px;padding:0;cursor:pointer;display:grid;place-items:center;
   border:1px solid rgba(255,186,90,.3);background:rgba(255,255,255,.04);color:#d6b98e;font-size:10px;line-height:1}
 #modNudge .nd-x:hover{border-color:rgba(255,206,130,.75);color:#fff2da}
-@keyframes nudgeIn{from{opacity:0;transform:translateY(8px) scale(.94)}to{opacity:1;transform:none}}
+#modNudge #nudgeArm{width:100%;text-align:center;justify-content:center}
+@keyframes nudgeIn{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes nudgeGlow{0%,100%{box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 0 1px rgba(255,186,90,.12),0 0 20px rgba(255,160,40,.22)}
   50%{box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 0 1px rgba(255,206,130,.32),0 0 40px rgba(255,170,50,.5)}}
-/* Follows Hide Panels like the bar it points at, and stops breathing when
-   motion is turned down — it is still amber, and still says the same thing. */
+/* It stops breathing when motion is turned down — still amber, still saying
+   the same thing. Hide Panels does NOT take it away: the number keys arm a mod
+   while the bar is hidden, so with the bar away this is the only thing on
+   screen that knows the window is open. */
 body.reduced #modNudge,body.reduced #modNudge.show{animation:none;box-shadow:0 12px 34px rgba(0,0,0,.55),0 0 26px rgba(255,170,50,.34)}
-body.panels-hidden #modNudge{display:none}
 @media (prefers-reduced-motion:reduce){#modNudge,#modNudge.show{animation:none}}
 /* the briefing */
 #modsInfo .card{width:min(680px,100%)}
@@ -1086,16 +1088,19 @@ body.oppgone #pvpBar{display:flex}
   </div>
 </div>
 
-<!-- The opening-salvo offer. One mod in the loadout has a window made of the
-     board rather than a counter, so opening fire throws it away without it
-     ever having been mentioned. This is the mention: it points at the bar
-     wherever the bar has been dragged to, and it answers to nothing — it
-     takes itself away whether it is used or not. -->
+<!-- The opening-salvo indicator. One mod in the loadout has a window made of
+     the board rather than a counter, so opening fire throws it away without it
+     ever having been mentioned. This is the mention: a glow in the bottom
+     right for as long as that window is open, and gone the moment it shuts.
+     It is an indicator, not a question — nothing waits for it. -->
 <div id="modNudge" hidden role="status">
-  <span class="nd-ic" aria-hidden="true"></span>
-  <span class="nd-txt"><b class="nd-nm"></b><i class="nd-sub"></i></span>
+  <div class="nd-top">
+    <span class="nd-ic" aria-hidden="true"></span>
+    <b class="nd-nm"></b>
+    <button class="nd-x" id="nudgeNo" type="button" aria-label="Dismiss — the mod stays in the bar" title="Dismiss — it stays in the bar">✕</button>
+  </div>
+  <i class="nd-sub"></i>
   <button class="btn sm warn" id="nudgeArm" type="button">Arm it</button>
-  <button class="nd-x" id="nudgeNo" type="button" aria-label="Dismiss — the mod stays in the bar" title="Dismiss">✕</button>
 </div>
 
 <!-- ===================== MODS BRIEFING =====================
@@ -3712,7 +3717,7 @@ function renderModBar() {
   const bar = $('#modBar'); if (!bar) return;
   const show = modsLive();
   bar.hidden = !show;
-  if (!show) { document.body.classList.remove('armed'); return; }
+  if (!show) { document.body.classList.remove('armed'); hideNudge(); return; }
   const list = $('#modList');
   // Built once per match, then only its state is touched.
   if (list.childElementCount !== Mods.count) {
@@ -3779,13 +3784,22 @@ function renderModBar() {
   document.body.classList.toggle('arm-own', !!(def && def.side === 'own'));
   // First time it is actually on screen: put it back where it was left.
   restoreModBar();
-  /* Nothing left that can only go now — spent, or the window shut behind it.
-     The offer goes with it rather than sitting there offering nothing. */
-  if (!$('#modNudge').hidden && !openingMods().length) hideNudge();
-  else placeNudge();                             // the bar may have changed shape under it
+  /* The standing indicator. It goes when there is nothing left that can only
+     go NOW — spent, or the window shut behind it — and while it is up, Arm it
+     tracks whose move it is rather than erroring when it is pressed. */
+  const nd = $('#modNudge');
+  if (!nd.hidden) {
+    if (!openingMods().length) hideNudge();
+    else {
+      const mine = G.turn === 'player' && !G.busy, arm = $('#nudgeArm');
+      arm.disabled = !mine;
+      arm.textContent = mine ? 'Arm it' : 'Wait for your move';
+      placeNudge();
+    }
+  }
 }
 
-/* ---------- the opening-salvo offer ----------
+/* ---------- the opening-salvo indicator ----------
    One mod in the loadout has a window made of the board rather than a
    counter: it has to be called down before a single round goes into their
    water. The button says "opening salvo only", which is the right thing to
@@ -3793,81 +3807,82 @@ function renderModBar() {
    yet been given a reason to look at, and the reason arrives and leaves in
    the same move.
 
-   So it is offered once, at battle stations: a glow against the bar with
-   the mod's own name on it, an Arm it, and a dismiss. Nothing waits for an
-   answer. It times out, arming anything takes it away, and the first round
-   fired takes it away along with the window it was about. */
+   So it is shown as a standing indicator in the bottom right instead, for
+   exactly as long as that window is open: the mod's own icon and name, what
+   it does, an Arm it, and a dismiss. It goes up whether or not it is our
+   move — the window cannot shut while the other commander is shooting at
+   US — and Arm it is simply disabled until the move is ours, which is a
+   truer thing to show than nothing at all. It is never a question: arming
+   takes it away, dismissing takes it away, and the first round fired takes
+   it away along with the window it was about.
+
+   It used to be a timed pop-up pinned to the mod bar, and it never once
+   appeared, because the test for "is the bar on screen" was offsetParent —
+   which is null for ANY position:fixed element, as every piece of this HUD
+   is. Hence the rule below. */
 let nudgeT = 0;
 /** Mods that can only go now: carried, unspent, and still inside their window. */
 const openingMods = () => (modsAvailable() ? Mods.all : []).filter(
   d => d.window === 'opening' && (MX.mine[d.id] || 0) > 0 && modWindowOpen(d));
+/** On screen, for a fixed-position element. NEVER offsetParent: that is null
+    for position:fixed, which is what everything on this HUD is. A rectangle
+    with width in it is the only honest answer. */
+const onScreen = el => !!el && !el.hidden && el.getBoundingClientRect().width > 0;
 function hideNudge() {
   if (nudgeT) { clearTimeout(nudgeT); nudgeT = 0; }
   const el = $('#modNudge'); if (!el) return;
-  el.hidden = true; el.classList.remove('show', 'below');
+  el.hidden = true; el.classList.remove('show');
 }
 /**
- * Sit it against the bar it is pointing at — read off the bar's own
- * rectangle, so a bar that has been dragged across the screen takes the
- * offer with it — and keep the whole card on screen. Above by default;
- * below when there is no room above, which is the only case the arrow has
- * to be told about.
+ * Stand it on top of whatever is in the bottom right corner — the camera
+ * panel, usually, which is draggable and collapsible and may not be there at
+ * all. Only `bottom` moves; the corner itself is CSS.
  */
 function placeNudge() {
-  const el = $('#modNudge'), bar = $('#modBar');
-  /* offsetParent rather than `hidden`: Hide Panels takes the bar away with
-     display, and a rectangle of zeros would park the card in the corner. */
-  if (!el || !bar || el.hidden || !bar.offsetParent) return;
-  const b = bar.getBoundingClientRect(), n = el.getBoundingClientRect();
-  const gap = 12, pad = 8;
-  const below = b.top - n.height - gap < pad;
-  el.classList.toggle('below', below);
-  const x = clamp(b.left + b.width / 2 - n.width / 2, pad, Math.max(pad, window.innerWidth - n.width - pad));
-  const y = below ? b.bottom + gap : b.top - n.height - gap;
-  el.style.left = `${Math.round(x)}px`;
-  el.style.top = `${Math.round(clamp(y, pad, Math.max(pad, window.innerHeight - n.height - pad)))}px`;
+  const el = $('#modNudge'); if (!el || el.hidden) return;
+  const cam = $('#cameraPanel');
+  let bot = 12;
+  if (onScreen(cam)) {
+    const r = cam.getBoundingClientRect();
+    // Only if it is still in this corner: it can be dragged out of it.
+    if (r.right > window.innerWidth - 260 && r.bottom > window.innerHeight - 320) bot = window.innerHeight - r.top + 10;
+  }
+  el.style.bottom = `${Math.round(clamp(bot, 12, Math.max(12, window.innerHeight - el.offsetHeight - 12)))}px`;
 }
 /**
- * Offer it, if there is anything to offer.
- *
- * Waits out the Battle Stations banner first, then waits for the turn to
- * actually be ours — a room where the opponent opens does not close the
- * window, so the offer is still true, it just cannot be taken yet. Keyed on
- * the game token so a match that ended during the wait cannot pop one over
- * the result, and re-checked against the board on the way out, so a round
- * fired in the meantime cancels it rather than offering a shut window.
+ * Put it up, if there is anything to put up. Keyed on the game token so a
+ * match that ended during the delay cannot raise one over the result, and
+ * re-checked against the board on the way out, so a round fired in the
+ * meantime cancels it rather than advertising a shut window.
  *
  * @param {number} [delay] ms to hold off — long enough for the banner to clear.
  */
-function offerOpening(delay = 2600) {
+function offerOpening(delay = 2400) {
   hideNudge();
   if (!modsLive() || !openingMods().length) return;
-  const tok = G.token, id = openingMods()[0].id, giveUp = performance.now() + 90000;
-  const tick = () => {
+  const tok = G.token, id = openingMods()[0].id;
+  nudgeT = setTimeout(() => {
     nudgeT = 0;
     if (G.token !== tok || !modsLive() || !openingMods().some(d => d.id === id)) return;
-    // Not our move yet. Come back for it; the window cannot shut while we wait.
-    if (G.busy || G.turn !== 'player' || !$('#modBar').offsetParent) {
-      if (performance.now() < giveUp) nudgeT = setTimeout(tick, 1500);
-      return;
-    }
     const def = Mods.get(id), el = $('#modNudge');
     if (!def || !el) return;
     el.querySelector('.nd-ic').textContent = def.icon;
     el.querySelector('.nd-nm').textContent = `${def.name} — now, or not at all`;
-    el.querySelector('.nd-sub').textContent = `${def.tip} · the window shuts the moment a round goes into their water`;
+    el.querySelector('.nd-sub').textContent = `${def.tip}. The window shuts the moment a round goes into their water.`;
     el.dataset.mod = id;
     el.hidden = false;
     restartAnim(el, 'show');
-    /* Measured after it is on screen, and again on the next frame: the first
-       pass is enough for the arrow, the second catches the width once the
-       font has settled. */
+    /* Measured once it is on screen, and again next frame: the second pass
+       catches its height after the font has settled. */
     placeNudge(); requestAnimationFrame(placeNudge);
     Sound.play('notify');
     announce(`${def.name} is available on the opening salvo only`);
-    nudgeT = setTimeout(hideNudge, 14000);
-  };
-  nudgeT = setTimeout(tick, Math.max(0, delay));
+    /* Said in the log as well as shown. The log is the one part of this HUD
+       that can be scrolled back through, and this is the single piece of
+       advice in the game that cannot be acted on late. */
+    log(`${def.name} is available on this salvo only — ${def.tip}. Once a round goes into their water the window shuts.`, 'sys');
+    renderModBar();                     // sets Arm it to match whose move it is
+  }, Math.max(0, delay));
 }
 
 /* ---------- arming ---------- */
@@ -7549,17 +7564,15 @@ function initHUD() {
   // Row or column. It lives in Settings like everything else, so the bar button
   // and the checkbox are the same switch rather than two that can disagree.
   $('#modTurn').addEventListener('click', () => { Sound.play('tab'); setSetting('modVert', !SET.modVert); });
-  /* The opening-salvo offer. Arm it takes the ordinary arming path, so every
-     rule about turns, uses and windows is checked in exactly one place. */
+  /* The opening-salvo indicator. Arm it takes the ordinary arming path, so
+     every rule about turns, uses and windows is checked in exactly one place —
+     the button being disabled out of turn is a courtesy, not the rule. */
   $('#nudgeArm').addEventListener('click', () => {
     const id = $('#modNudge').dataset.mod;
     hideNudge();
     if (id) armMod(id);
   });
   $('#nudgeNo').addEventListener('click', () => { Sound.play('tab'); hideNudge(); });
-  /* Grabbing the bar takes the offer down rather than dragging the screen out
-     from under it — it is pinned to the bar's rectangle, not to the bar. */
-  $('#modGrip').addEventListener('pointerdown', hideNudge);
   setModMin(modMin, true);
   document.querySelectorAll('.collapse-btn').forEach(b => b.addEventListener('click', () => { const id = b.dataset.collapse; Sound.play('tab'); setPanelCollapsed(id, !document.getElementById(id).classList.contains('collapsed')); }));
   $('#btnPanels').addEventListener('click', () => {
