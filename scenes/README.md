@@ -24,10 +24,10 @@ the picker shows one theatre and says why.
 
 | File | Theatre | What makes it read |
 |---|---|---|
-| — | **Nightfall** — the North Atlantic at dusk | baked into the page, not a file in here |
-| `caribbean.js` | Caribbean | high near-white sun, short hard shadows, turbid turquoise water, wet heavy haze |
-| `iceland.js` | Icelandic Shelf | a raking low sun, bone-white horizon, cold green-grey sea, an aurora after dark |
-| `volcanic.js` | Volcanic Rift | ash overhead, ember key light, and the sea lit red from underneath |
+| — | **Nightfall** — the North Atlantic at dusk | baked into the page, not a file in here; open ocean, no props |
+| `caribbean.js` | Caribbean | high near-white sun, rich sapphire-to-azure water, four coconut cays, two flocks of seabirds, a cloud deck and a trade wind |
+| `iceland.js` | Icelandic Shelf | a raking low sun, bone-white horizon, cold green-grey sea, basalt stacks, an aurora after dark |
+| `volcanic.js` | Volcanic Rift | ash overhead, ember key light, the sea lit red from underneath, black ridges — and nothing alive in the sky |
 
 **Nightfall is not a file in this folder, and should not become one.** A sky
 is not optional — the game has to have one even when this folder cannot be
@@ -51,6 +51,8 @@ export default {
   blurb: '…',                // one line under the picker
   sun: [-0.3, 0.45, -0.8],   // bearing of the key light; normalised for you
   moon: [0.5, 0.35, -0.78],
+  world: { … },              // the air, the far land, what the furniture is made of
+  props: [ … ],              // the furniture itself
   day:   { … },              // the lit state
   night: { … },              // the same world by moonlight
 };
@@ -58,6 +60,37 @@ export default {
 
 Anything a state leaves out falls back to Nightfall's matching state, so a
 theatre that only wants a different sky says only that.
+
+## Furnishing one
+
+A theatre does not build anything. It **names** things the renderers already
+know how to build, and that is the whole of the second half of the contract:
+
+```js
+props: [
+  { kind: 'cay',    x: -36, z: -27, r: 7.5, palms: 6, rot: 0.4 },
+  { kind: 'stacks', x:  34, z: -22, r: 6.5, n: 5, h: 9 },
+  { kind: 'birds',  n: 7, r: 24, y: 10, size: 0.7 },
+  { kind: 'clouds', n: 13, y: 118, size: 72 },
+]
+```
+
+| kind | what arrives in 3D | what arrives in offline mode |
+|---|---|---|
+| `cay` | a lit, irregular sandbar with the waterline cutting it, surf working round its own outline, and coconut palms whose crowns lean and lag in the breeze | a mound on the horizon with swaying palm silhouettes on it |
+| `stacks` | a cluster of bare rock teeth standing out of the water | rock teeth on the horizon |
+| `birds` | seabirds on a banked circuit, wings beating or held out | the same birds as curved strokes, flapping or gliding |
+| `clouds` | billboards facing the field, drifting along the breeze, painted the state's `cloud` colour | the same deck, as two pre-tinted sprites crossfaded |
+
+Every number is clamped on the way in (`PROP_RULES` in the page), the list is
+cut at 24, and a `kind` neither renderer knows is simply not built. A cay or a
+stack moored closer to the boards than the keep-clear distance is **pushed back
+out along its own bearing**, not dropped, so an author who got the distance
+wrong sees their island — further away.
+
+The breeze is one number and everything moves off it: `world.wind` scales the
+swell itself, the palm sway, the cloud drift and how hard the birds are
+working, and `world.windDir` is the direction all of it goes.
 
 ## Rules worth knowing
 
@@ -73,12 +106,26 @@ three colours for the one vertical gradient behind the boards. Keep `grad2`
 in the same key as `sky` and switching renderers mid-match will not move the
 weather.
 
-**Palette only, deliberately.** Nothing in here builds geometry. When a
-theatre wants an iceberg or an ash plume it will get a `build()` hook, and
-that is a second contract with a second set of risks; this one stays data, so
-a scene file can never break a frame. The four parameters of character —
-`haze`, `turb`, `glow`, `glowI` — exist so that a theatre can have a quality
-the colours alone cannot give it without anybody writing a shader.
+**A scene file is still only data.** It describes props; it never builds one,
+and it never sees a mesh, a canvas, a context or a frame. That is why there is
+a fixed vocabulary rather than a `build()` hook: a hook would hand a file from
+this folder the power to throw inside the render loop, and nothing here is
+worth that. A new *kind* of prop is a new verb in the renderers — which is the
+honest place for it, since only a renderer can draw.
+
+**Nothing in here is interactive.** No prop is picked, raycast, told about a
+shot or consulted about where a rocket may fly. It is weather with a trunk.
+
+**Nothing in here casts a shadow, either.** The shadow camera covers the two
+boards and a little air round them; reaching a cay forty units out would have
+meant a shadow map four times the size to buy a few pixels nobody is looking
+at. The four parameters of character — `haze`, `turb`, `glow`, `glowI` — exist
+for the same reason: a theatre gets a quality the colours alone cannot give it
+without anybody writing a shader.
+
+**Scenery can be turned off.** Settings → Graphics → *Theatre scenery*. The
+palette, the light and the breeze on the water all stay; only the furniture
+goes. Worth remembering when judging how a theatre reads.
 
 **A theatre change is a cut, not a crossfade.** One is chosen in the lobby or
 handed over as a room is joined, never during a battle, so there is nothing on

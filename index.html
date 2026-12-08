@@ -3156,18 +3156,45 @@ function toggleNight() {
    renderers crossfade between the two on the same single number they always
    used, so nothing about that machinery changes.
 
-   This is palette only, and deliberately: colours, light intensities, the
-   bearing of the sun and the moon, and four parameters of character — haze
-   on the horizon, turbidity in the water, and a coloured glow with its
-   strength. Nothing in here builds geometry. When a theatre wants an iceberg
-   or an ash plume it will get a build() hook, and that is a second contract;
-   this one stays data, so a scene file can never break a frame. */
+   A theatre is also allowed to furnish itself, and the way it does that is
+   the same bargain the own-side mods struck: it does not build anything, it
+   NAMES things the renderers already know how to build. A scene file saying
+   `{kind:'cay', x:-34, z:-26, r:7.5, palms:6}` is asking for a sandy islet
+   with six coconut palms on it, and what arrives is whatever the renderer in
+   use can make of that — a lit dome of sand with swaying crowns in 3D, a
+   silhouette on the horizon in offline mode. The scene never sees a mesh, a
+   context or a frame, so a scene file still cannot break one; and because
+   both renderers implement the same short vocabulary, a battle looks like
+   itself whichever one is running. A `kind` a renderer does not know is
+   simply not built.
+
+   THE VOCABULARY, and every one of them is optional:
+
+     cay     {x, z, r, rot, palms}   a sandy islet with coconut palms whose
+                                     crowns move in the breeze
+     stacks  {x, z, r, n, h}         a cluster of bare rock sea stacks
+     birds   {n, r, y}               seabirds working a circuit, alternating
+                                     bouts of flapping with long glides
+     clouds  {n, y, size}            a cloud deck drifting on the breeze
+
+   Everything else here is palette: colours, light intensities, the bearing
+   of the sun and the moon, and four parameters of character — haze on the
+   horizon, turbidity in the water, and a coloured glow with its strength. */
 const SCENE_DEFAULT = {
   id: 'nightfall',
   name: 'Nightfall',
   blurb: 'The North Atlantic at dusk, the sky still burning out in the west.',
   sun: [-0.42, 0.07, -0.9],
   moon: [0.55, 0.30, -0.78],
+  /* The air, the far land, and what the furniture is made of. One block,
+     because every one of these is a property of the place rather than of the
+     hour, and none of them crossfades when the moon comes up. */
+  world: {
+    wind: 1, windDir: [0.8, 0.6],
+    land: 0x241f30, landH: 1,
+    sand: 0xe8d8b0, frond: 0x4f8f3c, trunk: 0x8a6b4a, rock: 0x2a2630, bird: 0xf0f4f8,
+  },
+  props: [],                               // Nightfall is open ocean, and stays so
   day: {
     fog: 0x5d4560,
     key: 0xffc796, keyI: 2.1, keyPos: [-24, 36, -20],
@@ -3175,7 +3202,7 @@ const SCENE_DEFAULT = {
     fill: 0x7d9be0, fillI: 0.6, exposure: 1.1,
     sky: { top: 0x070b26, mid: 0x33295a, hor: 0xf08a5e },
     water: { deep: 0x041019, shallow: 0x0f3142, skyH: 0xd97c62, skyT: 0x2b2a58 },
-    haze: 0, turb: 0, glow: 0x000000, glowI: 0,
+    cloud: 0x7a5c74, haze: 0, turb: 0, glow: 0x000000, glowI: 0,
     grad2: [0x2b2449, 0x14213a, 0x05111c],
   },
   night: {
@@ -3185,9 +3212,27 @@ const SCENE_DEFAULT = {
     fill: 0x3f5a8c, fillI: 0.3, exposure: 1.22,
     sky: { top: 0x01030c, mid: 0x070f28, hor: 0x16284a },
     water: { deep: 0x010509, shallow: 0x071c2c, skyH: 0x1a2746, skyT: 0x0a1130 },
-    haze: 0, turb: 0, glow: 0x000000, glowI: 0,
+    cloud: 0x1d2742, haze: 0, turb: 0, glow: 0x000000, glowI: 0,
     grad2: [0x05081c, 0x070f26, 0x01030a],
   },
+};
+/* What a prop of each kind may ask for, and the range it is allowed to ask
+   inside. A scene file is data from a folder, so every number out of it is
+   clamped here: nothing in ./scenes/ gets to ask for ten thousand palm trees
+   or to moor an island on top of the enemy fleet. BOARD_KEEP is how far out a
+   solid prop has to stand — the two slabs reach about 13 from the centre, and
+   anything closer than this would be in the way of a shot. */
+const BOARD_KEEP = 20;
+const PROP_RULES = {
+  // the sandy islet, and the reason this theatre system exists at all
+  cay: { r: [2, 12, 6], palms: [0, 10, 3], rot: [-6.3, 6.3, 0], out: true },
+  stacks: { r: [1.2, 9, 4], n: [1, 6, 3], h: [1, 9, 4], rot: [-6.3, 6.3, 0], out: true },
+  /* `size` is a wingspan, and small on purpose: the model spans about two
+     units at size 1, which beside a two-cell destroyer would be a bird the
+     size of a warship. At 0.6 it spans a little over one, which from the
+     overview camera is still thirty pixels of bird and is not absurd. */
+  birds: { n: [0, 18, 8], r: [14, 70, 26], y: [4, 40, 11], size: [0.25, 1.6, 0.6] },
+  clouds: { n: [0, 24, 12], y: [40, 220, 110], size: [20, 150, 64] },
 };
 const Scenes = (() => {
   const defs = new Map(), order = [];
@@ -3210,10 +3255,48 @@ const Scenes = (() => {
       sky: { top: hexOf(sk.top, base.sky.top), mid: hexOf(sk.mid, base.sky.mid), hor: hexOf(sk.hor, base.sky.hor) },
       water: { deep: hexOf(wa.deep, base.water.deep), shallow: hexOf(wa.shallow, base.water.shallow),
         skyH: hexOf(wa.skyH, base.water.skyH), skyT: hexOf(wa.skyT, base.water.skyT) },
+      cloud: hexOf(s.cloud, base.cloud),
       haze: clamp(num(s.haze, base.haze), 0, 1), turb: clamp(num(s.turb, base.turb), 0, 1),
       glow: hexOf(s.glow, base.glow), glowI: clamp(num(s.glowI, base.glowI), 0, 1),
       grad2: Array.isArray(s.grad2) && s.grad2.length === 3 ? s.grad2.map((v, i) => hexOf(v, base.grad2[i])) : base.grad2.slice(),
     };
+  }
+  /** The air and the furniture. Not an hour of the day, so it does not come
+      in a pair and nothing about it crossfades. */
+  function world(src) {
+    const s = src && typeof src === 'object' ? src : {}, b = SCENE_DEFAULT.world;
+    const d = Array.isArray(s.windDir) && s.windDir.length === 2 && s.windDir.every(Number.isFinite) && Math.hypot(s.windDir[0], s.windDir[1]) > 0.01
+      ? s.windDir.slice() : b.windDir.slice();
+    const L = Math.hypot(d[0], d[1]);
+    return {
+      wind: clamp(num(s.wind, b.wind), 0, 2.2), windDir: [d[0] / L, d[1] / L],
+      land: hexOf(s.land, b.land), landH: clamp(num(s.landH, b.landH), 0.15, 3),
+      sand: hexOf(s.sand, b.sand), frond: hexOf(s.frond, b.frond),
+      trunk: hexOf(s.trunk, b.trunk), rock: hexOf(s.rock, b.rock), bird: hexOf(s.bird, b.bird),
+    };
+  }
+  /** One prop, clamped field by field against PROP_RULES. A prop asking for
+      something the rules do not describe is dropped whole rather than half
+      built, and a solid one moored inside BOARD_KEEP is pushed back out
+      along its own bearing rather than quietly deleted — a scene author who
+      got the distance wrong should see their island, further away. */
+  function prop(src) {
+    if (!src || typeof src !== 'object') return null;
+    const R = PROP_RULES[src.kind]; if (!R) return null;
+    const p = { kind: src.kind };
+    for (const k of Object.keys(R)) {
+      if (k === 'out') continue;
+      const [lo, hi, dflt] = R[k];
+      p[k] = clamp(num(src[k], dflt), lo, hi);
+    }
+    if (R.out) {
+      let x = num(src.x, -30), z = num(src.z, -24);
+      const d = Math.hypot(x, z), need = BOARD_KEEP + p.r;
+      if (d < 0.5) { x = -need; z = -need * 0.7; }
+      else if (d < need) { const f = need / d; x *= f; z *= f; }
+      p.x = clamp(x, -340, 340); p.z = clamp(z, -340, 340);
+    }
+    return p;
   }
   /** Called by the scene package, once per theatre, at boot. */
   function register(def) {
@@ -3226,6 +3309,8 @@ const Scenes = (() => {
       name: typeof def.name === 'string' && def.name ? def.name.slice(0, 28) : def.id,
       blurb: typeof def.blurb === 'string' ? def.blurb.slice(0, 160) : '',
       sun: v3(def.sun, SCENE_DEFAULT.sun), moon: v3(def.moon, SCENE_DEFAULT.moon),
+      world: world(def.world),
+      props: (Array.isArray(def.props) ? def.props : []).slice(0, 24).map(prop).filter(Boolean),
       day: state(def.day, SCENE_DEFAULT.day), night: state(def.night, SCENE_DEFAULT.night),
     };
     defs.set(d.id, d); order.push(d.id);
@@ -7023,6 +7108,7 @@ const SETTING_DEFS = [
     { key: 'shadows', label: 'Soft shadows', desc: '3D mode only.', def: true },
     { key: 'perf', label: 'Performance mode', desc: 'Renders at lower resolution for smoother play on slower devices.', def: false },
     { key: 'bob', label: 'Ship idle motion', desc: 'Ships gently ride the swell.', def: true },
+    { key: 'scenery', label: 'Theatre scenery', desc: 'The furniture of whatever theatre you are fighting in — coconut cays, sea stacks, drifting cloud and the seabirds working over it. Open ocean either way with this off, and a little cheaper to draw.', def: true },
     { key: 'particles', label: 'Particle detail', type: 'select', options: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], def: 'high' },
   ]],
   ['Interface', [
@@ -7619,13 +7705,14 @@ function createThreeRenderer(THREE, host, cb) {
     fog: new Col(), key: new Col(), keyI: 1, keyPos: new V3(),
     hemiSky: new Col(), hemiGnd: new Col(), hemiI: 1,
     fillC: new Col(), fillI: 1, exposure: 1,
-    haze: 0, turb: 0, glow: new Col(), glowI: 0,
+    cloud: new Col(), haze: 0, turb: 0, glow: new Col(), glowI: 0,
   });
   const DUSK = blankState(), NIGHT = blankState();
   function loadState(dst, src) {
     dst.fog.setHex(src.fog); dst.key.setHex(src.key); dst.keyI = src.keyI; dst.keyPos.fromArray(src.keyPos);
     dst.hemiSky.setHex(src.hemiSky); dst.hemiGnd.setHex(src.hemiGnd); dst.hemiI = src.hemiI;
     dst.fillC.setHex(src.fill); dst.fillI = src.fillI; dst.exposure = src.exposure;
+    dst.cloud.setHex(src.cloud);
     dst.haze = src.haze; dst.turb = src.turb; dst.glow.setHex(src.glow); dst.glowI = src.glowI;
   }
   loadState(DUSK, SCN.day); loadState(NIGHT, SCN.night);
@@ -7637,6 +7724,16 @@ function createThreeRenderer(THREE, host, cb) {
      exposure. One deliberate inconsistency, and the reason is that it meant
      not a line of the existing GLSL had to move. */
   const hazeU = { value: 0 }, turbU = { value: 0 }, glowU = { value: new Col(0x000000) }, glowIU = { value: 0 };
+  /* The breeze. It scales the swell and the detail on it, and at 1 — which is
+     what Nightfall asks for — the sea is exactly the sea it always was. The
+     blast displacement is deliberately NOT scaled by it: a shell moves the
+     water it moves, and the weather has no say in that. */
+  const windU = { value: 1 };
+  /* The cloud colour, crossfaded out here and copied onto the cloud material
+     each frame. It cannot be a uniform or a shared Color — a material copies
+     the colour it is handed — and the material itself does not exist yet at
+     the point the first blend runs, so this is the handover. */
+  const cloudC = new Col();
   let EXPOSURE_BASE = DUSK.exposure;
   function applySkyBlend() {
     const k = nightU.value;
@@ -7655,6 +7752,7 @@ function createThreeRenderer(THREE, host, cb) {
     turbU.value = DUSK.turb + (NIGHT.turb - DUSK.turb) * k;
     glowU.value.copy(DUSK.glow).lerp(NIGHT.glow, k);
     glowIU.value = DUSK.glowI + (NIGHT.glowI - DUSK.glowI) * k;
+    cloudC.copy(DUSK.cloud).lerp(NIGHT.cloud, k);
     if (moonGroup) {
       moonGroup.visible = k > 0.002;
       if (moonMats[0]) moonMats[0].opacity = k;
@@ -7667,6 +7765,7 @@ function createThreeRenderer(THREE, host, cb) {
     nightGoal = on ? 1 : 0;
     if (snap) { nightU.value = nightGoal; applySkyBlend(); }
   }
+  let propsReady = false;        // true once the furniture section below has run
   /** The colour pairs the sky dome and the sea crossfade between in GLSL.
       Written from here and nowhere else, so the uniforms are declared empty
       and this is the single place that knows which field feeds which. */
@@ -7691,6 +7790,20 @@ function createThreeRenderer(THREE, host, cb) {
     loadState(DUSK, def.day); loadState(NIGHT, def.night);
     writeSkyWater(def);
     if (moonGroup) { moonGroup.position.copy(moonDir).multiplyScalar(MOON_R); moonGroup.lookAt(0, 0, 0); }
+    /* The air, the far land and the furniture. `propsReady` is not
+       belt-and-braces: setScene is a hoisted declaration, so it is callable
+       before the props section further down has run, and the materials it
+       touches are `const`. Nothing calls it that early — construction writes
+       the sky directly rather than going through here — and the flag is what
+       makes that a fact rather than an assumption. */
+    windU.value = def.world.wind;
+    if (propsReady) {
+      applyLand(def);
+      sandMat.color.setHex(def.world.sand); rockMat.color.setHex(def.world.rock);
+      trunkMat.color.setHex(def.world.trunk); frondMat.color.setHex(def.world.frond);
+      birdMat.color.setHex(def.world.bird);
+      buildProps();
+    }
     applySkyBlend();
   }
   const flashLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 16, 2); l.userData = { peak: 0, t: 1, dur: 1 }; scene.add(l); return l; });
@@ -8033,13 +8146,13 @@ function createThreeRenderer(THREE, host, cb) {
       uDeepN: { value: new Col() }, uShallowN: { value: new Col() },
       uSkyHN: { value: new Col() }, uSkyTN: { value: new Col() },
       uSun: { value: sunDir }, uMoon: { value: moonDir }, uNight: nightU,
-      uTurb: turbU, uGlow: glowU, uGlowI: glowIU,
+      uTurb: turbU, uGlow: glowU, uGlowI: glowIU, uWind: windU,
       uFog: { value: FOG }, uFogNear: { value: 50 }, uFogFar: { value: 330 }, uBlast: blastU, uBlastOn: blastOnU },
-    vertexShader: `uniform float uTime; varying vec3 vW;
+    vertexShader: `uniform float uTime, uWind; varying vec3 vW;
       ${BLAST_GLSL}
       float wave(vec2 p){ return sin(p.x*0.16+uTime*0.7)*0.16 + sin(p.y*0.21-uTime*0.9)*0.13 + sin((p.x+p.y)*0.11+uTime*0.5)*0.12; }
-      void main(){ vec4 w = modelMatrix*vec4(position,1.0); w.y += wave(w.xz) + blastH(w.xz); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform float uTime, uFogNear, uFogFar, uNight, uTurb, uGlowI; uniform vec3 uDeep,uShallow,uSkyH,uSkyT,uDeepN,uShallowN,uSkyHN,uSkyTN,uSun,uMoon,uFog,uGlow; varying vec3 vW;
+      void main(){ vec4 w = modelMatrix*vec4(position,1.0); w.y += wave(w.xz)*uWind + blastH(w.xz); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform float uTime, uFogNear, uFogFar, uNight, uTurb, uGlowI, uWind; uniform vec3 uDeep,uShallow,uSkyH,uSkyT,uDeepN,uShallowN,uSkyHN,uSkyTN,uSun,uMoon,uFog,uGlow; varying vec3 vW;
       ${BLAST_GLSL}
       vec2 grad(vec2 p, float det){ vec2 g = vec2(0.0);
         g.x += 0.0256*cos(p.x*0.16+uTime*0.7); g.y += 0.0273*cos(p.y*0.21-uTime*0.9);
@@ -8048,7 +8161,7 @@ function createThreeRenderer(THREE, host, cb) {
         vec2 d2 = vec2(-0.3,1.0); g += det*d2*2.1*0.018*cos(dot(p,d2)*2.1-uTime*2.4);
         vec2 d3 = vec2(0.7,-0.7); g += det*d3*3.7*0.008*cos(dot(p,d3)*3.7+uTime*3.1);
         vec2 d4 = vec2(-0.8,-0.55); g += det*d4*6.3*0.004*cos(dot(p,d4)*6.3+uTime*4.3);
-        return g; }
+        return g*uWind; }
       void main(){ float dist = length(cameraPosition - vW); float det = 1.0 - smoothstep(18.0, 70.0, dist);
         vec2 g = grad(vW.xz, det);
         float bh = 0.0;
@@ -8124,14 +8237,315 @@ function createThreeRenderer(THREE, host, cb) {
     blastOnU.value = live.length ? 1 : 0;
   }
 
-  /* ---- distant low-poly islands ---- */
-  const islandMat = new THREE.MeshStandardMaterial({ color: 0x241f30, roughness: 1, flatShading: true });
+  /* ---- distant land ----
+     The ring of headlands out past everything, two to three hundred units
+     away. They were always here; what is new is that their colour and how
+     high they stand are the theatre's, so the same nine shapes read as
+     violet North Atlantic spires, low green Caribbean keys or black
+     volcanic ridges without a single one being rebuilt. */
+  const islandMat = keep(new THREE.MeshStandardMaterial({ color: SCN.world.land, roughness: 1, flatShading: true }));
+  const islands = [];
   for (const [x, z, s, h] of [[-150, -230, 34, 10], [-70, -280, 52, 16], [35, -250, 28, 8], [120, -215, 44, 13], [215, -160, 30, 9], [-240, -130, 38, 11], [270, -40, 26, 7], [-275, 30, 30, 8], [80, -300, 60, 18]]) {
     const geo = new THREE.ConeGeometry(1, 1, 8, 3); const p = geo.attributes.position;
     for (let i = 0; i < p.count; i++) if (p.getY(i) > -0.49) { p.setX(i, p.getX(i) * (0.75 + Math.random() * 0.5)); p.setZ(i, p.getZ(i) * (0.75 + Math.random() * 0.5)); p.setY(i, p.getY(i) * (0.8 + Math.random() * 0.3)); }
     geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, islandMat); m.scale.set(s, h, s * 0.55); m.position.set(x, h / 2 - 1.2, z); m.rotation.y = Math.random() * 3; scene.add(m);
+    const m = new THREE.Mesh(geo, islandMat); m.scale.set(s, h, s * 0.55); m.position.set(x, h / 2 - 1.2, z); m.rotation.y = Math.random() * 3;
+    m.userData = { s, h }; islands.push(m); scene.add(m);
   }
+  function applyLand(def) {
+    islandMat.color.setHex(def.world.land);
+    const f = def.world.landH;
+    for (const m of islands) { const h = m.userData.h * f; m.scale.y = h; m.position.y = h / 2 - 1.2; }
+  }
+  applyLand(SCN);
+
+  /* ---- the theatre's furniture -------------------------------------
+     A scene file names props; this is the half that knows how to build
+     them. The whole lot hangs off one group, so a change of theatre is a
+     teardown and a rebuild of exactly that group and nothing else.
+
+     Nothing in here casts or receives a shadow. The shadow camera covers
+     ±18 by ±13 — the two boards and a little air around them — and every
+     prop stands outside BOARD_KEEP by construction, so a shadow map big
+     enough to reach a cay would have had to be four times the size to buy
+     a few pixels nobody is looking at.
+
+     Nothing in here is interactive, either, and that is worth saying out
+     loud: no prop is ever picked, raycast, told about a shot or consulted
+     about where a rocket may fly. It is weather with a trunk. */
+  const propGroup = new THREE.Group(); scene.add(propGroup);
+  const palms = [], birdFlocks = [], clouds = [], foams = [];
+
+  /* A crown card: two arching coconut fronds radiating from the centre of
+     the texture, drawn in GREYS so the theatre's own frond colour can
+     multiply through them. Bright at the base, duller at the tips, and the
+     leaflets left as separate strokes so the silhouette is toothed — a
+     palm read against a bright sky is almost entirely silhouette. */
+  const frondTex = canvasTex(256, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2;
+    const qp = (p0, p1, p2, t) => { const u = 1 - t; return [u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]]; };
+    const frond = (ang, len, droop) => {
+      const p0 = [cx, cy];
+      const p1 = [cx + Math.cos(ang) * len * 0.55, cy + Math.sin(ang) * len * 0.55 - droop * 0.3];
+      const p2 = [cx + Math.cos(ang) * len, cy + Math.sin(ang) * len + droop];
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      const N = 22;
+      for (let i = 1; i <= N; i++) {
+        const t = i / N, P = qp(p0, p1, p2, t), Q = qp(p0, p1, p2, t - 1 / N);
+        const dx = P[0] - Q[0], dy = P[1] - Q[1], dl = Math.hypot(dx, dy) || 1;
+        const nx = -dy / dl, ny = dx / dl;
+        // widest a third of the way out, tapering to a point
+        const taper = Math.sin(Math.min(1, t * 1.18) * Math.PI) * 0.92 + 0.08;
+        const lf = 13 * taper, v = 252 - t * 74 | 0;
+        g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 2.4;
+        for (const s of [1, -1]) {
+          g.beginPath(); g.moveTo(P[0], P[1]);
+          g.lineTo(P[0] + nx * lf * s - dx * 1.7, P[1] + ny * lf * s - dy * 1.7);
+          g.stroke();
+        }
+        g.strokeStyle = 'rgb(236,236,236)'; g.lineWidth = 2.8;      // the spine
+        g.beginPath(); g.moveTo(Q[0], Q[1]); g.lineTo(P[0], P[1]); g.stroke();
+      }
+    };
+    // two fronds arching away from each other, plus a short one standing up
+    frond(-0.46, 116, 46); frond(Math.PI + 0.46, 116, 46); frond(-1.52, 74, 12);
+  });
+  /* A cloud: a handful of overlapping soft lobes with a flat-ish base, in
+     white, so the theatre's cloud colour multiplies through it and the
+     night pair carries it from sunlit cumulus to a dark bank. */
+  const cloudTex = canvasTex(256, 160, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const lobe = (x, y, r, a) => {
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.55, `rgba(255,255,255,${a * 0.68})`);
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    };
+    for (const [x, y, r, a] of [[88, 96, 54, 0.9], [138, 82, 62, 0.95], [182, 100, 46, 0.82], [58, 108, 38, 0.7], [214, 110, 32, 0.6], [120, 66, 40, 0.75]]) lobe(x, y, r, a);
+    // the base flattens off, the way a cumulus sits on its condensation level
+    g.globalCompositeOperation = 'destination-out';
+    const cut = g.createLinearGradient(0, 118, 0, 152);
+    cut.addColorStop(0, 'rgba(0,0,0,0)'); cut.addColorStop(1, 'rgba(0,0,0,1)');
+    g.fillStyle = cut; g.fillRect(0, 112, w, h - 112);
+  });
+
+  /* Shared across every prop, built once, never disposed with the group. */
+  const cardGeo = keep(new THREE.PlaneGeometry(1, 1));
+  const trunkGeo = keep(new THREE.CylinderGeometry(0.085, 0.2, 1, 7).translate(0, 0.5, 0));
+  /* A swept wing, flat in XZ, rooted at the origin so that a rotation about
+     its own Z axis is a wingbeat. */
+  const wingGeo = keep((() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.12, 1, 0, -0.03, 0.42, 0, 0.3], 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+    g.computeBoundingSphere(); return g;
+  })());
+  const bodyGeo = keep(new THREE.ConeGeometry(0.07, 0.62, 5).rotateX(Math.PI / 2));
+  const sandMat = keep(new THREE.MeshStandardMaterial({ color: SCN.world.sand, roughness: 0.96, flatShading: true }));
+  const rockMat = keep(new THREE.MeshStandardMaterial({ color: SCN.world.rock, roughness: 1, flatShading: true }));
+  const trunkMat = keep(new THREE.MeshStandardMaterial({ color: SCN.world.trunk, roughness: 0.92 }));
+  const frondMat = keep(new THREE.MeshStandardMaterial({ color: SCN.world.frond, map: frondTex, transparent: true, alphaTest: 0.34, side: THREE.DoubleSide, roughness: 0.78 }));
+  const birdMat = keep(new THREE.MeshStandardMaterial({ color: SCN.world.bird, roughness: 0.85, side: THREE.DoubleSide }));
+  const foamMat = keep(new THREE.MeshBasicMaterial({ color: 0xdfeef2, transparent: true, opacity: 0.4, depthWrite: false, fog: true }));
+  const cloudMat = keep(new THREE.MeshBasicMaterial({ map: cloudTex, color: 0xffffff, transparent: true, opacity: 0.82, depthWrite: false, fog: false }));
+
+  /** An irregular sandbar: a hemisphere pulled out of round by a few low
+      harmonics, so no two cays are the same shape and none is a dome. */
+  function cayShape(seed) {
+    const geo = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI * 0.5);
+    const p = geo.attributes.position, v = new V3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const a = Math.atan2(v.z, v.x);
+      const f = 1 + 0.25 * Math.sin(a * 2 + seed) + 0.15 * Math.sin(a * 3 - seed * 1.7) + 0.07 * Math.sin(a * 5 + seed * 2.3);
+      p.setXYZ(i, v.x * f, v.y * (0.86 + 0.24 * Math.sin(a * 2 + seed * 0.6)), v.z * f * 1.12);
+    }
+    geo.computeVertexNormals(); return geo;
+  }
+  function buildPalm() {
+    const g = new THREE.Group(), h = 3.2 + Math.random() * 2.2;
+    const t = new THREE.Mesh(trunkGeo, trunkMat); t.scale.set(1, h, 1); g.add(t);
+    const crown = new THREE.Group(); crown.position.y = h; g.add(crown);
+    /* Three cards standing up at sixty degrees and one lying flat. A palm
+       crown is fronds radiating out of one point, and four crossed cards is
+       the cheapest honest account of that from a camera fifty degrees off
+       the vertical — which is where this one always is. */
+    for (let i = 0; i < 4; i++) {
+      const c = new THREE.Mesh(cardGeo, frondMat), s = h * (0.9 + Math.random() * 0.22);
+      c.scale.set(s, s, 1);
+      if (i === 3) { c.rotation.x = -Math.PI / 2; c.rotation.z = Math.random() * 3; }
+      else { c.rotation.y = i * (Math.PI / 3) + rnd(-0.12, 0.12); c.rotation.z = rnd(-0.18, 0.18); }
+      crown.add(c);
+    }
+    g.userData = { crown, ph: Math.random() * 6.283, stiff: 0.75 + Math.random() * 0.5 };
+    return g;
+  }
+  function buildCay(p) {
+    const g = new THREE.Group();
+    const seed = Math.random() * 6.283, shape = cayShape(seed);
+    const flat = shape.clone(), fp = flat.attributes.position;
+    for (let i = 0; i < fp.count; i++) fp.setY(i, 0);
+    flat.computeVertexNormals();
+    const hy = p.r * 0.22;
+    const base = -0.4 - hy * 0.42;                      // the waterline cuts it, and leaves a beach
+    const dome = new THREE.Mesh(shape, sandMat);
+    dome.scale.set(p.r, hy, p.r * 0.8); dome.position.y = base; g.add(dome);
+    /* The surf: the island's own outline, flattened and let out a little,
+       lying just under the surface. A circle round an oval cay reads as a
+       mistake, and this cannot be one because it IS the outline. */
+    const foam = new THREE.Mesh(flat, foamMat);
+    foam.scale.set(p.r * 1.16, 1, p.r * 0.8 * 1.16); foam.position.y = -0.37; foam.renderOrder = -4;
+    g.add(foam); foams.push({ m: foam, ph: Math.random() * 6.283, s: p.r });
+    for (let i = 0; i < p.palms; i++) {
+      const a = (i / Math.max(1, p.palms)) * 6.283 + rnd(-0.6, 0.6), u = 0.1 + Math.random() * 0.46;
+      const pm = buildPalm();
+      pm.position.set(Math.cos(a) * p.r * u, base + hy * Math.sqrt(Math.max(0, 1 - u * u)) - 0.14, Math.sin(a) * p.r * 0.8 * u);
+      g.add(pm); palms.push(pm);
+    }
+    g.position.set(p.x, 0, p.z); g.rotation.y = p.rot;
+    return g;
+  }
+  function buildStacks(p) {
+    const g = new THREE.Group();
+    for (let i = 0; i < p.n; i++) {
+      const geo = new THREE.ConeGeometry(1, 1, 6, 2), q = geo.attributes.position;
+      for (let j = 0; j < q.count; j++) if (q.getY(j) > -0.49) { q.setX(j, q.getX(j) * (0.6 + Math.random() * 0.8)); q.setZ(j, q.getZ(j) * (0.6 + Math.random() * 0.8)); }
+      geo.computeVertexNormals();
+      const a = (i / p.n) * 6.283 + rnd(-0.5, 0.5), d = p.r * (0.2 + Math.random() * 0.8);
+      const hh = p.h * (0.45 + Math.random() * 0.75), ww = p.r * (0.2 + Math.random() * 0.3);
+      const m = new THREE.Mesh(geo, rockMat);
+      m.scale.set(ww, hh, ww * 0.8); m.position.set(Math.cos(a) * d, hh / 2 - 1.1, Math.sin(a) * d);
+      m.rotation.y = Math.random() * 3; g.add(m);
+    }
+    g.position.set(p.x, 0, p.z); g.rotation.y = p.rot;
+    return g;
+  }
+  /** A flock working one long circuit. Each bird keeps its own phase, its
+      own radius and its own idea of when to stop flapping, because a flock
+      that beats in unison is a machine. */
+  function buildBirds(p) {
+    const g = new THREE.Group();
+    const cx = rnd(-14, 14), cz = rnd(-34, -8), spin = Math.random() < 0.5 ? 1 : -1;
+    const birds = [];
+    for (let i = 0; i < p.n; i++) {
+      const b = new THREE.Group();
+      const body = new THREE.Mesh(bodyGeo, birdMat); b.add(body);
+      const wl = new THREE.Mesh(wingGeo, birdMat), wr = new THREE.Mesh(wingGeo, birdMat);
+      wl.position.x = 0.05; wr.position.x = -0.05; wr.rotation.y = Math.PI;
+      b.add(wl, wr);
+      b.scale.setScalar(p.size);
+      const y0 = p.y + rnd(-2.6, 3.4);
+      birds.push({ g: b, wl, wr,
+        a: Math.random() * 6.283, r: p.r * (0.78 + Math.random() * 0.44), y: y0, y0,
+        sp: 0.11 + Math.random() * 0.07, ph: Math.random() * 6.283,
+        // start them scattered across the cycle, so the first second is not a chorus
+        flap: Math.random() < 0.5, mt: 0.4 + Math.random() * 2.2, beat: Math.random() * 6.283 });
+      g.add(b);
+    }
+    birdFlocks.push({ cx, cz, spin, birds });
+    return g;
+  }
+  function buildClouds(p) {
+    const g = new THREE.Group();
+    for (let i = 0; i < p.n; i++) {
+      const m = new THREE.Mesh(cardGeo, cloudMat);
+      const s = p.size * (0.5 + Math.random() * 1.1);
+      m.scale.set(s, s * 0.62, 1);
+      const c = { m, a: Math.random() * 6.283, r: 120 + Math.random() * 190, y0: p.y * (0.6 + Math.random() * 0.8), bob: Math.random() * 6.283 };
+      clouds.push(c); g.add(m);
+      placeCloud(c, 0);
+    }
+    return g;
+  }
+  /* A cloud faces the field rather than the camera: at two hundred units out
+     the difference is nothing, and this way there is no per-frame lookAt. For
+     a card whose own front is +Z, facing the origin from (x, ·, z) is a single
+     heading. */
+  function placeCloud(c, t) {
+    const y = c.y0 + Math.sin(t * 0.11 + c.bob) * 3.5;
+    const x = Math.cos(c.a) * c.r, z = Math.sin(c.a) * c.r;
+    c.m.position.set(x, y, z);
+    c.m.rotation.y = Math.atan2(-x, -z);
+  }
+  /** Tear the furniture out and put the new theatre's in. Called on a change
+      of theatre and when the scenery setting is turned off or on. */
+  function buildProps() {
+    while (propGroup.children.length) { const c = propGroup.children[0]; propGroup.remove(c); disposeObject(c); }
+    palms.length = 0; birdFlocks.length = 0; clouds.length = 0; foams.length = 0;
+    if (!cb.settings().scenery) return;
+    for (const p of SCN.props) {
+      if (p.kind === 'cay') propGroup.add(buildCay(p));
+      else if (p.kind === 'stacks') propGroup.add(buildStacks(p));
+      else if (p.kind === 'birds') propGroup.add(buildBirds(p));
+      else if (p.kind === 'clouds') propGroup.add(buildClouds(p));
+      // anything else is a kind this renderer does not know, and is skipped
+    }
+  }
+  /** The breeze, the beat and the drift. Real time, not the time-scaled
+      clock: a palm that froze mid-sway because a rocket was in bullet-time
+      would read as a bug, and the wind does not care about the rocket. */
+  function updateProps(dt, t) {
+    cloudMat.color.copy(cloudC);
+    const rm = cb.reducedMotion(), W = SCN.world, wx = W.windDir[0], wz = W.windDir[1];
+    const gust = 0.62 + 0.38 * Math.sin(t * 0.21) * Math.sin(t * 0.073);
+    const str = W.wind * gust * (rm ? 0.3 : 1);
+    for (const pm of palms) {
+      const u = pm.userData, s = Math.sin(t * 0.95 + u.ph) * 0.62 + Math.sin(t * 1.9 + u.ph * 1.7) * 0.38;
+      const lean = (0.055 + 0.075 * str) * u.stiff;
+      pm.rotation.z = -wx * lean * (0.6 + 0.4 * s);
+      pm.rotation.x = wz * lean * (0.6 + 0.4 * s);
+      // the crown lags the trunk and runs a little further, as a crown does
+      u.crown.rotation.z = -wx * lean * 1.5 * s;
+      u.crown.rotation.x = wz * lean * 1.5 * s;
+      u.crown.rotation.y = 0.1 * str * Math.sin(t * 0.7 + u.ph);
+    }
+    /* The surf breathing: the outline swells and falls back, which is all a
+       reef does from this distance. It dims after dark, because white water
+       by moonlight is grey water. */
+    for (const f of foams) {
+      const k = 1.1 + 0.11 * Math.sin(t * 0.9 + f.ph);
+      f.m.scale.x = f.s * k; f.m.scale.z = f.s * 0.8 * k;
+    }
+    foamMat.opacity = (0.3 + 0.14 * Math.sin(t * 1.3)) * (1 - nightU.value * 0.5);
+    for (const fl of birdFlocks) {
+      for (const b of fl.birds) {
+        b.a += fl.spin * b.sp * dt * (0.8 + 0.5 * str);
+        /* Flapping and gliding, in bouts. A seabird beats hard for a second
+           or two, climbing, and then holds the wings out and loses the
+           height again — and that exchange, not the beat itself, is what
+           reads as a bird from a quarter of a mile away. */
+        b.mt -= dt;
+        if (b.mt <= 0) { b.flap = !b.flap; b.mt = b.flap ? 0.7 + Math.random() * 1.7 : 1.4 + Math.random() * 3.4; }
+        let beat = 0;
+        if (b.flap && !rm) { b.beat += dt * 7.4; beat = Math.sin(b.beat) * 0.72 + 0.16; }
+        else { b.beat += dt * 1.1; beat = 0.1 + Math.sin(b.beat) * 0.06; }        // held out, breathing
+        b.wl.rotation.z = beat; b.wr.rotation.z = beat;
+        /* Climbing on the beat, sinking on the glide: the height tells the
+           story. Held inside a band around the height it was given, because
+           an unbounded integral of a sign would have every bird on the clamp
+           within a minute, and the flock would be two flat layers. */
+        b.y = clamp(b.y + (b.flap ? 1 : -1) * dt * (rm ? 0.1 : 0.55), b.y0 - 2.8, b.y0 + 2.8);
+        b.g.position.set(fl.cx + Math.cos(b.a) * b.r, b.y, fl.cz + Math.sin(b.a) * b.r);
+        /* Heading, for a model whose nose is its own +Z: the velocity round
+           the circuit is (-sin a, cos a) times the direction of travel. And
+           a bank into the turn, because a bird on a circuit is never level. */
+        b.g.rotation.y = Math.atan2(-fl.spin * Math.sin(b.a), fl.spin * Math.cos(b.a));
+        b.g.rotation.z = -fl.spin * (0.2 + 0.08 * Math.sin(b.ph + t * 0.4));
+      }
+    }
+    /* Cloud drift, as a SPEED rather than an angle: the deck is a ring, so
+       the far clouds have to turn more slowly than the near ones to be
+       travelling at the same rate — and a couple of units a second is a
+       cloud, where a tenth of a radian a second was a carousel. */
+    /* And which way round the ring, so the deck travels with the breeze
+       across the far side of the field — which is the half anybody is
+       looking at. Increasing the angle moves a cloud out there toward +X. */
+    const cspd = (1.5 + 1.5 * str) * (wx >= 0 ? 1 : -1);
+    for (const c of clouds) { c.a += cspd * dt / c.r; placeCloud(c, t); }
+  }
+  buildProps();
+  propsReady = true;
 
   /* ---- particles (one draw call per blend mode) ---- */
   class FX {
@@ -10090,7 +10504,7 @@ function createThreeRenderer(THREE, host, cb) {
       }
     }
     for (const l of flashLights) { const u = l.userData; if (u.peak > 0) { u.t += dt; const k = Math.max(0, 1 - u.t / u.dur); l.intensity = u.peak * k * k; if (k <= 0) u.peak = 0; } }
-    updateAir(dt, t); updateBlasts(dt);
+    updateAir(dt, t); updateBlasts(dt); updateProps(dt, t);
     /* The sky turning. Two seconds, linear, on real time rather than the
        time-scaled clock: a transition that stalled in bullet-time would read
        as a bug, and the sun does not care that a rocket is in the air. */
@@ -10115,9 +10529,13 @@ function createThreeRenderer(THREE, host, cb) {
   }
   let lastGfx = '';
   function applySettings(ST) {
-    const key = `${ST.shadows}|${ST.perf}`; if (key === lastGfx) return; lastGfx = key;
+    const key = `${ST.shadows}|${ST.perf}|${ST.scenery}`; if (key === lastGfx) return;
+    const was = lastGfx; lastGfx = key;
     sun.castShadow = !!ST.shadows;
     renderer.setPixelRatio(ST.perf ? Math.min(1, window.devicePixelRatio || 1) * 0.85 : Math.min(window.devicePixelRatio || 1, 2));
+    // Scenery going off or coming back is the one of the three that has to
+    // build or tear down, rather than only change a setting on something.
+    if (propsReady && was.split('|')[2] !== String(ST.scenery)) buildProps();
     resize();
   }
   function dispose() {
@@ -10175,10 +10593,71 @@ function createCanvasRenderer(host, cb) {
   const shade = (h, f) => rgba(hex(h).map(v => v * f));
   /* ---- the theatre ----
      Offline mode has no dome and no sea: the whole world here is one vertical
-     gradient behind the boards, so a theatre is three colours lit and three
-     after dark. They are parsed once on the way in rather than every frame. */
-  let GRD_D = null, GRD_N = null;
-  function setScene(def) { GRD_D = def.day.grad2.map(hex); GRD_N = def.night.grad2.map(hex); }
+     gradient behind the boards, so a theatre's palette is three colours lit
+     and three after dark, parsed once on the way in rather than every frame.
+
+     Its FURNITURE is the same vocabulary the 3D renderer builds, answered in
+     the only honest way a flat canvas can answer it: a cay becomes a mound
+     on the horizon with palms on it, stacks become rock teeth, the cloud deck
+     drifts across the top of the sky and the seabirds work the air in front
+     of it. The point is not that it matches the 3D view pixel for pixel — it
+     cannot — but that a commander who falls back mid-match is still in the
+     Caribbean, with the breeze still coming from the same quarter. */
+  let GRD_D = null, GRD_N = null, cloudSpr = null, world2 = null;
+  let props2 = { isles: [], birds: [], clouds: [] };
+  const HZ_F = 0.44;                      // where the horizon sits, as a fraction of height
+  function offs(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+  /* One white cloud, drawn once. Tinting a canvas per frame is not something
+     canvas does, so each theatre gets two pre-tinted copies instead — lit and
+     after dark — and a cloud is the two of them crossfaded. */
+  const cloudBase = offs(192, 112, (g, w, h) => {
+    const lobe = (x, y, r, a) => {
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.55, `rgba(255,255,255,${a * 0.66})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.28); g.fill();
+    };
+    for (const l of [[66, 68, 40, 0.9], [104, 58, 46, 0.95], [138, 72, 34, 0.8], [42, 76, 28, 0.68], [162, 78, 24, 0.55], [90, 46, 30, 0.72]]) lobe(l[0], l[1], l[2], l[3]);
+    g.globalCompositeOperation = 'destination-out';
+    const cut = g.createLinearGradient(0, 84, 0, 108);
+    cut.addColorStop(0, 'rgba(0,0,0,0)'); cut.addColorStop(1, 'rgba(0,0,0,1)');
+    g.fillStyle = cut; g.fillRect(0, 80, w, h - 80);
+  });
+  const tinted = (src, c) => offs(src.width, src.height, g => {
+    g.fillStyle = rgba(c); g.fillRect(0, 0, src.width, src.height);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(src, 0, 0);
+  });
+  function setScene(def) {
+    GRD_D = def.day.grad2.map(hex); GRD_N = def.night.grad2.map(hex);
+    world2 = def.world;
+    cloudSpr = { d: tinted(cloudBase, hex(def.day.cloud)), n: tinted(cloudBase, hex(def.night.cloud)) };
+    buildProps2(def);
+  }
+  /** Flatten the prop list into what a flat sky can draw. A solid prop's
+      WORLD bearing decides where on the horizon it goes and its distance
+      decides how big, so the two renderers put the same island in the same
+      quarter of the sky. */
+  function buildProps2(def) {
+    props2 = { isles: [], birds: [], clouds: [] };
+    for (const p of def.props) {
+      if (p.kind === 'cay' || p.kind === 'stacks') {
+        const far = Math.hypot(p.x, p.z) || 1;
+        props2.isles.push({ kind: p.kind, far, r: p.r, palms: p.palms || 0, n: p.n || 3, h: p.h || 4,
+          fx: clamp(0.5 + Math.atan2(p.x, -p.z) / 2.7, 0.05, 0.95), sc: clamp(34 / far, 0.22, 1.35),
+          seed: Math.random() * 6.283 });
+      } else if (p.kind === 'birds') {
+        for (let i = 0; i < p.n; i++) props2.birds.push({
+          x: Math.random(), y: 0.1 + Math.random() * 0.27, s: (5 + Math.random() * 7) * p.size,
+          sp: 0.011 + Math.random() * 0.017, ph: Math.random() * 6.283,
+          flap: Math.random() < 0.5, mt: 0.4 + Math.random() * 2.2, beat: Math.random() * 6.283 });
+      } else if (p.kind === 'clouds') {
+        for (let i = 0; i < p.n; i++) props2.clouds.push({
+          x: Math.random(), y: 0.015 + Math.random() * 0.3, w: 0.09 + Math.random() * 0.21,
+          sp: 0.005 + Math.random() * 0.011, bob: Math.random() * 6.283 });
+      }
+      // any other kind is one this renderer does not know, and is skipped
+    }
+    props2.isles.sort((a, b) => b.far - a.far);          // the far ones behind
+  }
   setScene(cb.scene());
   const ACC = { player: '#3ee6d2', enemy: '#ffb340' };
   const EXH = { hit: { outer: hex(0x2a6dff), core: hex(0xeaf7ff), glow: hex(0x46c6ff), tA: hex(0xd2f0ff), tB: hex(0x1f5eff) }, miss: { outer: hex(0xff6a12), core: hex(0xfff2c4), glow: hex(0xff9a3c), tA: hex(0xffe2a0), tB: hex(0xff4a08) } };
@@ -11172,6 +11651,109 @@ function createCanvasRenderer(host, cb) {
     for (let i = 0; i < n; i++) meteor2(Math.random() * 3.4, Math.random() < 0.3);
     cb.fx && cb.fx('meteor', { shower: true, n });
   }
+  /** A seabird: two curved strokes off one point, and the height of the
+      wingtips is the whole of it. `lift` runs about -0.9 to +0.9 under the
+      beat and sits near level on a glide. */
+  function drawBird2(b, px, py, col, lift) {
+    ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.9, b.s * 0.15); ctx.lineCap = 'round';
+    for (const s of [1, -1]) {
+      ctx.beginPath(); ctx.moveTo(px, py);
+      ctx.quadraticCurveTo(px + s * b.s * 0.5, py - lift * b.s * 0.46,
+        px + s * b.s, py - lift * b.s * 0.72 + b.s * 0.1);
+      ctx.stroke();
+    }
+  }
+  /** The theatre's furniture: the cloud deck, the horizon, and the birds
+      working in front of it. Drawn in screen space, like the stars and the
+      moon above it, and on real time for the same reason. */
+  function drawProps2(dt) {
+    if (!cb.settings().scenery || !world2) return;
+    const rm = cb.reducedMotion();
+    const wind = world2.wind * (rm ? 0.22 : 1), dirx = world2.windDir[0] < 0 ? -1 : 1;
+    /* ---- the cloud deck ---- */
+    if (cloudSpr) {
+      ctx.save();
+      for (const c of props2.clouds) {
+        c.x += c.sp * wind * dt * dirx;
+        if (c.x > 1.3) c.x -= 1.6; else if (c.x < -0.3) c.x += 1.6;
+        const w = c.w * W, h = w * 0.58;
+        const px = c.x * W - w / 2, py = c.y * H + Math.sin(time * 0.15 + c.bob) * H * 0.004;
+        if (nk < 0.995) { ctx.globalAlpha = 0.74 * (1 - nk); ctx.drawImage(cloudSpr.d, px, py, w, h); }
+        if (nk > 0.005) { ctx.globalAlpha = 0.74 * nk; ctx.drawImage(cloudSpr.n, px, py, w, h); }
+      }
+      ctx.restore();
+    }
+    /* ---- the horizon ----
+       Everything standing on it is distant, so everything standing on it is
+       most of the way to the colour of the air behind it. A cay painted its
+       own sand colour at this range would read as a sandbank fifty yards
+       off the bow. */
+    const HZ = H * HZ_F, U = H * 0.012;
+    const haze = (h, f) => mix(mix(hex(h), GRD_D[1], f), GRD_N[1], nk * 0.86);
+    const sandC = rgba(haze(world2.sand, 0.5)), rockC = rgba(haze(world2.rock, 0.42));
+    const trunkC = rgba(haze(world2.trunk, 0.44)), frondC = rgba(haze(world2.frond, 0.4));
+    for (const c of props2.isles) {
+      const w = c.r * 2 * c.sc * U, cx = c.fx * W, x0 = cx - w / 2;
+      if (c.kind === 'stacks') {
+        ctx.fillStyle = rockC;
+        for (let i = 0; i < c.n; i++) {
+          const u = (i + 0.5) / c.n, bx = x0 + w * u + Math.sin(c.seed + i * 2.7) * w * 0.07;
+          const bh = c.h * c.sc * U * (0.5 + 0.8 * ((Math.sin(c.seed * 3 + i * 5.1) + 1) / 2));
+          const bw = Math.max(2, w * 0.1 * (0.7 + 0.6 * ((Math.sin(c.seed + i) + 1) / 2)));
+          ctx.beginPath(); ctx.moveTo(bx - bw, HZ); ctx.lineTo(bx - bw * 0.42, HZ - bh);
+          ctx.lineTo(bx + bw * 0.3, HZ - bh * 0.84); ctx.lineTo(bx + bw, HZ); ctx.closePath(); ctx.fill();
+        }
+        continue;
+      }
+      /* The sandbar: a low mound with a couple of harmonics in it, so it is
+         an island rather than a hill. */
+      const hh = Math.max(2, w * 0.13);
+      ctx.fillStyle = sandC; ctx.beginPath(); ctx.moveTo(x0, HZ);
+      for (let i = 0; i <= 18; i++) {
+        const u = i / 18;
+        ctx.lineTo(x0 + w * u, HZ - hh * Math.sin(u * Math.PI) * (0.76 + 0.3 * Math.sin(u * 7 + c.seed)));
+      }
+      ctx.lineTo(x0 + w, HZ); ctx.closePath(); ctx.fill();
+      for (let i = 0; i < c.palms; i++) {
+        const u = (i + 0.5) / c.palms;
+        const px = x0 + w * 0.16 + w * 0.68 * u + Math.sin(c.seed + i * 2.1) * w * 0.045;
+        const base = HZ - hh * Math.sin(clamp((px - x0) / w, 0, 1) * Math.PI) * 0.78;
+        const ph = w * 0.3 * (0.72 + 0.5 * ((Math.sin(c.seed * 2 + i * 4.3) + 1) / 2));
+        const sway = Math.sin(time * 1.05 + i * 1.7 + c.seed) * 0.11 * wind * dirx;
+        const tx = px + sway * ph * 2.1, ty = base - ph;
+        ctx.strokeStyle = trunkC; ctx.lineWidth = Math.max(0.9, ph * 0.075); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(px, base); ctx.quadraticCurveTo(px + sway * ph, base - ph * 0.6, tx, ty); ctx.stroke();
+        ctx.strokeStyle = frondC; ctx.lineWidth = Math.max(0.8, ph * 0.055);
+        const L = ph * 0.54;
+        for (let k = 0; k < 5; k++) {
+          const a = -Math.PI + k * (Math.PI / 4) + sway * 0.45;
+          ctx.beginPath(); ctx.moveTo(tx, ty);
+          ctx.quadraticCurveTo(tx + Math.cos(a) * L * 0.6, ty + Math.sin(a) * L * 0.6 - L * 0.18,
+            tx + Math.cos(a) * L, ty + Math.sin(a) * L + L * 0.3);
+          ctx.stroke();
+        }
+      }
+    }
+    /* ---- the birds ---- */
+    if (props2.birds.length) {
+      const birdC = rgba(haze(world2.bird, 0.3));
+      ctx.save();
+      for (const b of props2.birds) {
+        b.x += b.sp * wind * dt * dirx * 0.55;
+        if (b.x > 1.2) b.x -= 1.45; else if (b.x < -0.25) b.x += 1.45;
+        b.mt -= dt;
+        if (b.mt <= 0) { b.flap = !b.flap; b.mt = b.flap ? 0.7 + Math.random() * 1.7 : 1.4 + Math.random() * 3.4; }
+        let lift;
+        if (b.flap && !rm) { b.beat += dt * 7.4; lift = Math.sin(b.beat) * 0.8 + 0.1; }
+        else { b.beat += dt * 1.1; lift = 0.14 + Math.sin(b.beat) * 0.07; }
+        // climbing on the beat and sinking on the glide, as in 3D
+        b.y = clamp(b.y + (b.flap ? -1 : 1) * dt * (rm ? 0.002 : 0.009), 0.07, 0.4);
+        ctx.globalAlpha = 0.86;
+        drawBird2(b, b.x * W, b.y * H, birdC, lift);
+      }
+      ctx.restore();
+    }
+  }
   /** The sky, and everything in it. `dt` here is real time, not the time-scaled
       clock: a sky that stalled during a bullet-time hit would read as a bug. */
   function drawSky2(dt) {
@@ -11215,6 +11797,7 @@ function createCanvasRenderer(host, cb) {
       ctx.beginPath(); ctx.arc(px, py, m.len > 150 ? 2.4 : 1.8, 0, 6.28); ctx.fill(); ctx.globalAlpha = 1;
     }
     ctx.restore();
+    drawProps2(dt);
     if (nk > 0.45) {
       meteorAt -= dt;
       if (meteorAt <= 0) {

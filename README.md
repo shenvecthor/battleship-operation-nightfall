@@ -93,15 +93,16 @@ Pick a **Theatre** at Command Entry, beside your commander name. The sky behind 
 
 | Theatre | What makes it read |
 |---|---|
-| **Nightfall** (default) | The North Atlantic at dusk. Built into the page, so it's always available. |
-| **Caribbean** | A high near-white sun, short hard shadows, bright turquoise water over sand, and wet, hazy air. |
-| **Icelandic Shelf** | A raking low sun, a bone-white horizon, a cold green-grey sea, and an aurora after dark. |
-| **Volcanic Rift** | Ash overhead, an ember-orange sun, and the sea lit red from underneath. |
+| **Nightfall** (default) | The North Atlantic at dusk: open ocean. Built into the page, so it's always available. |
+| **Caribbean** | A high near-white sun, rich sapphire-to-azure water over sand, four palm-covered sandbars (cays) whose palms sway in a trade wind, two flocks of seabirds, and a drifting cloud deck. |
+| **Icelandic Shelf** | A raking low sun, a bone-white horizon, a cold green-grey sea, basalt sea stacks, and an aurora after dark. |
+| **Volcanic Rift** | Ash overhead, an ember-orange sun, the sea lit red from underneath, black ridges, and nothing alive in the sky. |
 
 - **Every theatre has its own night,** so Moonlight still works wherever you fight. A tropical night isn't just a darker North Atlantic one.
+- **Wind and scenery:** each theatre has its own breeze, which drives the swell, the palms, the clouds and the birds together. The scenery is weather only: nothing in it can be targeted, and it never gets in the way of a shot. Scenery can be switched off in Settings (Graphics → **Theatre scenery**), which keeps the theatre's colours and light but leaves open ocean, and is a little cheaper to draw.
 - **Both the 3D and the 2D offline views** use the same theatre colours, so switching renderer mid-match doesn't change the weather.
 - **In a battle room the theatre is the host's choice,** made when the room is opened and shared with the guest. It's purely cosmetic. A player whose copy doesn't have that theatre sees Nightfall instead, and nothing about a theatre affects the rules.
-- **Make your own:** a theatre is one small file of colours and numbers in the [`scenes/`](scenes/) folder, with a day and a night state. See [`scenes/README.md`](scenes/README.md).
+- **Make your own:** a theatre is one small file of colours and numbers in the [`scenes/`](scenes/) folder, with a day and a night state. It can add scenery by naming items the game already knows how to draw: palm-covered sandbars, sea stacks, seabirds and clouds. See [`scenes/README.md`](scenes/README.md).
 
 ### Moonlight
 Press **Moonlight** in the top bar (or **N**) and the sky turns over in about two seconds: the sun goes down, the moon rises over the starboard horizon, more stars come out, and the sea turns silver on black. The sound has its own soft, echoing transition. Switch back to dusk any time.
@@ -199,7 +200,7 @@ Every doctrine plays fair. It uses only shot results and announced sinkings, nev
 Settings are grouped into tabs, and every choice is saved on your device:
 - **Cinematics:** launch spool-up, hit cam, bullet-time, the finishing-strike cinematic, air units, blast–water interaction, and anime overlays (letterbox bars, speed lines, title cards, tracking frame). **Launch spool-up** holds each rocket on the pad for half a second (shuddering, venting, thrusters building) before it climbs away, still accelerating at the top of its arc. It adds about half a second to every shot.
 - **Effects:** camera shake, screen flashes and impact frames, reduced motion, and particle detail (low / medium / high).
-- **Graphics:** soft shadows, performance mode (lower resolution) and ship idle motion.
+- **Graphics:** soft shadows, performance mode (lower resolution), ship idle motion, and theatre scenery.
 - **Camera and mods bar:** zoom toward the pointer (the water under your cursor or pinch stays put as you zoom), and stacking the mods bar vertically.
 - **Interface:** coordinate tooltip, DIRECT HIT / MISS callouts, radar sweep, collapsing the fleet panel when battle starts, and locking panel positions.
 - **Audio:** sound on/off, master volume, and a separate interface-sounds level. Drag it to zero to leave only the guns.
