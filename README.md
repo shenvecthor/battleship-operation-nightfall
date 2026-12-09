@@ -137,24 +137,28 @@ The victory or defeat report appears only after the destruction has fully played
 ### Mods: optional extra ordnance
 Off by default. Turn them on at Command Entry, beside your commander name. The switch covers both battle rooms and solo matches against the Admiral AI. Arm a mod from the bar at the bottom of the screen (or keys **1–9**), and the pointer shows every cell it will touch before you commit. **ⓘ** on the bar opens a briefing written from the mods actually loaded, and **▾** folds the bar down to a tally of what you have left.
 
+**Six a match:** the rack holds more than you can use. Each commander may spend **six** mods per match, so you have to choose which ones matter. The counter on the head of the mods bar (for example `4/6`) turns amber at two and red at none, and a mod you can no longer afford is struck through just like one you've used. Rolling Thunder is the one exception and doesn't count toward the six.
+
 **Aimed across the water:** these cost your turn, whether or not they fire anything. Information is never free.
 
 | Mod | Uses | What it does |
 |---|---|---|
 | ✶ **Act of God** | 1 | One guess, only on the opening salvo before anything has been fired into their water. If a ship is under the cell, the **whole ship** is destroyed at once. If not, it's a dud: the cell and your turn are spent. A Sonar Sweep doesn't close the window, so you can sweep a row first and gamble inside it. |
 | ☢ **Recon Nuke** | 1 | A canister straight down onto one cell. The centre is a live strike that can hit, sink and end the match. The eight cells around it come back marked (open water or contact) without being spent. |
+| ☰ **Rolling Thunder** | 1 | Pick five cells in a line (**R** swings it between a row and a column). The first is fired now and the other four fall one per turn over your next four turns, replacing your normal shots. Every round is an ordinary missile that reveals nothing extra. It doesn't count toward your six, but you can't fire anything else across the water until the barrage is finished. |
 | ◉ **Sonar Sweep** | 2 | A towed array down one row or column (**R** swings it). It reports **how many** of those ten cells hold hull, never which ones, and fires nothing. |
 
 **Aimed at your own grid:** these are **free**, so you can use one and still fire on the same turn. You click them onto Friendly Fleet.
 
 | Mod | Uses | What it does |
 |---|---|---|
+| ◈ **Aegis Interceptor** | 1 | Lay a close-in battery on one of your own ships until your next turn. The first ordinary missile that would hit her is shot down overhead, nothing is holed, and your opponent sees it happen. The cell isn't spent, so they can fire at it again. It can't stop a mod (Act of God, Recon Nuke or a Rolling Thunder round). The covered ship is marked **COVERED** in your fleet list. |
 | ⌾ **Decoy Buoy** | 1 | Moor a buoy on an empty cell of your own. The next round that lands there is ruled a **hit**, and the shooter can't tell the difference until their following shot brings the news. Moored beside real damage, it sends them hunting along an axis that isn't there. |
 | ✚ **Damage Control** | 1 | Patch one hit on a ship that's still afloat, so it needs one more round to sink. The square opens back up and your opponent is told which one. A secret repair would make that ship unsinkable. |
 | ⇄ **Scuttle & Reposition** | 1 | Move one undamaged ship to water neither side has fired into (**R** turns her). Your opponent is told that a hull moved, but not which one or where. |
 
 - **Opening-salvo reminder:** Act of God only works before the first shot, so from battle stations a glowing amber indicator in the bottom-right corner names it, with **Arm it** and dismiss buttons and a matching line in the combat log. It stays up for as long as the window is open instead of timing out (**Arm it** is greyed out until it's your move), and it disappears once anything is armed, you dismiss it, or the first round is fired.
-- **Fair loadouts:** in a room, mods are the host's choice when creating it, and both commanders carry the same loadout. The setting is locked once the room exists. Against the Admiral AI, the Admiral gets the same loadout as you, defensive mods included.
+- **Fair loadouts:** in a room, mods are the host's choice when creating it, and both commanders carry the same loadout. The setting is locked once the room exists. Against the Admiral AI, the Admiral gets the same loadout as you, defensive mods included, except Rolling Thunder, since the Admiral doesn't plan several turns ahead.
 - **The defender still decides:** every shot, with or without a mod, is resolved on the machine that owns the water. A Sonar Sweep's count is worked out there and only the number is sent, so positions never travel over the network. Defensive mods send nothing when used. The opponent only learns what they must (a decoy, a patch, or that a hull moved) on a later ruling. Uses are enforced on both ends, so a tampered copy of the game gets a plain miss.
 - **Make your own:** a mod is a single small JavaScript file in the [`mods/`](mods/) folder. An attacking mod describes which cells its shot covers and what the shooter learns. A defensive mod picks one of the game's built-in actions (decoy, repair or reposition). See [`mods/README.md`](mods/README.md) for how to add one.
 
@@ -167,14 +171,13 @@ Your score climbs on the status strip as you earn it, and the after-action repor
 | Sinking a ship | +50 per cell (a destroyer is worth 100, a carrier 250) |
 | Your decoy buoy takes a round meant for a ship | +150 |
 | Damage control takes a hit back off the board | +75 |
+| Your Aegis battery shoots down a round | +120 |
 | End of match: accuracy | up to +1000 (62% accurate pays 620) |
 | Victory | +1000, plus +150 per ship still afloat, plus +20 for every shot under eighty you didn't need |
 
 A defeat keeps everything earned plus the accuracy bonus. If a decoy or a repair takes a hit back off your chart, those points go with it, so the total only counts what's actually true of the board.
 
 Your **service record** (battles played, battles won and best score) is kept on your device and shown at Command Entry. Solo and battle-room records are kept separately, since the Admiral and a human commander aren't the same opponent.
-
-### Six enemy doctrines (solo)
 
 ### Six enemy doctrines (solo)
 Choose one before a solo battle:
@@ -194,7 +197,7 @@ Every doctrine plays fair. It uses only shot results and announced sinkings, nev
 - **Drag** to orbit · **right-drag / Shift-drag** to pan · **wheel / pinch** to zoom.
 - Presets: Overview, Player Fleet, Enemy Waters, Tactical Top-Down, Zoom In/Out, **Fit to Screen** (keeps clear of the HUD) and Reset View.
 - **Esc / Space** reset the view · **R** rotates · **H** opens help · **M** mutes · **N** toggles moonlight.
-- With mods on: **1–9** arm a mod · **R** swings a Sonar Sweep between a row and a column, or turns a ship Scuttle has in hand · **Esc** stands it down.
+- With mods on: **1–9** arm a mod · **R** swings a Sonar Sweep or Rolling Thunder between a row and a column, or turns a ship Scuttle has in hand · **Esc** stands it down.
 - Click-versus-drag protection: dragging, wiggling back to the start or using two fingers never fires a shot.
 
 ### Settings (⚙ cog)
@@ -253,7 +256,7 @@ Solo play needs no connection at all. Two-player matches need both players onlin
 ### Hosting your own copy with PvP
 This repository is already connected to its own Firebase project. If you fork it, PvP needs a Firebase project of your own. It fits on the free Spark plan and takes about 10 minutes:
 1. Create a Firebase project and a **Realtime Database**, starting in locked mode.
-2. Publish the game's security rules in the database's **Rules** tab. Republish them whenever they change: the Fleet register, mods and theatres all need the current rules.
+2. Publish the game's security rules in the database's **Rules** tab. Republish them whenever they change: the Fleet register, mods (the Aegis Interceptor in particular) and theatres all need the current rules.
 3. Turn on **Anonymous** sign-in under Authentication.
 4. Register a web app and paste its config into the `firebaseConfig` block near the top of `index.html`.
 5. Add your Pages domain (for example `your-username.github.io`) under Authentication → Settings → **Authorized domains**.

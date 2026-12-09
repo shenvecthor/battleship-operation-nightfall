@@ -26,15 +26,47 @@ package could not be loaded, greys out the toggle, and plays vanilla.
 |---|---|---|---|---|
 | `act-of-god.js` | Act of God — one guess on the opening salvo; a hull under it is destroyed whole, open water is a dud | them | 1 | your turn |
 | `recon-nuke.js` | Recon Nuke — live strike on the centre cell, the eight around it come back marked and unspent | them | 1 | your turn |
+| `rolling-thunder.js` | Rolling Thunder — five cells in a line; one now, the other four one a turn after it | them | 1 | five turns, and nothing off the six |
 | `sonar-sweep.js` | Sonar Sweep — a count of how many cells in one row or column hold hull, never which | them | 2 | your turn |
+| `aegis.js` | Aegis Interceptor — cover one of your hulls until your next turn; the first ordinary round that would hit her dies overhead | you | 1 | nothing |
 | `decoy-buoy.js` | Decoy Buoy — an empty cell of yours that answers a round as a hit, until their next shot tells them | you | 1 | nothing |
 | `damage-control.js` | Damage Control — patch one hit on a hull still afloat; the cell opens back up, publicly | you | 1 | nothing |
 | `scuttle.js` | Scuttle & Reposition — move one unholed hull to water nobody has fired into | you | 1 | nothing |
 
-The own-side three are free actions on purpose, and the reason is not
+The own-side four are free actions on purpose, and the reason is not
 balance. A mod that ended your turn would have to say so across the relay,
 and the only thing it could honestly send is the cell it touched — which is
 a cell on *your* grid. Free costs nothing on the wire, so nothing leaks.
+
+## Six a match
+
+The rack above holds **nine uses**, **eight** of which count. A commander may
+spend **six**, so two stay in the rack — and that gap is the whole point: the
+bar stops being a list to work through and becomes a hand to choose from. The
+counter sits on the head of the mod bar
+(`4/6`), it turns amber at two and red at none, and a mod priced out of it
+goes the same reddish, struck-through **expended** as one that has actually
+been used — because the two facts are equally permanent, and a merely dimmed
+button says "not now" when the truth is "not again".
+
+One mod sits outside the six: **Rolling Thunder**, which declares
+`budget: false`. That is earned rather than given. Everything else buys an
+advantage with a turn; Rolling Thunder spends four *future* turns and buys
+nothing — every round of it is ordinary ordnance that reads nothing and
+reaches nothing extra. What it actually costs is the right to change your
+mind for four turns, and the budget cannot price that.
+
+What is and is not enforceable across the relay, plainly. Your own six is
+enforced completely: every door a mod can be spent through is in the game
+file, and your total is written to `localStorage` the moment it changes,
+because own-side mods leave no move in the log and so no replay can rebuild
+it. The opponent's six is enforced for every mod aimed at *your* water —
+you rule on those, so you count them — and cannot be enforced at all for
+the ones they aim at their own, because a defensive mod deliberately sends
+nothing when it is spent. That is the same trust the game already places in
+the other client for its own defences, and the same trade
+[`../firebase-rules.json`](../firebase-rules.json) already states: nobody
+can *read* the other board, which is the cheat that ruins a game.
 
 ## Adding one
 
@@ -59,6 +91,9 @@ export default {
   strikes: false,            // true → the aimed cell resolves as a live shot
   smite: false,              // true → a contact takes the whole hull, not one cell
   report: 'map',             // 'map' which cells hold hull | 'count' how many | 'none' nothing
+  budget: true,              // false → outside the six a commander may spend
+  queues: 0,                 // n → hold n footprint cells back and fire one a turn
+  flight: 'canister',        // 'canister' straight down | 'rocket' off the rail
   blurb: '…',                // the help modal
   tip: '…',                  // under the pointer while it is armed
 
@@ -83,7 +118,7 @@ export default {
   uses: 1,
   side: 'own',
   cost: 'free',
-  effect: 'decoy',           // 'decoy' | 'repair' | 'reposition'
+  effect: 'decoy',           // 'decoy' | 'repair' | 'reposition' | 'aegis'
   blurb: '…',
   tip: '…',
   log(info) { … },           // optional wording; info has {at, ship, from, to}
@@ -165,10 +200,67 @@ of what a round already does rather than for something new, and because it
 leaves nothing half-counted: no cell is ever spent without also counting as the
 hit it was. That invariant is the one every verb in here is checked against.
 
+**A queue is just ordinary rounds, and that is the entire design.** `queues: n`
+holds `n` cells of the footprint back and fires one of them per turn as a plain
+shot — no extra field on the move, no new ruling, no change to
+`firebase-rules.json`, and an opponent on an older build sees nothing unusual
+whatsoever, because on the wire a queued round is indistinguishable from a round
+somebody clicked. The price of that simplicity is that the log cannot restore a
+queue either, so the remaining cells live in `localStorage` beside the
+own-side state, for the same reason: they never crossed the relay.
+
+While a queue has rounds left it **owns the turn** — nothing aimed across the
+water can be armed or clicked, and a click is refused rather than redirected,
+because firing somewhere the barrage did not choose would be worse than firing
+nowhere. Cells that have since been spent are dropped from the queue before the
+next round goes out; a round the room refuses goes back on the head of it.
+
+The Admiral does not carry a queueing mod, and `aiModPick` filters them out by
+name of the field rather than by id. Its `pickMod` is a per-turn scorer with no
+notion of a plan it must live with, so handing it a barrage would be handing it
+four turns of shots nobody chose.
+
+**The Aegis battery is the only defence that changes nothing.** The other three
+all leave a mark on the water — a buoy, a reopened cell, a hull somewhere new —
+and all three therefore owe the other commander news on the next ruling. The
+battery leaves the sea exactly as it was: the round it answers never reaches the
+water, so the cell is **not spent** and the shooter may fire on it again.
+
+That one fact cannot wait for a later ruling the way a buoy's lie can. A cell
+the shooter believes spent while the defender believes it open is a cell nobody
+can ever fill in, and the hull under it could never be sunk — the same trap
+`repair` is public to avoid. So it travels as an outcome of its own,
+`intercept`, on the ruling for the very shot it answered. **That outcome needs
+`firebase-rules.json` republished.** If the room refuses it, `pvpDefend` says
+so in the log and re-rules the shot as the ordinary round it would have been:
+the battery is wasted, but both boards agree, which is the only thing that
+actually matters.
+
+It takes an *ordinary* round and nothing else. A mod is not a missile — an Act
+of God is called down rather than fired, a canister has no motor, a barrage is
+laid on before the battery is — so there is nothing for a point-defence gun to
+reach. `!mod` in `resolveShot` is the whole of that rule, and it is also what
+stops the battery quietly blanking an Act of God.
+
+And because the cover is state the board cannot carry, it is shown twice:
+`COVERED` on the hull in the fleet roster, and a standing wash over her cells
+in both renderers (`R.aegisMark`). A defence nobody can see is a defence nobody
+will plan around.
+
 **Own-side mods are remembered by the browser, not the room.** They leave no
 move in the log, so a refresh mid-match would hand them back. The game keeps
 their state in `localStorage` under the room's pin, which survives a reload
 and is cleared when the match ends.
+
+One of them is held back on the way in. A restored Aegis battery is **not**
+put on the board by `loadOwn`, because what runs next on a reconnect is
+`replayMoves`, which re-rules every shot the opponent ever fired. A battery laid
+on at the twentieth round would answer the third one — a round they were told
+long ago was a hit — and the two boards would part company over that cell.
+`aegisRestore()` puts it up once the replay has finished with the past. The buoy
+survives the same replay because it is a cell rather than a hull, and `loadOwn`
+can simply refuse to put it back on spent water; cover over a hull has no
+equivalent test.
 
 ## In a battle room
 
@@ -182,3 +274,10 @@ same way — see [`../scenes/README.md`](../scenes/README.md). The difference
 is that scenery is cosmetic, so a refused write there costs the look of the
 room and nothing else, whereas a refused `lobby/mods` would have left two
 commanders disagreeing about what is legal to fire.
+
+One mod needs a *second* field in those rules: the Aegis Interceptor rules an
+incoming round `intercept`, and `moves/$n/result/outcome` only allows
+`miss|hit|sunk` until `firebase-rules.json` is republished. Nothing else here
+needs it — Rolling Thunder fires plain rounds and crosses the relay as plain
+rounds — and if the room refuses the outcome the game says so and falls back
+to an ordinary ruling rather than stranding the shot.

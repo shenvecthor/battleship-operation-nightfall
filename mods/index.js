@@ -24,6 +24,15 @@
      uses      how many a commander gets, per match. Enforced on both
                ends: the shooter's bar stops at zero, and the defender
                refuses an over-used mod outright.
+     budget    true  -- it comes out of the six mods a commander may
+                        spend in a match. The default, and where almost
+                        everything belongs: the loadout deliberately
+                        holds more uses than six, and the budget is what
+                        turns the bar from a checklist into a choice.
+               false -- it is outside the six. Only earn this by costing
+                        something the budget cannot price. Rolling
+                        Thunder has it because it spends four FUTURE
+                        turns rather than buying an advantage with one.
      side      'enemy' — it is aimed across the water. The default.
                'own'   — it acts on your own grid.
      cost      'turn' — using it ends your turn. The default.
@@ -52,6 +61,24 @@
                        allowed to ask for across the water, because it
                        asks for more of the same thing a round already
                        does rather than for something new.
+     flight    'canister' → it comes straight down on the cell, with no
+                            motor and no launch. The default for a mod
+                            that strikes.
+               'rocket'   → ordinary ordnance off the rail. Use it when
+                            what the mod changes is WHICH cells are
+                            fired at rather than how a round arrives.
+     queues    0 → nothing is held back. The default.
+               n → the footprint's other cells are queued, and the game
+                   fires ONE of them per turn, as an ORDINARY round,
+                   until the queue is empty. That is the whole of it:
+                   a queued round is indistinguishable on the wire from
+                   a round somebody clicked, so this needs no new field
+                   in the relay and no change to the rules. The aimed
+                   cell is the one that goes immediately; the queue
+                   survives a refresh; and while it has rounds left it
+                   OWNS your turn -- you cannot fire or arm anything
+                   aimed across the water until it has finished.
+                   Requires strikes, and only ever on an enemy-side mod.
      report    'map'   → the defender sends back WHICH scanned cells
                          hold hull.
                'count' → only HOW MANY. The positions never leave the
@@ -90,6 +117,15 @@
                               cell opens back up, publicly.
                'reposition' → move one unholed hull to open water, onto
                               cells neither side has fired into.
+               'aegis'      → lay a close-in battery on one of your own
+                              hulls until your next turn. The first
+                              ORDINARY round that would hit her is
+                              destroyed overhead; the cell is never
+                              spent, so it stays open to fire at, and
+                              the interception is announced at once
+                              rather than told later. The only defence
+                              that leaves the water unchanged, which is
+                              exactly why it owes no news.
 
    The verb carries its own targeting rules, because those rules *are*
    the verb — what counts as a legal cell for a repair is the definition
@@ -106,15 +142,20 @@
    ===================================================================== */
 import actOfGod from './act-of-god.js';
 import reconNuke from './recon-nuke.js';
+import rollingThunder from './rolling-thunder.js';
 import sonarSweep from './sonar-sweep.js';
+import aegis from './aegis.js';
 import decoyBuoy from './decoy-buoy.js';
 import damageControl from './damage-control.js';
 import scuttleMove from './scuttle.js';
 
 /* Act of God leads, and the order matters for once: it is the only mod with a
    deadline, its window shuts after the first round of the match, and the bar
-   is read left to right. Everything else keeps its place behind it. */
-export const MODS = [actOfGod, reconNuke, sonarSweep, decoyBuoy, damageControl, scuttleMove];
+   is read left to right. Everything else keeps its place behind it -- the four
+   aimed across the water first, then the four aimed at our own grid, so the bar
+   never has to be read twice to work out which ocean a button points at. */
+export const MODS = [actOfGod, reconNuke, rollingThunder, sonarSweep,
+  aegis, decoyBuoy, damageControl, scuttleMove];
 
 /** Called once at boot. Returns how many mods went in. */
 export function install(api) {

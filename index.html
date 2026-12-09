@@ -263,6 +263,14 @@ body.reduced #focus{display:none}
 .badge.ok{color:#bff8f1;background:rgba(62,230,210,.12);border:1px solid rgba(62,230,210,.45)}
 .badge.dmg{color:#ffdca6;background:rgba(255,150,40,.18);border:1px solid rgba(255,160,60,.7)}
 .badge.sunk{color:#ffe9ea;background:#9c2330;border:1px solid rgba(255,140,150,.6)}
+/* Under the Aegis battery. It outranks DAMAGED on the hull it is laid on,
+   because it is the only one of these that is about to stop being true. */
+.badge.aegis{color:#dfe6ff;background:rgba(138,160,255,.18);border:1px solid rgba(150,172,255,.72);
+  animation:aegisPulse 1.9s ease-in-out infinite}
+@keyframes aegisPulse{0%,100%{box-shadow:0 0 0 rgba(150,172,255,0)}50%{box-shadow:0 0 10px rgba(150,172,255,.65)}}
+body.reduced .badge.aegis{animation:none}
+@media (prefers-reduced-motion:reduce){.badge.aegis{animation:none}}
+.ship-btn.covered{border-color:rgba(150,172,255,.6);background:rgba(120,150,255,.08)}
 .ship-btn.sunk{background:repeating-linear-gradient(135deg,rgba(110,20,30,.22) 0 6px,rgba(50,8,14,.22) 6px 12px);border-color:rgba(220,90,100,.5)}
 .ship-btn.damaged{border-color:rgba(255,160,60,.65);background:rgba(255,140,40,.08)}
 .pip.sunk{background:#9c2330;border-color:#d0707a;box-shadow:none}
@@ -328,9 +336,13 @@ body.reduced #track s{display:none}
 
 /* ---------- mods: the ordnance bar ----------
    Bottom centre, clear of the four draggable panels and above the 2D
-   renderer's footer stamp. Only on screen during a battle with mods on. */
-#modBar{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:26;display:flex;align-items:center;gap:10px;
-  padding:7px 12px;border-radius:12px;border:1px solid rgba(132,176,255,.3);
+   renderer's footer stamp. Only on screen during a battle with mods on.
+
+   Eight buttons live on it now rather than six, so every metric in here is a
+   notch tighter than it was: the bar got smaller as the rack got fuller, which
+   is the only way both fit on a laptop screen. */
+#modBar{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:26;display:flex;align-items:center;gap:8px;
+  padding:6px 10px;border-radius:11px;border:1px solid rgba(132,176,255,.3);
   background:linear-gradient(180deg,rgba(10,18,40,.9),rgba(4,8,20,.95));box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(170,205,255,.1);
   max-width:calc(100vw - 24px)}
 #modBar[hidden]{display:none}
@@ -364,6 +376,12 @@ body.lock-panels #modBar .mb-grip{opacity:.25}
 #modBar .mb-sq:hover{border-color:rgba(170,200,255,.72);color:#eaf2ff}
 #modBar .mb-sum{font:700 11px/1 var(--mono);letter-spacing:.08em;color:#9fb8e4}
 #modBar .mb-sum[hidden]{display:none}
+/* The six. A plain counter, which turns amber at two and red at none — the
+   same three temperatures the buttons it governs use. */
+#modBar .mb-bud{flex:0 0 auto;padding:2px 6px;border-radius:999px;font:800 9.5px/1 var(--mono);letter-spacing:.1em;
+  border:1px solid rgba(132,176,255,.34);background:rgba(255,255,255,.05);color:#8ea8da;cursor:default}
+#modBar .mb-bud.low{border-color:rgba(255,186,90,.6);color:#ffd08a;background:rgba(80,52,8,.4)}
+#modBar .mb-bud.none{border-color:rgba(214,88,78,.6);color:#ffb0a8;background:rgba(70,18,14,.46)}
 /* Folded away: the label, what is left, and the two square controls. */
 #modBar.min #modList,#modBar.min #modHint{display:none}
 #modBar.min{padding:5px 9px}
@@ -424,15 +442,15 @@ body.reduced #modNudge,body.reduced #modNudge.show{animation:none;box-shadow:0 1
 .mi-rules li{margin-bottom:5px}
 .mi-none{margin:14px 0;padding:14px;border-radius:10px;border:1px dashed rgba(255,179,64,.4);background:rgba(60,40,8,.3);
   font-size:12.5px;line-height:1.6;color:#ffd9a0}
-#modList{display:flex;gap:7px;flex-wrap:wrap}
-.mod-btn{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:9px;cursor:pointer;
+#modList{display:flex;gap:5px;flex-wrap:wrap}
+.mod-btn{display:flex;align-items:center;gap:5px;padding:5px 8px;border-radius:8px;cursor:pointer;
   border:1px solid rgba(132,176,255,.3);background:linear-gradient(180deg,rgba(26,38,76,.7),rgba(8,13,30,.9));
-  color:#cfe0ff;font:700 12px/1 var(--mono);letter-spacing:.06em;transition:border-color .15s,color .15s,box-shadow .15s,background .15s}
-.mod-btn .mi{font-size:15px;line-height:1}
+  color:#cfe0ff;font:700 11px/1 var(--mono);letter-spacing:.04em;transition:border-color .15s,color .15s,box-shadow .15s,background .15s}
+.mod-btn .mi{font-size:13.5px;line-height:1}
 /* The keyboard shortcut, drawn as a key. It used to be a bare digit in front
    of the name, sitting a few pixels from the pips that count what is left —
    which made it read as a quantity. A keycap cannot be mistaken for one. */
-.mod-btn .mk{flex:0 0 auto;min-width:15px;padding:2px 3px;border-radius:4px;font:800 9px/1 var(--mono);
+.mod-btn .mk{flex:0 0 auto;min-width:13px;padding:2px;border-radius:4px;font:800 8.5px/1 var(--mono);
   border:1px solid rgba(132,176,255,.34);background:rgba(255,255,255,.05);color:#8ea8da;text-align:center;letter-spacing:0}
 .mod-btn.own .mk{border-color:rgba(62,230,210,.3);color:#79c8bd}
 .mod-btn[aria-pressed="true"] .mk{border-color:rgba(255,186,90,.55);color:#ffcf96}
@@ -440,8 +458,8 @@ body.reduced #modNudge,body.reduced #modNudge.show{animation:none;box-shadow:0 1
 /* The uses, spelled out where there is room for words. */
 .mod-btn .ml{display:none;flex:0 0 auto;font:700 9.5px/1 var(--mono);letter-spacing:.1em;color:#8ea8da;text-transform:uppercase}
 .mod-btn.own .ml{color:#79c8bd}
-.mod-btn .mu{display:flex;gap:3px}
-.mod-btn .mu i{width:6px;height:6px;border-radius:50%;background:#8fb6ff;box-shadow:0 0 5px rgba(143,182,255,.8)}
+.mod-btn .mu{display:flex;gap:2px}
+.mod-btn .mu i{width:5px;height:5px;border-radius:50%;background:#8fb6ff;box-shadow:0 0 5px rgba(143,182,255,.8)}
 .mod-btn .mu i.spent{background:transparent;border:1px solid rgba(143,182,255,.35);box-shadow:none}
 .mod-btn:hover:not(:disabled){color:#eaf2ff;border-color:rgba(170,200,255,.72);background:linear-gradient(180deg,rgba(44,64,124,.76),rgba(10,16,38,.94))}
 .mod-btn[aria-pressed="true"]{color:#fff3d8;border-color:rgba(255,186,90,.8);background:linear-gradient(180deg,rgba(104,68,14,.6),rgba(26,14,2,.92));
@@ -453,6 +471,27 @@ body.reduced #modNudge,body.reduced #modNudge.show{animation:none;box-shadow:0 1
 .mod-btn.shut{opacity:.34}
 .mod-btn.shut .mn{text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:rgba(255,120,110,.8)}
 .mod-btn.shut .mu i{background:transparent;border:1px solid rgba(255,120,110,.4);box-shadow:none}
+/* EXPENDED, or priced out of the six. A different thing again from the two
+   above, and the only one of the three that is permanent — so it is the only
+   one that changes colour rather than just dropping opacity. Reddish, flat,
+   desaturated: a rack where the round has been taken out of it. The pips go
+   hollow and the keycap goes with it, because pressing the key will not work
+   either. */
+.mod-btn.out,.mod-btn.out:disabled{opacity:.62;filter:saturate(.5);cursor:not-allowed;
+  border-color:rgba(214,88,78,.4);color:#ab8580;background:linear-gradient(180deg,rgba(60,20,18,.78),rgba(18,6,6,.92))}
+.mod-btn.out .mi{color:#bd7b73;text-shadow:none}
+.mod-btn.out .mk{border-color:rgba(214,88,78,.32);background:rgba(255,255,255,.03);color:#a0736f}
+.mod-btn.out .ml{color:#bb8781}
+.mod-btn.out .mn{text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:rgba(230,104,92,.75)}
+.mod-btn.out .mu i{background:transparent;border:1px solid rgba(214,88,78,.45);box-shadow:none}
+/* An own-side mod keeps its own colour everywhere else; expended it does not.
+   Being out is the same fact whichever ocean it pointed at — and the teal rule
+   for .mod-btn.own sits further down this file with the same specificity, so
+   these have to carry both classes to beat it rather than relying on order. */
+.mod-btn.own.out,.mod-btn.own.out:disabled{border-color:rgba(214,88,78,.4);color:#ab8580;
+  background:linear-gradient(180deg,rgba(60,20,18,.78),rgba(18,6,6,.92))}
+.mod-btn.own.out .mi,.mod-btn.own.out .mk,.mod-btn.own.out .ml{color:#a8807b}
+.mod-btn.own.out .mu i{background:transparent;border:1px solid rgba(214,88,78,.45);box-shadow:none}
 /* A mod aimed at our own grid wears the friendly colour, because clicking it
    asks for one of our cells — the bar should never have to be read twice to
    work out which board a button is pointing at. */
@@ -471,7 +510,14 @@ body.armed #modBar{border-color:rgba(255,186,90,.5)}
 body.arm-own #stage{box-shadow:inset 0 0 0 2px rgba(62,230,210,.3),inset 0 0 90px rgba(30,200,180,.1)}
 body.arm-own #modBar{border-color:rgba(62,230,210,.55)}
 body.arm-own #modHint{color:#8fe0d4}
-@media (max-width:560px){#modBar{bottom:26px;padding:5px 9px;gap:7px}#modHint{display:none}.mod-btn .mn{display:none}}
+/* Eight buttons, a head, a tail and a hint do not fit a laptop once the four
+   panels are out, so they come off in order of what carries least: the hint
+   first, then the names. The icon, the keycap and the pips are the parts that
+   mean something. Stacked vertically width is not the constraint, so the
+   vertical layout keeps both. */
+@media (max-width:1180px){#modBar:not(.vert) #modHint{display:none}}
+@media (max-width:980px){#modBar:not(.vert) .mod-btn .mn{display:none}}
+@media (max-width:560px){#modBar{bottom:26px;padding:5px 8px;gap:6px}#modHint{display:none}.mod-btn .mn{display:none}}
 
 /* ---------- modals ---------- */
 .modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,14,.55);backdrop-filter:blur(3px)}
@@ -1085,6 +1131,9 @@ body.oppgone #pvpBar{display:flex}
     <button class="mb-sq" id="modMin" type="button" aria-expanded="true" aria-controls="modList" aria-label="Minimize the mod bar">▾</button>
     <span class="mb-grip" aria-hidden="true">⠿</span>
     <span class="mb-k">Mods</span>
+    <!-- Six a match. Always on the head, folded or not: it is the one number
+         that decides whether a button is worth pressing at all. -->
+    <span class="mb-bud" id="modBudget" aria-live="polite"></span>
     <!-- What is left, for when the bar is folded away. -->
     <span class="mb-sum" id="modSum" hidden></span>
   </div>
@@ -1570,6 +1619,7 @@ function makeBoard() {
     ships: FLEET.map(f => ({ ...f, r: -1, c: -1, horiz: true, placed: false, hits: 0, sunk: false })),
     shots: new Uint8Array(SIZE * SIZE), recon: new Uint8Array(SIZE * SIZE), sweeps: [], occ: null,
     decoy: -1,              // cell holding our buoy, -1 for none
+    aegis: '',              // hull id under the interceptor's cover, '' for none
     news: freshNews(),      // what this board owes whoever is shooting at it
   };
 }
@@ -1605,6 +1655,30 @@ function resolveShot(board, r, c, mod) {
      into can never answer again (see the guard below), so it is inert from
      then on, which is the right outcome and costs no bookkeeping. */
   if (mod && mod.smite) return smiteAt(board, r, c);
+  /* THE INTERCEPTOR, and the three conditions on it, in the order they matter.
+
+     Only an ORDINARY round. A mod is not a missile — an Act of God is called
+     down rather than fired, a canister has no motor, a barrage is laid on
+     before the battery is — so there is nothing for a point-defence gun to
+     reach. `!mod` is the whole of that rule, and it is also what keeps this
+     from quietly blanking an Act of God, which has already been ruled above.
+
+     Only the hull it was laid on, and only while she is afloat.
+
+     And NOTHING IS WRITTEN. Not `shots`, not the hull's hit count, not news:
+     the round never reached the water, so the cell is still open water and
+     the shooter may fire on it again. That is the one fact here that cannot
+     be held back for a later ruling the way a buoy's lie can — a cell the
+     shooter believes spent while this board believes it open is a cell nobody
+     can ever fill in — so it goes out as an outcome of its own, on the ruling
+     for this very shot. See applyRemoteResult. */
+  if (!mod && board.aegis && !board.shots[i]) {
+    const guarded = shipAtCell(board, r, c);
+    if (guarded && guarded.id === board.aegis && !guarded.sunk) {
+      board.aegis = '';                  // one round, and the battery is out
+      return { result: 'intercept', aegis: true, ship: guarded };
+    }
+  }
   if (board.decoy === i && !board.shots[i]) {
     /* A buoy only ever answers for EMPTY water, and this is the line that
        guarantees it rather than assuming it. Answering for a cell that holds a
@@ -2503,6 +2577,34 @@ const Sound = (() => {
       osc({ type: 'square', f0: 240, dur: 0.3, gain: 0.018, attack: 0.006, pan });
       osc({ type: 'sine', f0: 523, dur: 0.3, gain: 0.05, attack: 0.004, t: 0.3, pan, send: 0.4 });
       osc({ type: 'sine', f0: 784, dur: 0.42, gain: 0.035, attack: 0.006, t: 0.38, pan, send: 0.5 });
+    },
+    /* ---------- the one defence that fires back ----------
+       Everything else on our own side of the field is quiet, because nothing
+       else on it is ordnance. The interceptor is: a short, hard launch off the
+       deck with no spool-up at all — a point-defence round is already spun up
+       or it is useless — and then a small, high, dry crack a long way above
+       the water, with no bass under it. That absence is the whole trick: a
+       warhead going off at sea level shakes the deck, and this one does not
+       reach it. */
+    aegisLaunch({ pan = 0 } = {}) {
+      nz({ type: 'highpass', f0: 1800, f1: 5200, dur: 0.22, gain: 0.2, attack: 0.004, pan, send: 0.2 });
+      osc({ type: 'sawtooth', f0: 320, f1: 1500, dur: 0.3, gain: 0.05, attack: 0.012, pan });
+      osc({ type: 'square', f0: 1760, f1: 3520, dur: 0.26, gain: 0.016, attack: 0.008, t: 0.02, pan, send: 0.3 });
+      // the rail letting go
+      nz({ type: 'bandpass', f0: 2600, Q: 6, dur: 0.04, gain: 0.07, attack: 0.001, pan });
+    },
+    /** The kill, overhead. Bright, short, and nothing underneath it. */
+    aegisKill({ pan = 0 } = {}) {
+      nz({ type: 'highpass', f0: 2600, f1: 900, dur: 0.3, gain: 0.3, attack: 0.001, drive: 1.6, pan, send: 0.4 });
+      nz({ type: 'bandpass', f0: 1400, Q: 1.2, dur: 0.18, gain: 0.16, attack: 0.001, pan, send: 0.3 });
+      // a thin ring where a warhead would have had a thump
+      osc({ type: 'sine', f0: 1568, dur: 0.4, gain: 0.03, attack: 0.003, t: 0.02, pan, send: 0.55 });
+      osc({ type: 'sine', f0: 2349, dur: 0.26, gain: 0.018, attack: 0.003, t: 0.02, pan, send: 0.5 });
+      // fragments, spread wide and gone
+      for (let i = 0; i < 6; i++) {
+        nz({ type: 'bandpass', f0: 2200 + Math.random() * 2600, Q: 3.4, dur: 0.07, gain: 0.035,
+          attack: 0.001, t: 0.05 + i * 0.038 + Math.random() * 0.02, pan: pan + (Math.random() - 0.5) * 0.8, send: 0.35 });
+      }
     },
     /** Moorings slipped: chain through the hawse, then screws biting. */
     moorings({ pan = 0 } = {}) {
@@ -3567,6 +3669,27 @@ const OWN_EFFECTS = {
     },
     tells: 'patch',
   },
+  /* A close-in battery laid on ONE of our own hulls until our next turn. It
+     answers exactly once, and only an ORDINARY round: see resolveShot.
+
+     It is the only defence here that leaves the water unchanged, and that is
+     why it is the only one with no `tells`. The round never reached the sea,
+     so the cell it was aimed at is NOT spent — and that fact cannot wait for
+     the next ruling the way a buoy's lie can, because a cell the shooter
+     believes is spent while we believe it is open is a cell nobody can ever
+     fill in. So it rides out on the ruling for the very shot it answered,
+     as an outcome of its own. */
+  aegis: {
+    target: 'own-ship',
+    pick(t) {
+      const s = shipAtCell(G.player, t.r, t.c);
+      if (!s) return 'Click one of our own hulls.';
+      if (s.sunk) return `The ${s.name} is gone. There is nothing left to cover.`;
+      if (G.player.aegis === s.id) return `The ${s.name} is already under the battery.`;
+      if (G.player.aegis) return 'The battery is already laid on another hull.';
+      return '';
+    },
+  },
   /* A hull that has not been touched slips its moorings and moves. The other
      end is never told where — only that a hull moved, so their own recon has
      to be written off rather than quietly lying to them. */
@@ -3590,10 +3713,15 @@ const Mods = (() => {
     if (defs.has(def.id)) throw new Error(`duplicate mod id: ${def.id}`);
     const d = Object.assign({
       name: def.id, icon: '◆', uses: 1, aim: 'cell', strikes: false, smite: false, window: 'any', report: 'map', blurb: '', tip: '',
-      side: 'enemy', cost: 'turn', effect: null,
+      side: 'enemy', cost: 'turn', effect: null, budget: true, queues: 0, flight: 'canister',
     }, def);
     d.uses = Math.max(1, Math.min(9, Math.floor(d.uses) || 1));
+    /* Out of the six a commander gets, unless it says otherwise in so many
+       words. Opt-in would be the wrong default: a mod that forgot to declare
+       itself would quietly be free. */
+    d.budget = d.budget !== false;
     if (d.aim !== 'cell' && d.aim !== 'line') d.aim = 'cell';
+    if (d.flight !== 'rocket') d.flight = 'canister';
     if (d.report !== 'map' && d.report !== 'count' && d.report !== 'none') d.report = 'map';
     if (d.side !== 'own' && d.side !== 'enemy') d.side = 'enemy';
     if (d.cost !== 'free' && d.cost !== 'turn') d.cost = 'turn';
@@ -3603,6 +3731,13 @@ const Mods = (() => {
        asking for it on our own grid is meaningless. */
     d.smite = !!d.smite && d.side === 'enemy';
     if (d.smite) d.strikes = true;
+    /* A queue holds back cells of a strike's own footprint and fires them, one
+       a turn, as ordinary rounds. So it is meaningless without a strike to
+       hold cells back from, and meaningless on our own water, where there is
+       nothing to fire at: in both cases the field is simply dropped rather
+       than treated as an error, exactly as `smite` is above. */
+    d.queues = Math.max(0, Math.min(8, Math.floor(d.queues) || 0));
+    if (!d.strikes || d.side !== 'enemy') d.queues = 0;
     /* An enemy-side mod describes the cells it covers; an own-side mod names a
        verb the host knows how to perform on our own water, and the targeting
        rules come with the verb, because those rules ARE the verb. */
@@ -3621,6 +3756,27 @@ const Mods = (() => {
   };
 })();
 
+/**
+ * SIX MODS A MATCH, each commander. The loadout deliberately holds more uses
+ * than that — eight, across the eight mods — and the gap is the point: the bar
+ * stops being a checklist to work through and becomes a hand to choose from.
+ *
+ * A mod may declare `budget: false` to sit outside the six, and exactly one
+ * does. See mods/rolling-thunder.js for why that is earned rather than given.
+ *
+ * WHAT CAN AND CANNOT BE ENFORCED ACROSS THE RELAY, stated plainly. Our own
+ * side is enforced completely, because every door a mod can be spent through
+ * is in this file. The opponent's is enforced for every mod aimed at OUR water
+ * — the defender rules on those, and counts them — and cannot be enforced at
+ * all for the ones they aim at their own, because a defensive mod deliberately
+ * sends nothing when it is spent. That is the same trust the game already
+ * places in the other client for its own three defences, and the same trade
+ * the rules file already documents: nobody can READ the other board, which is
+ * the cheat that actually ruins a game.
+ */
+const MOD_BUDGET = 6;
+/** Does this one come out of the six? */
+const modCosted = def => !!def && def.budget !== false;
 /** Live mod state for this device and this match. */
 const MX = {
   want: false,        // this device's preference, from the lobby toggle
@@ -3629,9 +3785,29 @@ const MX = {
   err: null,          // why it did not, if it did not
   mine: {},           // mod id -> uses left, mine
   theirs: {},         // mod id -> uses left, the opponent's (we enforce this)
+  used: 0,            // ours spent against MOD_BUDGET
+  theirUsed: 0,       // theirs, as far as we are entitled to see them
   armed: null,        // mod id waiting for a target
   axis: 'row',        // which way a line-aimed mod is dragged
+  queue: [],          // cells a queueing mod has still to fire, in order
+  queueOf: '',        // which mod laid that queue
+  aegisHeld: '',      // a restored battery, waiting out the replay — see loadOwn
 };
+const budgetLeft = () => Math.max(0, MOD_BUDGET - MX.used);
+/**
+ * Spend one against the budget. Called at every site that decrements a use,
+ * and nowhere else — a counter kept anywhere but beside the thing it counts
+ * drifts away from it.
+ */
+function spendBudget(def, theirs) {
+  if (!modCosted(def)) return;
+  if (theirs) { MX.theirUsed++; return; }
+  MX.used++;
+  /* Written through immediately. Our own total is the one number here that a
+     refresh cannot re-derive: own-side mods leave no move in the log, so the
+     log can restore what the OPPONENT has spent but never what we have. */
+  saveOwn();
+}
 /** Everything a mod file is given. Deliberately small, and all of it pure. */
 const MOD_API = { SIZE, ROWS, inB, idx, rc, coordName };
 
@@ -3705,9 +3881,13 @@ function renderModsInfo() {
     return;
   }
   const live = modsLive();
+  const free = Mods.all.filter(d => !modCosted(d)).map(d => d.name);
+  const costed = Mods.all.reduce((a, d) => a + (modCosted(d) ? d.uses : 0), 0);
+  const six = `SIX mods a match, each commander — ${costed} of the uses in the rack count against that, so ${Math.max(0, costed - MOD_BUDGET)} of them stay in it.`
+    + (free.length ? ` ${free.join(' and ')} ${free.length > 1 ? 'do' : 'does'} not count against the six.` : '');
   lede.textContent = live
-    ? 'Your loadout for this match. Both commanders carry the same one.'
-    : `${Mods.count} available. Switch them on in the lobby, beside your commander name — the host’s choice settles it for a battle room, and your own for a match against the Admiral.`;
+    ? `Your loadout for this match. Both commanders carry the same one. ${six} ${budgetLeft()} left.`
+    : `${Mods.count} available. ${six} Switch them on in the lobby, beside your commander name — the host’s choice settles it for a battle room, and your own for a match against the Admiral.`;
   for (const d of Mods.all) {
     const own = d.side === 'own';
     const row = document.createElement('article');
@@ -3721,15 +3901,20 @@ function renderModsInfo() {
     tag(own ? 'our own grid' : 'enemy waters', own ? 'own' : '');
     tag(d.cost === 'free' ? 'free action' : 'costs your turn', d.cost === 'free' ? 'free' : '');
     tag(`${d.uses} per match`);
-    // The one thing about a mod that a count of uses cannot tell you.
+    // What a count of uses cannot tell you, in the order it bites.
+    if (!modCosted(d)) tag(`outside the ${MOD_BUDGET}`, 'free');
+    if (d.queues) tag(`${d.queues} more turns`, 'shut');
     if (d.window === 'opening') tag('opening salvo only', 'shut');
     if (live) tag(`${MX.mine[d.id] || 0} left`, 'left');
     const bl = document.createElement('p'); bl.className = 'mi-bl'; bl.textContent = d.blurb || '';
     const use = document.createElement('p'); use.className = 'mi-use';
     use.textContent = own
-      ? (d.effect === 'reposition' ? 'Arm it, click the hull, then click her new bow cell. R swings her round.' : 'Arm it, then click the cell on Friendly Fleet.')
+      ? (d.effect === 'reposition' ? 'Arm it, click the hull, then click her new bow cell. R swings her round.'
+        : d.effect === 'aegis' ? 'Arm it, then click any cell of the hull you want covered. It lapses when your next turn begins, whether or not anything was fired at her.'
+          : 'Arm it, then click the cell on Friendly Fleet.')
       : `Arm it, then click a cell on Enemy Waters.${d.aim === 'line' ? ' R swings between a row and a column.' : ''}`
-        + (d.window === 'opening' ? ' It has to be your first round of the match: the window shuts the moment anything has been fired into their water.' : '');
+        + (d.window === 'opening' ? ' It has to be your first round of the match: the window shuts the moment anything has been fired into their water.' : '')
+        + (d.queues ? ` Once it is away, the next ${d.queues} turns belong to it: each one fires the next cell of the line for you, and nothing else can be armed or clicked across the water until they have all fallen.` : '');
     body.append(hd, bl, use);
     row.append(ic, body);
     list.appendChild(row);
@@ -3745,6 +3930,8 @@ function resetMods() {
   MX.mine = {}; MX.theirs = {};
   for (const d of Mods.all) { MX.mine[d.id] = d.uses; MX.theirs[d.id] = d.uses; }
   MX.armed = null; MX.axis = 'row';
+  MX.used = 0; MX.theirUsed = 0; MX.aegisHeld = '';
+  thunderStop();
   OWN.ship = null; OWN.horiz = true;
   document.body.classList.remove('armed');
   hideNudge();
@@ -3791,46 +3978,85 @@ function renderModBar() {
       list.appendChild(b);
     });
   }
+  const bud = budgetLeft(), held = thunderLeft();
   for (const d of Mods.all) {
     const b = list.querySelector(`[data-mod="${d.id}"]`); if (!b) continue;
     const left = MX.mine[d.id] || 0, armed = MX.armed === d.id, shut = !modWindowOpen(d);
+    /* THREE ways a button can be unusable, and they are not the same thing, so
+       they do not look the same.
+
+       `out` — expended, or priced out of the six. Nothing will bring it back
+       this match, and a merely dimmed button does not say that: it says "not
+       now" when the truth is "not again". So it goes reddish and struck
+       through — see .mod-btn.out.
+
+       `shut` — still carried, still counted, and out of time. The amber-struck
+       state it has always had.
+
+       And ordinary disabled, which is just "wait your turn". */
+    const spent = left <= 0, priced = !spent && modCosted(d) && bud <= 0;
+    const out = spent || priced;
+    const held2 = !out && !shut && d.side === 'enemy' && held > 0;
     b.setAttribute('aria-pressed', String(armed));
-    b.disabled = !left || shut || G.busy || G.turn !== 'player';
-    // A mod whose window has closed is still carried and still counted; it just
-    // cannot be fired. Saying so is the difference between a dead button and a
-    // button that looks broken.
-    b.classList.toggle('shut', shut && left > 0);
+    b.disabled = out || shut || held2 || G.busy || G.turn !== 'player';
+    b.classList.toggle('out', out);
+    b.classList.toggle('shut', shut && !out);
     // Both of these say the same thing the pips do, for anyone who would
     // rather read it than count dots.
-    const uses = shut && left > 0 ? 'window closed' : `${left} of ${d.uses} left`;
+    const uses = spent ? 'expended' : priced ? 'no budget' : shut ? 'window closed' : `${left} of ${d.uses} left`;
     b.setAttribute('aria-label', `${d.name} — ${uses}${armed ? ', armed' : ''}. Press ${(Mods.all.indexOf(d) + 1)} to arm.`);
-    b.title = shut && left > 0
-      ? `${d.name} — the opening salvo only, and that has gone`
-      : `${d.name} — ${uses} · press ${Mods.all.indexOf(d) + 1}`;
+    b.title = spent ? `${d.name} — expended, and nothing brings it back`
+      : priced ? `${d.name} — carried, but all six mods of the match are gone`
+        : shut ? `${d.name} — the opening salvo only, and that has gone`
+          : held2 ? `${d.name} — the barrage has this turn`
+            : `${d.name} — ${uses} · press ${Mods.all.indexOf(d) + 1}`;
     const lbl = b.querySelector('.ml'); if (lbl) lbl.textContent = uses;
     const pips = b.querySelector('.mu');
     if (pips.childElementCount !== d.uses) { pips.textContent = ''; for (let k = 0; k < d.uses; k++) pips.appendChild(document.createElement('i')); }
     [...pips.children].forEach((el, k) => el.classList.toggle('spent', k >= left));
   }
+  /* The six. Drawn on the head rather than folded into the hint, because it
+     governs every button beside it: a bar that says "1 of 1 left" on eight
+     mods while only two of them can still be spent is a bar that lies. */
+  const budEl = $('#modBudget');
+  if (budEl) {
+    budEl.textContent = `${bud}/${MOD_BUDGET}`;
+    const free = Mods.all.filter(d => !modCosted(d)).map(d => d.name);
+    budEl.title = bud
+      ? `${bud} of ${MOD_BUDGET} mods left this match${free.length ? ` · ${free.join(' and ')} ${free.length > 1 ? 'do' : 'does'} not count` : ''}`
+      : `All ${MOD_BUDGET} mods spent${free.length ? ` · ${free.join(' and ')} still ${free.length > 1 ? 'do' : 'does'} not count` : ''}`;
+    budEl.setAttribute('aria-label', `${bud} of ${MOD_BUDGET} mods left this match`);
+    budEl.classList.toggle('low', bud > 0 && bud <= 2);
+    budEl.classList.toggle('none', bud <= 0);
+  }
   const def = MX.armed ? Mods.get(MX.armed) : null;
   const where = def && def.side === 'own'
     ? (def.effect === 'reposition' && OWN.ship ? 'Click her new bow cell · R to swing.' : 'Click Friendly Fleet.')
     : 'Click Enemy Waters.';
+  /* The barrage outranks the idle line, because while it is running the idle
+     line would be an invitation to do something the game is about to refuse. */
+  const tq = held ? Mods.get(MX.queueOf) : null;
   $('#modHint').textContent = def
     ? `${def.name} armed — ${def.tip}. ${where}`
-    : (G.turn === 'player' && !G.busy ? 'Arm one, or fire as normal.' : '');
+    : held
+      ? `${tq ? tq.name : 'Barrage'} has the next ${held} turn${held > 1 ? 's' : ''} — ${coordName(...rc(MX.queue[0]))} next. It fires itself.`
+      : (G.turn === 'player' && !G.busy ? 'Arm one, or fire as normal.' : '');
   // Folded away, the bar still has to say what is left, or minimizing it would
   // mean losing track of the loadout rather than just tidying it.
   const sum = $('#modSum');
   if (sum) {
     // What is still usable, not merely still carried: a mod whose window has
     // shut is spent in every sense that matters to a folded tally.
-    const left = Mods.all.filter(d => (MX.mine[d.id] || 0) > 0 && modWindowOpen(d));
+    const left = Mods.all.filter(d => (MX.mine[d.id] || 0) > 0 && modWindowOpen(d)
+      && (!modCosted(d) || bud > 0));
     sum.hidden = !modMin;
-    sum.textContent = left.length
+    const barrage = held ? `${(Mods.get(MX.queueOf) || { icon: '☰' }).icon}${held}` : '';
+    sum.textContent = [barrage, left.length
       ? left.map(d => `${d.icon}${(MX.mine[d.id] || 0) > 1 ? '×' + MX.mine[d.id] : ''}`).join(' ')
-      : 'all spent';
-    sum.title = left.length ? left.map(d => `${d.name} ×${MX.mine[d.id]}`).join(' · ') : 'Every mod spent.';
+      : 'all spent'].filter(Boolean).join(' · ');
+    sum.title = [held ? `${(Mods.get(MX.queueOf) || {}).name || 'Barrage'}: ${held} still to fall` : '',
+      left.length ? left.map(d => `${d.name} ×${MX.mine[d.id]}`).join(' · ') : 'Nothing left that can still be spent.',
+    ].filter(Boolean).join(' · ');
   }
   // The armed class dims the ordinary pointer; a folded bar can never be armed.
   document.body.classList.toggle('armed', !!def);
@@ -3938,6 +4164,105 @@ function offerOpening(delay = 2400) {
   }, Math.max(0, delay));
 }
 
+/* ---------- the rolling barrage ----------
+   Five cells chosen in one decision: the first goes now, and the other four
+   fall one per turn over the next four turns.
+
+   Every one of those four is an ORDINARY round, and that single choice is why
+   none of this reaches the network layer, the rules file or the move log. A
+   queued shot goes out through the same sendShot as a shot somebody clicked,
+   carries no extra field, and is ruled on by exactly the same code at the
+   other end — which also means an opponent on an older build sees nothing
+   unusual at all. The only thing that is ours to remember is WHICH cells are
+   still owed, and that lives on this device beside the defensive mods, for the
+   same reason they do: it never crossed the relay.
+   ---------------------------------------------------------------------- */
+let thunderT = 0;
+const thunderLeft = () => (MX.queue ? MX.queue.length : 0);
+/** Lay the queue: the footprint, less the cell that is being fired right now. */
+function thunderArm(def, t) {
+  const head = idx(t.r, t.c);
+  MX.queue = modFootprint(def, t).filter(i => i !== head).slice(0, def.queues);
+  MX.queueOf = MX.queue.length ? def.id : '';
+  saveOwn();
+}
+/** Drop the timer and the queue both. Used by resetMods and by a lost match. */
+function thunderStop() {
+  if (thunderT) { clearTimeout(thunderT); thunderT = 0; }
+  MX.queue = []; MX.queueOf = '';
+}
+/**
+ * Cells the barrage still owes that have since been spent — by its own earlier
+ * rounds landing on a hull that then sank, or by a cell we fired into some
+ * other way. A round cannot be fired into spent water, so they come out.
+ */
+function thunderTrim() {
+  if (!thunderLeft()) return;
+  MX.queue = MX.queue.filter(i => !G.enemy.shots[i]);
+  if (!MX.queue.length) MX.queueOf = '';
+}
+/**
+ * Our turn has come round. If the barrage owns it, it fires itself — after a
+ * beat, so the round reads as the barrage arriving rather than as the interface
+ * stealing the click.
+ */
+function thunderTick(delay = 1150) {
+  if (thunderT) { clearTimeout(thunderT); thunderT = 0; }
+  thunderTrim();
+  if (!modsLive() || !thunderLeft()) { renderModBar(); return; }
+  const tok = G.token;
+  renderModBar();
+  thunderT = setTimeout(async () => {
+    thunderT = 0;
+    if (tok !== G.token || G.phase !== 'battle' || G.turn !== 'player' || G.busy) return;
+    thunderTrim();
+    if (!thunderLeft()) { renderModBar(); return; }
+    const def = Mods.get(MX.queueOf);
+    /* Taken off the queue BEFORE the shot, not after. soloFire does not return
+       until the Admiral has answered — and the Admiral answering is what calls
+       this function again — so a cell still sitting at the head of the queue at
+       that moment would be fired twice. It goes back on if the shot was never
+       taken at all. */
+    const i = MX.queue.shift(); saveOwn();
+    const [r, c] = rc(i), n = thunderLeft();
+    log(`${def ? def.name : 'Barrage'} — ${coordName(r, c)} is next on the list${n ? `, ${n} still to fall` : ', and the last of them'}.`, 'p');
+    renderModBar();
+    const fired = G.mode === 'pvp' ? await pvpFire(r, c) : await soloFire(r, c);
+    if (tok !== G.token) return;
+    if (!fired && !G.enemy.shots[i]) {
+      MX.queue.unshift(i); saveOwn();
+      log(`${def ? def.name : 'The barrage'} could not put that round away — holding, and trying again.`, 'sys');
+      thunderTick(2600);
+    }
+  }, Math.max(0, delay));
+}
+
+/* ---------- the interceptor's cover lapsing ----------
+   "Until your next turn" is read as a moment rather than counted in rounds,
+   and deliberately: a turn in which nothing was fired at the covered hull is
+   still a turn the battery stood through. It is also the only reading that
+   behaves the same in both game modes and through a sweep, a mod that fires
+   nothing, and a reconnect.
+   ---------------------------------------------------------------------- */
+function aegisLapse() {
+  if (!G.player || !G.player.aegis) return;
+  const s = G.player.ships.find(x => x.id === G.player.aegis);
+  G.player.aegis = '';
+  if (R && R.aegisMark) R.aegisMark([]);
+  log(`${s ? `The ${s.name}` : 'The hull'} is out from under the Aegis battery — it has stood down.`, 'sys');
+  saveOwn(); renderRoster();
+}
+/**
+ * Our turn begins. Exactly two things are owed at that moment, and they are
+ * owed on every path that reaches it — the Admiral finishing, an opponent's
+ * ruling playing out, a sweep over our own water handing the turn back, and a
+ * reconnect that lands on our move.
+ */
+function ourTurnBegins() {
+  aegisLapse();
+  thunderTick();
+}
+
 /* ---------- arming ---------- */
 function armMod(id) {
   if (!modsLive()) return;
@@ -3945,7 +4270,15 @@ function armMod(id) {
   if (MX.armed === id) return disarmMod();
   if (G.busy || G.turn !== 'player') { Sound.play('error'); log('Stand by — the salvo on the board has to resolve first.', 'sys'); return; }
   if (!(MX.mine[id] > 0)) { Sound.play('error'); log(`No ${def.name} left — one loadout per match.`, 'sys'); return; }
+  if (modCosted(def) && budgetLeft() <= 0) { Sound.play('error'); log(`Six mods a match, and all six are gone. ${def.name} stays in the rack.`, 'sys'); return; }
   if (!modWindowOpen(def)) { Sound.play('error'); log(`${def.name} can only be called down before the first round goes into their water. That moment has gone.`, 'sys'); return; }
+  /* The barrage owns this turn, and what it owns is the shot across the water.
+     A defence on our own grid costs no turn, so it is never in its way. */
+  if (def.side === 'enemy' && thunderLeft()) {
+    Sound.play('error');
+    log(`${(Mods.get(MX.queueOf) || def).name} has this turn — ${thunderLeft()} round${thunderLeft() > 1 ? 's' : ''} of it still to fall. Nothing else fires until they have.`, 'sys');
+    return;
+  }
   MX.armed = id;
   hideNudge();                                  // offered, taken; it has said its piece
   OWN.ship = null; OWN.horiz = true;
@@ -4111,6 +4444,13 @@ function noteOppMod(def, t) {
   if (def.smite) {
     log(`${who} has called down ${def.name} on ${coordName(t.r, t.c)} — one guess, before a round had gone into our water.`, 'e');
     announce(`Enemy ${def.name}`);
+  } else if (def.queues) {
+    const where = t.axis === 'col' ? `column ${t.c + 1}` : `row ${ROWS[t.r]}`;
+    log(`${who} has laid a ${def.name} down ${where} — ${coordName(t.r, t.c)} is the first of it, and the rest is already assigned. There is nothing to read and nothing to do but take it.`, 'e');
+    announce(`Enemy ${def.name}`);
+  } else if (def.report === 'none') {
+    log(`${who} fired a ${def.name} at ${coordName(t.r, t.c)}. It reads nothing — the water is the whole of the answer.`, 'e');
+    announce(`Enemy ${def.name}`);
   } else if (def.report === 'count') {
     const where = t.axis === 'col' ? `column ${t.c + 1}` : `row ${ROWS[t.r]}`;
     log(`${who} dragged a sonar array down ${where} of our water. They have a count now, not a bearing.`, 'e');
@@ -4203,7 +4543,10 @@ function shotFx(mod, o) {
      not go down the finishing-strike cinematic even when it is the round that
      empties a hull. It is checked first for exactly that reason. */
   if (mod && mod.smite && R.judgment) return R.judgment({ ...o, mod: mod.id });
-  if (mod && mod.strikes && R.modStrike) return R.modStrike({ ...o, mod: mod.id });
+  /* A mod that strikes gets the canister — unless it says it flies. What a
+     barrage changes is WHICH cells are fired at, not how a round arrives, so
+     its rounds come off the rail like any other. */
+  if (mod && mod.strikes && mod.flight !== 'rocket' && R.modStrike) return R.modStrike({ ...o, mod: mod.id });
   return R.fire(o);
 }
 /**
@@ -4218,10 +4561,62 @@ function shotVoice(mod, pan, big) {
   // Nothing of ours is firing, so there is no motor to hear: what opens an Act
   // of God is the thing that sends it, and that is a bell and a held fifth.
   if (mod && mod.smite) Sound.play('judgment', { pan });
-  else if (mod && mod.strikes) Sound.play('reconDrop', { pan });
+  else if (mod && mod.strikes && mod.flight !== 'rocket') Sound.play('reconDrop', { pan });
   else if (SET.thrustSim) Sound.play('ignite', { pan, big });
   else Sound.play('launch', { big, pan });
 }
+/* ---------- an interception, from both ends ----------
+   Two functions rather than one, because the two ends of it have almost
+   nothing in common. The defender knows which hull answered and can launch the
+   interceptor off her deck; the shooter must never learn that, so on their
+   screen it comes up out of the enemy formation from a point that gives
+   nothing away — the same bargain the launch line for a hidden fleet already
+   makes. What they share is the burst and the one fact that matters: the cell
+   is still open water.
+   ---------------------------------------------------------------------- */
+/**
+ * OUR round, taken overhead by their battery. Nothing of theirs was touched
+ * and nothing goes on our chart, so all this does is show it and say it.
+ */
+async function showIntercepted(r, c, tok) {
+  const cn = coordName(r, c);
+  G.pending = null;
+  G.stats.shots++;                 // a round was expended, whatever it reached
+  updateStatsOnly(true);
+  setStatus(`Interceptor over ${cn} — our round is gone`, 'enemy');
+  log(`${cn}: a defensive missile came up out of their formation and took our round apart overhead. Nothing of theirs was touched — and ${cn} is still open water, so it can be fired on again.`, 'e');
+  if (R.intercept) await R.intercept({ target: 'enemy', r, c, from: [], label: cn });
+  else await sleep(700);
+  if (tok !== G.token) return;
+  callout('Intercepted', 'miss');
+  announce(`Our round was intercepted over ${cn}`);
+  setStatus(`${cn} still open — their battery is spent`, 'player');
+  updateStatsOnly();
+}
+/**
+ * THEIR round, taken overhead by ours. The one defence in the loadout that is
+ * announced at the moment it happens rather than confessed to afterwards.
+ */
+async function showIntercept(r, c, res, tok) {
+  const cn = coordName(r, c), s = res.ship;
+  const cells = s && s.placed
+    ? shipCells(s.r, s.c, s.len, s.horiz).filter(([rr, cc]) => inB(rr, cc)).map(([rr, cc]) => idx(rr, cc))
+    : [];
+  G.pending = null;
+  setStatus(`Interceptor away — ${cn}`, 'player');
+  log(`Inbound round on ${cn} — the ${s ? s.name : 'battery'} put an interceptor up and killed it overhead.`, 'p');
+  if (R.aegisMark) R.aegisMark([]);          // the battery answers once, and it has
+  if (R.intercept) await R.intercept({ target: 'player', r, c, from: cells, label: cn });
+  else await sleep(700);
+  if (tok !== G.token) return;
+  G.stats.saves += SCORE.aegisSave;
+  callout(`Intercepted  +${SCORE.aegisSave}`, 'hit');
+  log(`${cn} is untouched and still unspent — they are free to fire on it again, and our battery is out.`, 'p');
+  announce('Inbound round intercepted');
+  setStatus(`Round destroyed above ${cn}`, 'player');
+  updateStatsOnly(); saveOwn(); renderRoster();
+}
+
 /** Replay every mod reading onto a renderer that has just been built. */
 function repaintMods() {
   if (!R || G.phase === 'boot' || G.phase === 'lobby') return;
@@ -4235,6 +4630,13 @@ function repaintMods() {
   // Our own buoy, which only we can see. It wears a contact's glyph because
   // that is exactly what it is pretending to be.
   if (G.player.decoy >= 0 && R.reconMark) { const [r, c] = rc(G.player.decoy); R.reconMark('player', r, c, 'contact'); }
+  // And the battery, if it is still standing: a fresh renderer has no idea.
+  if (R.aegisMark) {
+    const s = G.player.aegis ? G.player.ships.find(x => x.id === G.player.aegis) : null;
+    R.aegisMark(s && s.placed && !s.sunk
+      ? shipCells(s.r, s.c, s.len, s.horiz).filter(([r, c]) => inB(r, c)).map(([r, c]) => idx(r, c))
+      : []);
+  }
 }
 
 /* =====================================================================
@@ -4268,7 +4670,28 @@ function saveOwn() {
      a round that landed on nothing cannot be read back off the board. Nor can
      `judged` — a cell an Act of God took looks exactly like a cell we shelled,
      and the difference between them is four hundred points. */
-  try { localStorage.setItem(ownKey(), JSON.stringify({ decoy: G.player.decoy, news: G.player.news, spent, ships, saves: G.stats.saves || 0, judged: G.stats.judged || 0 })); } catch (e) { /* ignore */ }
+  /* Three more that the move log cannot hold either, for the same reason the
+     rest of this is here — none of them ever crossed the relay.
+
+     `used` is our running total against the six. Own-side mods leave no move,
+     so the log can rebuild what the OPPONENT has spent and never what we have.
+
+     `queue` and `queueOf` are the rounds a barrage still owes. On the wire each
+     of those is an ordinary shot, which is exactly what makes the relay simple
+     and exactly what makes them unrecoverable from it: nothing in the log says
+     a round was assigned rather than chosen.
+
+     `aegis` is the hull under the battery. It is cover that lapses on our next
+     turn, so what this really stores is "the battery was still standing when
+     the page went away" — and loadOwn reads it back only onto a hull that can
+     still legally be covered. */
+  try {
+    localStorage.setItem(ownKey(), JSON.stringify({
+      decoy: G.player.decoy, aegis: G.player.aegis || '', news: G.player.news,
+      spent, ships, used: MX.used, queue: MX.queue || [], queueOf: MX.queueOf || '',
+      saves: G.stats.saves || 0, judged: G.stats.judged || 0,
+    }));
+  } catch (e) { /* ignore */ }
 }
 function loadOwn() {
   if (!MX.on) return;
@@ -4295,10 +4718,45 @@ function loadOwn() {
     const [dr, dc] = rc(s.decoy);
     if (!G.player.shots[s.decoy] && !shipAtCell(G.player, dr, dc)) G.player.decoy = s.decoy;
   }
+  /* THE BATTERY IS HELD BACK, and this is the one piece of restored state that
+     must not go straight onto the board.
+
+     What follows loadOwn on a reconnect is replayMoves, which re-rules every
+     shot the opponent ever fired against our real fleet. A battery laid on at
+     the twentieth round would answer the third one — a round they were told
+     long ago was a hit — and our board would then hold that cell unspent while
+     theirs holds it spent. A cell marked spent on one side and open on the
+     other is a cell nobody can ever fill in, and the hull under it could never
+     be sunk. The buoy survives the same replay because it is a cell rather
+     than a hull and loadOwn already refuses to put it on spent water; cover
+     over a hull has no such test available to it.
+
+     So it waits here, and aegisRestore() puts it up once the replay has
+     finished with the past. */
+  MX.aegisHeld = typeof s.aegis === 'string' ? s.aegis : '';
   if (Number.isFinite(s.saves) && s.saves >= 0) G.stats.saves = Math.floor(s.saves);
   if (Number.isFinite(s.judged) && s.judged >= 0) G.stats.judged = Math.min(Math.floor(s.judged), 17);
+  if (Number.isFinite(s.used) && s.used >= 0) MX.used = Math.min(Math.floor(s.used), MOD_BUDGET);
+  // The barrage's remaining cells, onto water that is still worth firing into.
+  if (Array.isArray(s.queue) && typeof s.queueOf === 'string' && Mods.get(s.queueOf)) {
+    MX.queue = s.queue.filter(i => Number.isInteger(i) && i >= 0 && i < SIZE * SIZE && !G.enemy.shots[i]).slice(0, 8);
+    MX.queueOf = MX.queue.length ? s.queueOf : '';
+  }
   const n = newsFrom(s.news); if (n) G.player.news = n;
   for (const d of Mods.all) if (d.side === 'own' && Number.isInteger(s.spent && s.spent[d.id])) MX.mine[d.id] = clamp(s.spent[d.id], 0, d.uses);
+}
+/**
+ * Put the held battery up, now that the replay has stopped re-ruling the past.
+ * Called once, straight after replayMoves — and it still checks rather than
+ * trusts: the replay may have sunk the very hull it was covering.
+ */
+function aegisRestore() {
+  const id = MX.aegisHeld; MX.aegisHeld = '';
+  if (!MX.on || !id) return;
+  const s = G.player.ships.find(x => x.id === id);
+  if (!s || !s.placed || s.sunk) { saveOwn(); return; }
+  G.player.aegis = s.id;
+  log(`The Aegis battery is still laid on the ${s.name} — it was standing when the link dropped, and it stands until your next turn.`, 'sys');
 }
 function clearOwn() { try { localStorage.removeItem(ownKey()); } catch (e) { /* ignore */ } }
 
@@ -4327,6 +4785,12 @@ function ownCheck(def, r, c) {
 }
 /** Every cell the pointer is promising to touch. */
 function ownCells(def, r, c) {
+  // The battery covers a HULL, so the pointer has to promise the hull.
+  if (def.effect === 'aegis') {
+    const s = shipAtCell(G.player, r, c);
+    if (!s) return [idx(r, c)];
+    return shipCells(s.r, s.c, s.len, s.horiz).filter(([rr, cc]) => inB(rr, cc)).map(([rr, cc]) => idx(rr, cc));
+  }
   if (def.effect === 'reposition') {
     const s = OWN.ship ? G.player.ships.find(x => x.id === OWN.ship) : shipAtCell(G.player, r, c);
     if (!s) return [idx(r, c)];
@@ -4360,6 +4824,11 @@ function performOwn(board, def, t) {
     const s = patchCell(board, idx(t.r, t.c));
     if (!s) return null;
     info = { at: coordName(t.r, t.c), ship: s.name };
+  } else if (def.effect === 'aegis') {
+    const s = shipAtCell(board, t.r, t.c);
+    if (!s || s.sunk || board.aegis) return null;
+    board.aegis = s.id;
+    info = { ship: s.name, at: coordName(t.r, t.c) };
   } else if (def.effect === 'reposition') {
     const m = moveHull(board, t.id, t.r, t.c, t.horiz);
     if (!m) return null;
@@ -4374,6 +4843,7 @@ function performOwn(board, def, t) {
 function useOwnMod(def, r, c) {
   if (!modsLive() || G.busy) { Sound.play('error'); return false; }
   if (!(MX.mine[def.id] > 0)) { Sound.play('error'); log(`No ${def.name} left.`, 'sys'); return false; }
+  if (modCosted(def) && budgetLeft() <= 0) { Sound.play('error'); log('Six mods a match, and all six are gone.', 'sys'); return false; }
   // Scuttle's first click only picks the hull up; nothing has happened yet.
   if (def.effect === 'reposition' && !OWN.ship) {
     const chk = ownCheck(def, r, c);
@@ -4390,6 +4860,7 @@ function useOwnMod(def, r, c) {
   const done = performOwn(G.player, def, { r, c, id: OWN.ship, horiz: OWN.horiz });
   if (!done) { Sound.play('error'); log('That could not be done.', 'sys'); return false; }
   MX.mine[def.id] = Math.max(0, MX.mine[def.id] - 1);
+  spendBudget(def);
   // A patch takes a hit back off the board, so the board can no longer be read
   // for it either. Credited here, once, at the moment it happens.
   if (def.effect === 'repair') G.stats.saves += SCORE.patchSave;
@@ -4398,6 +4869,9 @@ function useOwnMod(def, r, c) {
   // Show the result on our own board straight away.
   if (def.effect === 'decoy' && R.reconMark) R.reconMark('player', r, c, 'contact');
   if (def.effect === 'repair' && R.unmark) R.unmark('player', r, c);
+  /* The battery going live, shown on the hull it is laid on rather than only
+     said: a defence nobody can see is a defence nobody will trust. */
+  if (def.effect === 'aegis' && R.aegisMark) R.aegisMark(ownCells(def, r, c));
   /* No relay write for the new position. The room's copy of our fleet is
      sealed once we commit it, and unsealing it to allow this would also let a
      commander re-deploy after seeing where the shots are landing. saveOwn()
@@ -4435,6 +4909,8 @@ function fireMod(r, c) {
   if (G.busy) { Sound.play('error'); log('Stand by — the previous salvo is still resolving.', 'sys'); return false; }
   if (G.turn !== 'player') { Sound.play('error'); log('Not your turn.', 'sys'); return false; }
   if (!(MX.mine[def.id] > 0)) { Sound.play('error'); log(`No ${def.name} left.`, 'sys'); return false; }
+  if (modCosted(def) && budgetLeft() <= 0) { Sound.play('error'); log(`Six mods a match, and all six are gone.`, 'sys'); return false; }
+  if (thunderLeft()) { Sound.play('error'); log('The barrage has this turn — nothing else fires until it has finished.', 'sys'); return false; }
   const t = modTarget(r, c);
   const chk = modLegal(def, t);
   if (!chk.ok) { Sound.play('error'); log(chk.why, 'sys'); return false; }
@@ -4443,6 +4919,9 @@ function fireMod(r, c) {
 /** Solo: we hold the enemy board, so we are our own authority. */
 async function soloModFire(def, t) {
   MX.mine[def.id]--;
+  spendBudget(def);
+  // The rest of the barrage, laid on now and fired a round a turn from here.
+  if (def.queues) thunderArm(def, t);
   MX.armed = null; document.body.classList.remove('armed');
   if (R.clearAim) R.clearAim();
   renderModBar();
@@ -4481,7 +4960,7 @@ async function runSweep(def, t, info, side) {
   if (mine) applyModInfo(def, t, info);
   await sleep(mine ? 480 : 300);
   if (tok !== G.token) return true;
-  if (!mine) { G.turn = 'player'; G.busy = false; updateHUD(); renderModBar(); return true; }
+  if (!mine) { G.turn = 'player'; G.busy = false; updateHUD(); renderModBar(); ourTurnBegins(); return true; }
   G.turn = 'ai'; updateHUD(); renderModBar();
   if (G.mode === 'pvp') {
     G.busy = false;
@@ -4604,7 +5083,7 @@ function startBattle() {
   // the same loadout: a mod the player has is a mod the player can meet.
   MX.on = MX.want && modsAvailable();
   resetMods();
-  if (MX.on) for (const d of Mods.all) G.ai.mods[d.id] = d.uses;
+  if (MX.on) { for (const d of Mods.all) G.ai.mods[d.id] = d.uses; G.ai.used = 0; }
   Object.assign(G, { phase: 'battle', turn: 'player', busy: false, hoverCell: null });
   R.clearGhost(); R.setupEnemy(G.enemy);
   if (SET.autoCollapse) setPanelCollapsed('fleetPanel', true);
@@ -4612,7 +5091,11 @@ function startBattle() {
   const doctrine = G.aiChoice === 'random' ? 'Enemy doctrine: classified' : 'Enemy doctrine: ' + AI_PROFILES[G.profile];
   banner('Battle Stations', doctrine, 'player');
   log(`Battle stations! ${doctrine}.`, 'sys');
-  if (MX.on) log(`Mods active — ${Mods.all.map(d => `${d.name} ×${d.uses}`).join(', ')}. The Admiral carries the same.`, 'sys');
+  if (MX.on) {
+    log(`Mods active — ${Mods.all.map(d => `${d.name} ×${d.uses}`).join(', ')}. The Admiral carries the same.`, 'sys');
+    const free = Mods.all.filter(d => !modCosted(d)).map(d => d.name);
+    log(`Six mods a match, each side — the rack holds more than six, so choose. ${free.length ? `${free.join(' and ')} ${free.length > 1 ? 'do' : 'does'} not count against them.` : ''}`, 'sys');
+  }
   Sound.play('ready');
   if (R && R.heloVisit) R.heloVisit(G.player);
   offerOpening();
@@ -4649,6 +5132,16 @@ function escortWatch(board) {
 function playerFire(r, c) {
   // An armed mod takes the click; otherwise it is an ordinary round.
   if (modsLive() && MX.armed) return fireMod(r, c);
+  /* ...unless a barrage already owns this turn. Its next round was chosen four
+     turns ago and replaces the shot being clicked for now, which is the trade
+     the mod makes — so the click is refused rather than redirected, because
+     silently firing somewhere else would be worse than firing nowhere. */
+  if (modsLive() && thunderLeft() && G.turn === 'player') {
+    const def = Mods.get(MX.queueOf), n = thunderLeft();
+    Sound.play('error');
+    log(`${def ? def.name : 'The barrage'} has this turn — ${n} round${n > 1 ? 's' : ''} still to fall, and ${n > 1 ? 'they fire' : 'it fires'} without you. ${coordName(...rc(MX.queue[0]))} is next.`, 'sys');
+    return false;
+  }
   return G.mode === 'pvp' ? pvpFire(r, c) : soloFire(r, c);
 }
 /**
@@ -4668,6 +5161,18 @@ async function soloFire(r, c, mod, modInfo) {
   // the same one-shot delay a PvP ruling imposes, for the same reason.
   takeNewsFrom(takeNews(G.enemy));
   const res = resolveShot(G.enemy, r, c, mod);
+  /* Shot down over their fleet. Nothing of theirs was touched, this cell is
+     still unspent, and the turn passes — so it short-circuits the whole of the
+     ordinary path rather than threading an exception through it. */
+  if (res.result === 'intercept') {
+    await showIntercepted(r, c, tok);
+    if (tok !== G.token) return true;
+    await sleep(520); if (tok !== G.token) return true;
+    G.turn = 'ai'; updateHUD();
+    await sleep(650); if (tok !== G.token) return true;
+    await aiTurn(tok);
+    return true;
+  }
   const hit = res.result !== 'miss';
   G.stats.shots++; if (hit) G.stats.hits++;
   creditJudged(mod, res);
@@ -4714,11 +5219,24 @@ async function soloFire(r, c, mod, modInfo) {
  * AI's own and reads only a mod's declared shape; this end just resolves it
  * against our board, because we are the only machine that holds it.
  */
+/** The Admiral's share of the same six. Its counter lives on its own object. */
+const aiBudgetLeft = () => Math.max(0, MOD_BUDGET - (G.ai ? G.ai.used || 0 : 0));
+function aiSpendMod(def) {
+  if (!G.ai) return;
+  G.ai.mods[def.id] = Math.max(0, (G.ai.mods[def.id] || 1) - 1);
+  if (modCosted(def)) G.ai.used = (G.ai.used || 0) + 1;
+}
 function aiModPick() {
   if (!modsLive() || !G.ai || typeof G.ai.pickMod !== 'function') return null;
   // Only the ones aimed across the water: an own-side mod has no footprint to
   // score, and is spent by aiOwnMods() instead.
-  const avail = Mods.all.filter(d => d.side === 'enemy' && (G.ai.mods[d.id] || 0) > 0);
+  /* Nor the ones that queue. A barrage is five turns of commitment taken in
+     one decision, and the Admiral's pickMod is a per-turn scorer with no
+     notion of a plan it has to live with — handing it one would be handing it
+     four turns of shots nobody chose. It stays a weapon for a commander who
+     can mean it. The same filter keeps the budget off it, for free. */
+  const avail = Mods.all.filter(d => d.side === 'enemy' && !d.queues && (G.ai.mods[d.id] || 0) > 0
+    && (!modCosted(d) || aiBudgetLeft() > 0));
   if (!avail.length) return null;
   let p = null;
   try { p = G.ai.pickMod(avail, MOD_API); } catch (e) { console.warn('AI pickMod threw', e); return null; }
@@ -4751,8 +5269,22 @@ function aiOwnMods() {
   const have = id => (G.ai.mods[id] || 0) > 0;
   for (const def of Mods.all) {
     if (def.side !== 'own' || !have(def.id)) continue;
+    if (modCosted(def) && aiBudgetLeft() <= 0) continue;        // its six, same as ours
     let t = null;
-    if (def.effect === 'repair') {
+    if (def.effect === 'aegis') {
+      /* The hull it would most regret losing and can still save: the biggest
+         one that has been found but is not yet a round from going down. A
+         battery laid on a hull nobody has located yet is a battery laid on a
+         guess, and this one only ever answers once. */
+      const found = b.ships.filter(x => x.placed && !x.sunk && !b.aegis
+        && x.hits > 0 && x.hits < x.len - 1);
+      found.sort((x, y) => (y.len - y.hits) - (x.len - x.hits));
+      if (found.length) {
+        const s = found[0];
+        const cell = shipCells(s.r, s.c, s.len, s.horiz).find(([rr, cc]) => inB(rr, cc));
+        if (cell) t = { r: cell[0], c: cell[1] };
+      }
+    } else if (def.effect === 'repair') {
       /* One hit from going down, which is the only moment a single patch is
          worth more than the surprise of still having one. */
       const s = b.ships.find(x => x.placed && !x.sunk && x.len > 2 && x.hits === x.len - 1);
@@ -4800,7 +5332,7 @@ function aiOwnMods() {
     if (!t) continue;
     const done = performOwn(b, def, { r: t.r, c: t.c, id: t.id, horiz: t.horiz });
     if (!done) continue;
-    G.ai.mods[def.id] = Math.max(0, (G.ai.mods[def.id] || 1) - 1);
+    aiSpendMod(def);
     /* What it did is public to exactly the degree ours is: a repair and a
        reposition announce themselves on our next shot, through the same news
        channel, and the buoy says nothing at all. So no line in the log here. */
@@ -4824,7 +5356,7 @@ async function aiTurn(tok) {
   const pick = aiModPick();
   if (pick) {
     mod = pick.def; mt = pick.t;
-    G.ai.mods[mod.id] = Math.max(0, (G.ai.mods[mod.id] || 1) - 1);
+    aiSpendMod(mod);
     const foot = modFootprint(mod, mt);
     if (mod.report === 'count') {
       const n = contactsIn(G.player, foot).length;
@@ -4845,12 +5377,27 @@ async function aiTurn(tok) {
   const res = resolveShot(G.player, r, c, mod);
   /* A buoy answered. The Admiral is told it was a hit and records one; we know
      better, so on this board it is a splash, and nothing of ours was touched. */
-  const dec = !!res.decoy;
-  const hit = res.result !== 'miss' && !dec; G.stats.aiShots++; if (hit) G.stats.aiHits++;
-  G.ai.record(r, c, { result: res.result, cells: res.cells, len: res.ship && res.ship.len });
-  G.pending = dec ? null : { side: 'player', i: idx(r, c), sunkId: res.result === 'sunk' ? res.ship.id : null };
+  const dec = !!res.decoy, icept = res.result === 'intercept';
+  const hit = res.result !== 'miss' && !dec && !icept; G.stats.aiShots++; if (hit) G.stats.aiHits++;
+  /* An intercepted round is recorded NOWHERE in the Admiral's grid, and that
+     is the honest answer rather than the convenient one. Recording a miss
+     would mark a cell that still holds hull as empty water and quietly hand us
+     that cell for the rest of the match; recording a hit would be a lie about
+     a hull that was never touched. It learned nothing, so it is told nothing —
+     which also leaves the cell a candidate, and the Admiral free to come back
+     for the square it was denied. */
+  if (!icept) G.ai.record(r, c, { result: res.result, cells: res.cells, len: res.ship && res.ship.len });
+  G.pending = (dec || icept) ? null : { side: 'player', i: idx(r, c), sunkId: res.result === 'sunk' ? res.ship.id : null };
   const cn = coordName(r, c);
   if (res.gameOver) return finale('player', r, c, res, tok);
+  if (icept) {
+    if (mod) noteOppMod(mod, mt);
+    await showIntercept(r, c, res, tok);
+    if (tok !== G.token) return;
+    await sleep(380); if (tok !== G.token) return;
+    G.turn = 'player'; G.busy = false; updateHUD(); ourTurnBegins();
+    return;
+  }
   if (mod) noteOppMod(mod, mt);
   setStatus(mod ? `Incoming ${mod.name} → ${cn}` : `Incoming missile → ${cn}`, 'enemy');
   log(mod ? `Enemy ${mod.name} inbound on ${cn}.` : `Enemy launch detected — inbound ${cn}.`, 'e');
@@ -4881,7 +5428,7 @@ async function aiTurn(tok) {
     cineOff(); renderRoster();
   }
   await sleep(380); if (tok !== G.token) return;
-  G.turn = 'player'; G.busy = false; updateHUD();
+  G.turn = 'player'; G.busy = false; updateHUD(); ourTurnBegins();
 }
 /** Match-ending nuclear finale for the final hit (either side). */
 async function finale(defeated, r, c, res, tok) {
@@ -4917,6 +5464,7 @@ async function finale(defeated, r, c, res, tok) {
 function endGame(win) {
   G.phase = 'over'; G.busy = true; G.result = win ? 'win' : 'lose';
   soloRegOver();                   // decided: it ages off the board like any result
+  thunderStop();                   // a barrage has nothing left to fall on
   if (G.mode === 'pvp') {
     PVP.finished = true; PVP.ending = true;
     stopBattleWatchdog();
@@ -5196,7 +5744,15 @@ async function pvpFire(r, c, mod, t, extra) {
     const wait = new Promise(resolve => PVP.waiters.set(Net.moveKey(n), { resolve, reject: () => resolve(TIMED_OUT) }));
     await Net.sendShot(n, r, c, extra);
     // Spent only once the room has it: a refused write has to leave the loadout alone.
-    if (mod) { spent = true; MX.mine[mod.id] = Math.max(0, (MX.mine[mod.id] || 1) - 1); renderModBar(); }
+    if (mod) {
+      spent = true; MX.mine[mod.id] = Math.max(0, (MX.mine[mod.id] || 1) - 1);
+      spendBudget(mod);
+      /* And the rest of the barrage, for the same reason and at the same
+         moment: a queue laid on behind a write the room refused would fire
+         four rounds for a mod that was never spent. */
+      if (mod.queues && t) thunderArm(mod, t);
+      renderModBar();
+    }
     PVP.seq = n + 1; PVP.turnRole = oppRole();
     payload = await Promise.race([wait, sleep(25000).then(() => TIMED_OUT)]);
     if (payload === TIMED_OUT) throw Object.assign(new Error('timeout'), { code: 'timeout' });
@@ -5248,6 +5804,16 @@ async function playOutgoing(r, c, ruling, tok, mod, t) {
     return runSweep(mod, t || modTarget(r, c), { count, contacts: [] }, 'enemy');
   }
   const res = applyRemoteResult(G.enemy, r, c, ruling);
+  // Their battery answered. Nothing went onto the shadow board, so there is
+  // nothing to animate against it — only the kill, and then the turn.
+  if (res.result === 'intercept') {
+    await showIntercepted(r, c, tok);
+    if (tok !== G.token) return;
+    await sleep(480); if (tok !== G.token) return;
+    G.turn = 'ai'; G.busy = false; updateHUD();
+    setStatus('Opponent’s turn — brace for incoming fire', 'enemy');
+    return;
+  }
   const hit = res.result !== 'miss';
   G.stats.shots++; if (hit) G.stats.hits++;
   creditJudged(mod, res);
@@ -5329,7 +5895,12 @@ async function pvpDefend(key, move) {
        is aimed at, and so the only copy that can answer. A commander who holds
        one back for later finds it is not a later weapon. */
     else if (def.window === 'opening' && !virginWater(G.player)) log(`Opponent tried ${def.name} after the opening salvo. Refused — ruled as an ordinary round.`, 'sys');
-    else { mod = def; mt = { r, c, axis: move.axis === 'col' ? 'col' : 'row' }; MX.theirs[def.id]--; }
+    /* The budget, enforced on what we can actually see them spend — every mod
+       aimed at this water, which is every mod we are ever asked to rule on.
+       What they spend on their OWN grid never reaches us by design, so their
+       six is partly on their own honour; see MOD_BUDGET. */
+    else if (modCosted(def) && MX.theirUsed >= MOD_BUDGET) log(`Opponent tried a ${def.name} past their sixth mod. Refused — ruled as an ordinary round.`, 'sys');
+    else { mod = def; mt = { r, c, axis: move.axis === 'col' ? 'col' : 'row' }; MX.theirs[def.id]--; spendBudget(def, true); }
   }
   let res, ruling;
   if (mod && !mod.strikes) {
@@ -5371,18 +5942,48 @@ async function pvpDefend(key, move) {
   // Remember it: if the write fails, repairPending() publishes this exact ruling
   // rather than re-deriving one from a board that has already changed.
   PVP.rulings.set(key, { ruling, gameOver: !!res.gameOver });
-  let sent = false;
-  for (let i = 0; i < 3 && !sent; i++) {
-    try { await Net.sendResult(key, ruling, !!res.gameOver); sent = true; }
-    catch (e) {
-      // A refusal usually means the ruling is already recorded; only a genuine
-      // transport failure is worth another attempt.
-      let already = false;
-      try { const m = await Net.getMove(key); already = !!(m && m.result); } catch (e2) { /* unknown */ }
-      if (already) { sent = true; break; }
-      if (i === 2) log(`Could not acknowledge the incoming shot: ${e.code || e.message}.`, 'sys');
-      else await sleep(400 * (i + 1));
+  async function publish() {
+    for (let i = 0; i < 3; i++) {
+      try { await Net.sendResult(key, ruling, !!res.gameOver); return true; }
+      catch (e) {
+        // A refusal usually means the ruling is already recorded; only a genuine
+        // transport failure is worth another attempt.
+        let already = false;
+        try { const m = await Net.getMove(key); already = !!(m && m.result); } catch (e2) { /* unknown */ }
+        if (already) return true;
+        if (i === 2) { log(`Could not acknowledge the incoming shot: ${e.code || e.message}.`, 'sys'); return false; }
+        await sleep(400 * (i + 1));
+      }
     }
+    return false;
+  }
+  let sent = await publish();
+  /* THE ONE RULING THE DATABASE MIGHT NOT ACCEPT.
+     "intercept" is a newer outcome than the rules an installation may still be
+     running — firebase-rules.json has to be republished for it — and a ruling
+     the room refuses is far worse than a battery wasted: the shot stays
+     pending for ever and the match stops dead for both commanders.
+
+     So if it will not go, the shot is re-ruled as the ordinary round it would
+     have been. The battery has already been spent by resolveShot, so this
+     resolves honestly against the fleet; both boards end up agreeing, which is
+     the only thing that actually matters; and the log says plainly which of
+     the two things happened and why, because a defence that silently failed is
+     worse than one that failed out loud. */
+  if (!sent && ruling.outcome === 'intercept') {
+    log('The room refused that interception — this database is still running rules that do not know the outcome. Publish firebase-rules.json. Ruling it as an ordinary round so the match can go on.', 'sys');
+    const real = resolveShot(G.player, r, c, null) || { result: 'miss' };
+    res = real;
+    ruling = { outcome: real.result, at: Date.now() };
+    if (real.result === 'sunk' && real.ship) { ruling.shipId = real.ship.id; ruling.shipName = real.ship.name; ruling.len = real.ship.len; }
+    const car2 = G.player.ships.find(s => s.id === 'carrier');
+    if (car2 && !car2.sunk && car2.hits === car2.len - 1) ruling.guard = true;
+    if (real.cells) ruling.cells = real.cells.map(([rr, cc]) => rr * SIZE + cc);
+    if (real.gameOver) { ruling.gameOver = true; PVP.ending = true; }
+    Object.assign(ruling, newsPayload(owed));
+    saveOwn();
+    PVP.rulings.set(key, { ruling, gameOver: !!real.gameOver });
+    sent = await publish();
   }
   if (sent) PVP.rulings.delete(key);
   // A mod that fires nothing has no impact to play: it is a sweep over our
@@ -5395,12 +5996,20 @@ async function playIncoming(r, c, res, tok, mod, mt) {
   const cn = coordName(r, c);
   /* A buoy answered. We already told them it was a hit — that ruling has gone
      — so on this board it is what it really was: a splash. */
-  const dec = !!res.decoy;
-  const hit = res.result !== 'miss' && !dec;
+  const dec = !!res.decoy, icept = res.result === 'intercept';
+  const hit = res.result !== 'miss' && !dec && !icept;
   G.busy = true; G.turn = 'ai';
   G.stats.aiShots++; if (hit) G.stats.aiHits++;
-  G.pending = dec ? null : { side: 'player', i: idx(r, c), sunkId: res.result === 'sunk' ? res.ship.id : null };
+  G.pending = (dec || icept) ? null : { side: 'player', i: idx(r, c), sunkId: res.result === 'sunk' ? res.ship.id : null };
   if (res.gameOver) return finale('player', r, c, res, tok);
+  if (icept) {
+    if (mod) noteOppMod(mod, mt);
+    await showIntercept(r, c, res, tok);
+    if (tok !== G.token) return;
+    await sleep(380); if (tok !== G.token) return;
+    G.turn = 'player'; G.busy = false; updateHUD(); ourTurnBegins();
+    return;
+  }
   if (mod) noteOppMod(mod, mt);
   setStatus(mod ? `Incoming ${mod.name} → ${cn}` : `Incoming missile → ${cn}`, 'enemy');
   log(mod ? `Opponent ${mod.name} inbound on ${cn}.` : `Opponent launch detected — inbound ${cn}.`, 'e');
@@ -5429,7 +6038,7 @@ async function playIncoming(r, c, res, tok, mod, mt) {
     cineOff(); renderRoster();
   }
   await sleep(380); if (tok !== G.token) return;
-  G.turn = 'player'; G.busy = false; updateHUD();
+  G.turn = 'player'; G.busy = false; updateHUD(); ourTurnBegins();
 }
 
 /**
@@ -5440,6 +6049,13 @@ async function playIncoming(r, c, res, tok, mod, mt) {
  */
 function applyRemoteResult(board, r, c, ruling) {
   const i = idx(r, c);
+  /* Shot down overhead. NOTHING is written to this board, and that absence is
+     the whole ruling: the round never reached the water, so the cell is not
+     spent and is still ours to fire into. Marking it would cost us the square
+     for the rest of the match and leave the hull under it unsinkable, which is
+     exactly why this travels on the ruling for the shot it answered instead of
+     riding the news channel a turn later. */
+  if (ruling && ruling.outcome === 'intercept') return { result: 'intercept', gameOver: false };
   const outcome = ruling && ruling.outcome === 'hit' ? 'hit' : ruling && ruling.outcome === 'sunk' ? 'sunk' : 'miss';
   board.shots[i] = outcome === 'miss' ? 1 : 2;
   const out = { result: outcome, gameOver: !!(ruling && ruling.gameOver) };
@@ -6000,12 +6616,20 @@ function replayMoves(moves) {
         continue;
       }
       const res = applyRemoteResult(G.enemy, m.r, m.c, m.result);
+      /* A round their battery took out of the air still counts as a round
+         fired — it left the rail — and as nothing else: applyRemoteResult has
+         already left that cell unspent, which is the part that matters, and
+         counting it a hit would put a hole in a hull nobody touched. */
       G.stats.shots++;
-      if (res.result !== 'miss') G.stats.hits++;
+      if (res.result !== 'miss' && res.result !== 'intercept') G.stats.hits++;
       if (res.result === 'sunk') G.stats.sunk++;
       if (mod) applyModInfo(mod, mt, { contacts: Array.isArray(m.result.probe) ? m.result.probe : [], count: 0 }, true);
     } else {
-      if (mod) MX.theirs[mod.id] = Math.max(0, (MX.theirs[mod.id] || 0) - 1);
+      /* Their uses AND their budget. Ours is not touched here on purpose:
+         own-side mods never produce a move, so the log would always undercount
+         our six — the browser's own record is what restores that, and loadOwn
+         has already run by the time this does. */
+      if (mod) { MX.theirs[mod.id] = Math.max(0, (MX.theirs[mod.id] || 0) - 1); spendBudget(mod, true); }
       // A shot we never ruled on goes back through the authority path in full,
       // so leave the board alone for it rather than resolving it twice.
       if (!m.result) { toResolve = { key, move: m }; PVP.seen.add(key); continue; }
@@ -6020,7 +6644,12 @@ function replayMoves(moves) {
       const asMod = mod && (mod.window !== 'opening' || virginWater(G.player)) ? mod : null;
       const res = resolveShot(G.player, m.r, m.c, asMod);
       if (!res) continue;
-      G.stats.aiShots++; if (res.result !== 'miss' && !res.decoy) G.stats.aiHits++;
+      /* An interception is not a hit, and cannot be reached from here anyway:
+         aegisRestore deliberately holds the battery back until this replay has
+         finished. The guard is here because "cannot happen" and "is not
+         counted" are different claims, and only one of them is cheap. */
+      G.stats.aiShots++;
+      if (res.result !== 'miss' && res.result !== 'intercept' && !res.decoy) G.stats.aiHits++;
     }
   }
   return toResolve;
@@ -6723,6 +7352,7 @@ async function resumeSession(sess) {
      on purpose. Read before the replay, which rules on their shots again. */
   loadOwn();
   const toResolve = replayMoves(room.moves);
+  aegisRestore();                  // the past is settled; cover belongs to now
   PVP.started = true;
   G.turn = PVP.turnRole === PVP.role ? 'player' : 'ai';
 
@@ -6748,6 +7378,11 @@ async function resumeSession(sess) {
   // We owe the opponent a ruling on their last shot. Hand it to the ordinary
   // authority path, which knows how to rule on a mod as well as a round.
   if (toResolve) enqueue(() => pvpDefend(toResolve.key, toResolve.move));
+  /* And if the room came back on OUR move, our turn has just begun as far as
+     anything on this device is concerned: a battery that was standing when the
+     page went away has stood its turn, and a barrage that still owes rounds
+     owes the next one now. */
+  else if (G.turn === 'player') ourTurnBegins();
   /* A refresh before we had fired a round comes back with the window still
      open, and nothing on screen would say so. It checks the replayed board
      for itself, so a match already under way is silent. */
@@ -7004,9 +7639,16 @@ function renderRoster() {
       b.onclick = () => selectShip(s.id);
     } else b.setAttribute('role', 'listitem');
     const hits = deploy ? 0 : countHits(s), damaged = !sunk && hits > 0;
+    /* Under the interceptor's cover. Shown here because it is state the board
+       itself cannot carry — the battery changes nothing in the water — and
+       state nobody can see is state nobody will plan around. */
+    const covered = !deploy && !sunk && G.player.aegis === s.id;
     if (!deploy && damaged) b.className += ' damaged';
+    if (covered) b.className += ' covered';
     const meta = deploy ? (s.placed ? `${coordName(s.r, s.c)} · ${s.horiz ? 'H' : 'V'}` : 'unplaced') : (sunk ? 'lost with all hands' : `${s.len - hits}/${s.len} hull`);
-    const badge = deploy ? '' : sunk ? '<span class="badge sunk">SUNK</span>' : damaged ? '<span class="badge dmg">DAMAGED</span>' : '<span class="badge ok">READY</span>';
+    const badge = deploy ? '' : sunk ? '<span class="badge sunk">SUNK</span>'
+      : covered ? '<span class="badge aegis" title="Aegis battery laid on — the first ordinary round that would hit her is taken overhead">COVERED</span>'
+        : damaged ? '<span class="badge dmg">DAMAGED</span>' : '<span class="badge ok">READY</span>';
     b.innerHTML = `<div><div class="nm">${s.name}${badge}</div><div class="meta">${s.len} cells · ${meta}</div></div><div class="pips">${pipsHTML(s, deploy)}</div>`;
     box.appendChild(b);
   }
@@ -7050,6 +7692,11 @@ const SCORE = {
   sinkPerCell: 50,     // destroyer 100 … carrier 250, on top of the hits
   decoySave: 150,      // a round their fleet spent on our buoy
   patchSave: 75,       // a hit we took back off the board
+  /* A round taken out of the air. Worth more than a patch and less than a
+     buoy: a patch undoes one hit, a buoy costs them a round AND a wrong idea
+     about where we are, and this costs them the round alone — they watched it
+     happen and the cell is still theirs to fire at. */
+  aegisSave: 120,
   win: 1000,
   survivor: 150,       // per friendly hull still afloat, on a win
   accMax: 1000,        // accuracy, scaled: 62% accurate is 620
@@ -7855,7 +8502,17 @@ const RCB = {
       if (def) {
         const t = modTarget(cell.r, cell.c), chk = modLegal(def, t);
         if (R.aim) R.aim('enemy', modFootprint(def, t), def.strikes ? idx(cell.r, cell.c) : -1);
-        if (chk.ok) { R.setHover('enemy', cell.r, cell.c); showTip(x, y, `${def.name.toUpperCase()} · ${def.aim === 'line' ? (MX.axis === 'col' ? `COLUMN ${cell.c + 1}` : `ROW ${ROWS[cell.r]}`) : coordName(cell.r, cell.c)} · ${def.tip}`, ''); }
+        if (chk.ok) {
+          R.setHover('enemy', cell.r, cell.c);
+          /* For a mod that queues, how much of the run is still worth firing
+             into. The footprint wash cannot say it — a spent cell under the
+             aim looks like any other — and laying a five-round barrage across
+             water already shelled is the one way to waste it outright. */
+          const open = def.queues ? modFootprint(def, t).filter(i => !G.enemy.shots[i]).length : 0;
+          const where = def.aim === 'line' ? (MX.axis === 'col' ? `COLUMN ${cell.c + 1}` : `ROW ${ROWS[cell.r]}`) : coordName(cell.r, cell.c);
+          showTip(x, y, `${def.name.toUpperCase()} · ${where} · ${def.tip}`
+            + (def.queues ? ` · ${open} of ${def.queues + 1} still open` : ''), '');
+        }
         else { R.clearHover(); showTip(x, y, `${coordName(cell.r, cell.c)} · ${chk.why}`, 'bad'); }
         return;
       }
@@ -7901,6 +8558,13 @@ const RCB = {
     else if (type === 'judge-hit') { Sound.play('judgeHit', { pan: arg && arg.pan, last: !!(arg && arg.last) }); if (arg && arg.last) shockDOM(false); }
     // The dud reaching the water is an ordinary splash, because that is all it is.
     else if (type === 'judge-dud') Sound.play('miss', { pan: arg && arg.pan });
+    /* The interceptor. Both halves of it are voiced by the renderer rather than
+       at the trigger, because both halves are moments only the renderer knows:
+       the round leaves the deck part way through the incoming flight, and the
+       kill happens where the two meet. */
+    else if (type === 'icept-up') Sound.play('aegisLaunch', { pan: arg && arg.pan });
+    /* No shockDOM. The point of this one is that nothing reached the deck. */
+    else if (type === 'icept-kill') Sound.play('aegisKill', { pan: arg && arg.pan });
     else if (type === 'helo-down') {
       Sound.play('heloDown', { pan: arg.pan });
       log('Enemy plane guard knocked down — a sub-rocket broke formation and took it.', 's');
@@ -9421,6 +10085,124 @@ function createThreeRenderer(THREE, host, cb) {
     aimGroup.visible = true;
   }
   function clearAim() { aimGroup.visible = false; }
+
+  /* ---- the Aegis battery, standing over a hull ----
+     The one piece of mod state the water cannot carry. Every other defence
+     leaves a mark on the sea — a buoy, a patched cell, a hull somewhere new —
+     and this one deliberately changes nothing, so there is nothing on the
+     board to read it off. A standing wash over her cells says it instead.
+
+     It has its own group and its own pool rather than borrowing the pointer's,
+     because the pointer's wash is cleared by the next hover and this must not
+     be: it is state, not a preview. */
+  const aegisGroup = new THREE.Group(); aegisGroup.visible = false; scene.add(aegisGroup);
+  const aegisMat = new THREE.MeshBasicMaterial({ color: 0x8aa0ff, transparent: true, opacity: 0.2, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+  const aegisPool = [];
+  /** @param {number[]} cells every cell of the covered hull; empty stands it down. */
+  function aegisMark(cells) {
+    const list = Array.isArray(cells) ? cells : [];
+    if (!list.length) { aegisGroup.visible = false; return; }
+    while (aegisPool.length < list.length) {
+      const m = new THREE.Mesh(cellGeo, aegisMat); m.renderOrder = 2; aegisGroup.add(m); aegisPool.push(m);
+    }
+    list.forEach((i, n) => {
+      const m = aegisPool[n], p = cellWorld('player', Math.floor(i / 10), i % 10);
+      m.position.set(p.x, TOP + 0.014, p.z); m.visible = true;
+    });
+    for (let n = list.length; n < aegisPool.length; n++) aegisPool[n].visible = false;
+    aegisGroup.visible = true;
+  }
+
+  /* ---- a round taken out of the air ----
+     The incoming missile is flown to a point SHORT of its cell and well above
+     it, the interceptor comes up to meet it, and they go off together there.
+     Nothing touches the water, which is the whole of what this has to show:
+     there is no column, no shock through the deck, and no mark on the board
+     afterwards, because none of those things happened.
+
+     `from` is the covered hull's own cells, and it is EMPTY every time the
+     commander watching is the one who fired — a hidden fleet's position is not
+     given away by the gun that defended it, any more than it is by the line
+     its own rounds leave from. In that case the interceptor comes up out of
+     the formation near the aimed cell and no further is said.
+     -------------------------------------------------------------------- */
+  async function intercept({ target, r, c, from = [] }) {
+    const ep = epoch, rm = cb.reducedMotion(), ST = cb.settings();
+    const to = cellWorld(target, r, c); to.y = TOP + 0.05;
+    const launch = launchPoint(target), dist = launch.distanceTo(to);
+    /* Short of the cell and high over it. Framing matters more here than in
+       any other shot in the game: a kill at altitude seen from overhead is
+       indistinguishable from a kill at sea level. */
+    const kill = launch.clone().lerp(to, 0.76);
+    kill.y = TOP + (rm ? 4.8 : 7.4);
+    let pad;
+    if (from.length) {
+      let best = from[0], bd = Infinity;
+      for (const i of from) {
+        const p = cellWorld(target, Math.floor(i / 10), i % 10);
+        const d2 = p.distanceToSquared(kill);
+        if (d2 < bd) { bd = d2; best = i; }
+      }
+      pad = cellWorld(target, Math.floor(best / 10), best % 10);
+    } else {
+      pad = cellWorld(target, r, c);
+      pad.x += rnd(-2.6, 2.6); pad.z += rnd(-2.6, 2.6);
+    }
+    pad.y = TOP + 0.44;                                    // off a deck, not out of the sea
+    const IN = (rm ? 0.95 : 1.4) + dist * 0.014;
+    const pan = clamp(kill.x / 9, -1, 1) * 0.55;
+    if (ST.hitCam) startCine(o => {
+      o.pos.set(kill.x + (target === 'player' ? -8.5 : 8.5), TOP + (rm ? 5.2 : 7.2), kill.z + (rm ? 8 : 10));
+      o.look.copy(kill);
+    }, rm ? 0 : 0.08);
+    /* The interceptor is launched from inside the incoming round's own flight,
+       and its duration is the incoming's REMAINING duration — which onPose
+       hands over exactly, as `1 - k`. That is why they meet: not because the
+       numbers were tuned to agree, but because one of them is derived from the
+       other. A sub-rocket has no pad hold (see ignTime), so there is nothing
+       else in the way of it. */
+    let up = null;
+    const incoming = fly({
+      from: launch, to: kill, peak: 3.5 + dist * 0.26, dur: IN, kind: 'std', outcome: 'miss',
+      onPose: (p, tan, k) => {
+        if (up || k < 0.5) return;
+        const ctrl = pad.clone().lerp(kill, 0.5); ctrl.y = Math.max(pad.y, kill.y) + 1.4;
+        cb.fx && cb.fx('icept-up', { pan: clamp(pad.x / 9, -1, 1) * 0.55 });
+        ring(pad.clone(), { color: 0xbfd4ff, r1: 1.5, life: 0.4, opacity: 0.6 });
+        up = fly({ from: pad, to: kill, ctrl, dur: Math.max(0.18, IN * (1 - k)), kind: 'sub', outcome: 'hit' });
+      },
+    });
+    await incoming;
+    if (up) await up;
+    // The epoch moved under us: whatever camera is running now is not ours to
+    // end, and cancelAll has already taken care of the one that was.
+    if (disposed || ep !== epoch) return;
+    const K = rm ? 0.5 : 1;
+    cb.fx && cb.fx('icept-kill', { pan });
+    flashLight(kill, 26, 0.4, 0xd4e2ff, 12);
+    boomShell(kill, { r: 4.2 * K, life: 0.45, color: 0xdfe8ff, opacity: 0.5, flat: 0.92 });
+    boomRing(kill, { r: 7 * K, life: 0.5, color: 0xeef4ff, opacity: 0.8 });
+    flashSprite(kill, starTex, { S: 5.4 * K, life: 0.4, color: 0xe6eeff, opacity: 0.85, spin: 0.8 });
+    if (!rm) lightSpears(kill, { n: 8, len: 4.4, life: 0.35, color: 0xd8e4ff, opacity: 0.4, spread: 1 });
+    shake(rm ? 0.1 : 0.2);
+    // Burning fragments, thrown out and then down. No water column: the thing
+    // that would have made one is in pieces a hundred feet above it.
+    {
+      const v = new V3(), q = new V3();
+      for (let i = 0; i < (rm ? 9 : 28); i++) {
+        const a = Math.random() * 6.283, out = 1.3 + Math.random() * 4.4;
+        A.spawn({ p: q.copy(kill), v: v.set(Math.cos(a) * out, rnd(-0.8, 2.8), Math.sin(a) * out),
+          life: 0.75 + Math.random() * 0.75, s0: 0.15, s1: 0.04, c0: cc(0xffe0a8), c1: cc(0xff4a10), a0: 1, a1: 0, grav: -7.5, drag: 0.6 });
+      }
+      for (let i = 0; i < (rm ? 4 : 12); i++) {
+        N.spawn({ p: q.copy(kill), v: randDir(v).multiplyScalar(0.8 + Math.random() * 1.2),
+          life: 1.4 + Math.random() * 1.1, s0: 0.3, s1: 1.3, c0: cc(0x4a4a56), c1: cc(0x6e7482), a0: 0.45, a1: 0 });
+      }
+    }
+    await waitMs(rm ? 260 : 460);
+    endCine();
+    await waitMs(rm ? 80 : 160);
+  }
 
   /* ---- readings left on the water ---- */
   /** @param {'clear'|'contact'} kind */
@@ -10960,6 +11742,10 @@ function createThreeRenderer(THREE, host, cb) {
       if (!o.sunk) for (const s of o.model.userData.spins) s.rotation.y += dt * 2.2;
     }
     if (reticle.visible) { reticle.userData.ring.rotation.y += dt * 1.6; const s = 1 + Math.sin(t * 6) * 0.05; reticle.userData.ring.scale.set(s, 1, s); }
+    /* The battery breathing. Slow — it is a standing watch, not an alarm —
+       and it holds still when motion is turned down, where a wash that pulses
+       is the one part of it that is pure animation. */
+    if (aegisGroup.visible) aegisMat.opacity = cb.reducedMotion() ? 0.18 : 0.13 + 0.1 * (0.5 + 0.5 * Math.sin(t * 2.3));
     for (const side of ['player', 'enemy']) {             // damaged-but-afloat hits pulse; sunk cells use the static SUNK plate
       const B = boards[side]; if (!B) continue;
       for (const cm of B.cells.values()) if (cm.type === 'hit' && !cm.sunk) { const p = 1 + 0.14 * Math.sin(t * 5.5); cm.sym.scale.set(cm.base * p, 1, cm.base * p); }
@@ -11030,6 +11816,7 @@ function createThreeRenderer(THREE, host, cb) {
     kind: '3d', applySettings, rebuild, syncFleet, setupEnemy, placeEnemyShip, setGhost, clearGhost, setHover, clearHover, pick, fire, mark, sink, nuke, revealShips, ensureDestroyed,
     escort: escortSet, heloVisit, setNight, setScene, cam: camApi, update, resize, dispose,
     aim, clearAim, reconMark, sweepMark, sweepPulse, modStrike, judgment, unmark, clearRecon,
+    aegisMark, intercept,
     _debug: { boards, shipObjs, camera, cam, anims, fires, A, N, renderer, scene, V3,
       night: () => nightU.value, meteor, meteorShower,
       air: () => ({ escort, visitor, debris, blasts }), water: (x, z, power) => waterImpact(new V3(x, -0.3, z), power) },
@@ -11312,6 +12099,129 @@ function createCanvasRenderer(host, cb) {
       ctx.lineWidth = 0.035;
       ctx.strokeRect(p.x - 0.45, p.y - 0.45, 0.9, 0.9);
     }
+  }
+  /* ---- the Aegis battery, standing over a hull ----
+     State rather than a preview, so it keeps its own list instead of borrowing
+     the pointer's: a hover must not be able to clear it. Flat colour here
+     rather than the 3D wash, with a corner bracket on each cell — seen from
+     directly overhead a tint alone reads as another kind of recon mark. */
+  let aegisCells = [];
+  function aegisMark(cells) { aegisCells = Array.isArray(cells) ? cells.slice() : []; }
+  function drawAegis2() {
+    if (!aegisCells.length) return;
+    // `time`, not `t`: the clock this renderer keeps for code outside update().
+    const pulse = cb.reducedMotion() ? 0.5 : 0.5 + 0.5 * Math.sin(time * 2.3);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const i of aegisCells) {
+      const [r, c] = rc(i), p = cellC('player', r, c);
+      ctx.fillStyle = `rgba(138,160,255,${0.08 + 0.07 * pulse})`;
+      ctx.fillRect(p.x - 0.47, p.y - 0.47, 0.94, 0.94);
+      ctx.strokeStyle = `rgba(170,190,255,${0.4 + 0.3 * pulse})`;
+      ctx.lineWidth = 0.05;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        ctx.beginPath();
+        ctx.moveTo(p.x + sx * 0.42, p.y + sy * 0.42 - sy * 0.22);
+        ctx.lineTo(p.x + sx * 0.42, p.y + sy * 0.42);
+        ctx.lineTo(p.x + sx * 0.42 - sx * 0.22, p.y + sy * 0.42);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  /* ---- a round taken out of the air, flattened onto the plot ----
+     From overhead an altitude cannot be drawn, so it is implied the way the
+     Act of God implies one: by a shadow that runs underneath each round and
+     closes on it. Two tracks converge, the shadows meet the moment they do,
+     and the burst happens where the tracks are rather than where the shadows
+     are — which is the only thing on this canvas that says "above the water".
+     And there is no water ring at all, because nothing reached the water.
+     -------------------------------------------------------------------- */
+  function intercept({ target, r, c, from = [] }) {
+    const d = deferred(), ep = epoch, rm = cb.reducedMotion();
+    const to = cellC(target, r, c);
+    const launch = { x: to.x + (target === 'player' ? -11 : 11), y: to.y - 5.2 };
+    // Short of the cell: the kill is in the air over the water before it.
+    const kill = { x: launch.x + (to.x - launch.x) * 0.74, y: launch.y + (to.y - launch.y) * 0.74 };
+    let pad;
+    if (from.length) {
+      let best = from[0], bd = Infinity;
+      for (const i of from) {
+        const [rr, cc] = rc(i), p = cellC(target, rr, cc);
+        const dd = (p.x - kill.x) ** 2 + (p.y - kill.y) ** 2;
+        if (dd < bd) { bd = dd; best = i; }
+      }
+      const [rr, cc] = rc(best); pad = cellC(target, rr, cc);
+    } else {
+      pad = { x: to.x + rnd(-2.4, 2.4), y: to.y + rnd(-2.4, 2.4) };
+    }
+    const IN = rm ? 0.85 : 1.3, UP = rm ? 0.34 : 0.5;
+    const o = { launch, kill, pad, IN, UP, t: 0, up: -1, k: 0, ku: 0, dead: false };
+    let voiced = false, burst = false;
+    anims.push({
+      icept: o,
+      update(dt) {
+        if (ep !== epoch) { d.resolve(); return true; }
+        o.t += dt;
+        o.k = Math.min(o.t / IN, 1);
+        /* Launched from inside the incoming round's own run, with its duration
+           set to what is LEFT of that run — so the two meet because one is
+           derived from the other rather than because the numbers were tuned
+           to agree. */
+        if (o.up < 0 && o.k >= 1 - UP / IN) {
+          o.up = o.t;
+          if (!voiced) { voiced = true; cb.fx && cb.fx('icept-up', { pan: clamp(pad.x / 9, -1, 1) * 0.55 }); }
+          ring(pad, [191, 212, 255], 1.1, 0.4);
+        }
+        if (o.up >= 0) o.ku = Math.min((o.t - o.up) / Math.max(0.08, IN - o.up), 1);
+        if (o.k < 1) return false;
+        if (!burst) {
+          burst = true; o.dead = true;
+          cb.fx && cb.fx('icept-kill', { pan: clamp(kill.x / 9, -1, 1) * 0.55 });
+          ring(kill, [223, 232, 255], rm ? 1.9 : 3.1, 0.45);
+          ring(kill, [238, 244, 255], rm ? 3.1 : 5.2, 0.6, 0.07);
+          anims.push({ star: { x: kill.x, y: kill.y, t: 0, life: 0.4, S: rm ? 0.75 : 1.2, rot: Math.random() * 6.28, col: '#e6eeff' }, update(dt2) { this.star.t += dt2; return this.star.t >= this.star.life; } });
+          for (let i = 0; i < (rm ? 12 : 28); i++) {
+            const a = Math.random() * 6.28, sp = 1.4 + Math.random() * 4;
+            spawn({ x: kill.x, y: kill.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, max: 0.55 + Math.random() * 0.5, s0: 0.22, s1: 0.05, c0: [255, 224, 168], c1: [120, 100, 110], drag: 1.6 });
+          }
+          flash = Math.max(flash, rm ? 0.1 : 0.17); shake(rm ? 2 : 4.5);
+        }
+        if (o.t < IN + (rm ? 0.26 : 0.46)) return false;
+        d.resolve(); return true;
+      },
+      cancel: () => d.resolve(),
+    });
+    return d.p;
+  }
+  function drawIcept2(o) {
+    if (o.dead) return;
+    const lerp = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+    /* One track per round, with its own shadow on the water directly beneath
+       it. The GAP between the two is the altitude — nothing else on this plot
+       can say one — and both of them are at their highest where they meet,
+       which is what makes the kill read as overhead rather than at sea level.
+       `trail` is how far back the streak runs; the interceptor's is longer
+       because it is the faster of the two over a much shorter run. */
+    const draw = (from, k, trail, col) => {
+      const pos = lerp(from, o.kill, k), lift = 0.58 * k;
+      const tail = lerp(from, o.kill, Math.max(0, k - trail));
+      ctx.save();
+      ctx.fillStyle = `rgba(0,0,0,${0.24 - 0.12 * k})`;
+      const sr = 0.1 + k * 0.11;
+      ctx.beginPath(); ctx.ellipse(pos.x, pos.y, sr, sr * 0.7, 0, 0, 6.28); ctx.fill();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createLinearGradient(tail.x, tail.y - lift * (1 - trail), pos.x, pos.y - lift);
+      g.addColorStop(0, 'rgba(255,170,70,0)'); g.addColorStop(1, col);
+      ctx.strokeStyle = g; ctx.lineWidth = 0.09 + 0.05 * k; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(tail.x, tail.y - lift * (1 - trail)); ctx.lineTo(pos.x, pos.y - lift); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(pos.x, pos.y - lift, 0.11, 0, 6.28); ctx.fill();
+      ctx.restore();
+    };
+    draw(o.launch, o.k, 0.18, 'rgba(255,198,120,0.95)');
+    if (o.up >= 0) draw(o.pad, o.ku, 0.34, 'rgba(190,212,255,0.95)');
   }
   function drawRecon2(side) {
     const B = bs[side];
@@ -12454,7 +13364,7 @@ function createCanvasRenderer(host, cb) {
     for (let i = 0; i < 26; i++) { const yy = (i / 26) * H + ((t * 8) % (H / 26)); ctx.beginPath(); for (let x = 0; x <= W; x += 24) { const y = yy + Math.sin(x * 0.012 + t * 0.8 + i) * 4; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
     const sx = rnd() * shakeAmp, sy = rnd() * shakeAmp; shakeAmp *= Math.exp(-dt * 4.5);
     ctx.save(); ctx.translate(W / 2 + sx, H / 2 + sy); ctx.scale(view.s, view.s); ctx.translate(-view.cx, -view.cy);
-    drawBoard('player'); drawBoard('enemy'); drawGhost(); drawAim2(); drawReticle();
+    drawBoard('player'); drawBoard('enemy'); drawGhost(); drawAegis2(); drawAim2(); drawReticle();
     for (const a of anims) if (a.sweep) drawSweep2(a.sweep);
     drawParticles(false);
     for (const a of anims) if (a.ring) { const o = a.ring; if (o.t < 0) continue; const kk = Math.min(o.t / o.life, 1), e = 1 - Math.pow(1 - kk, 3); ctx.save(); if (o.add) ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgba(o.col, 0.85 * (1 - kk)); ctx.lineWidth = 0.08 + 0.1 * (1 - kk); ctx.beginPath(); ctx.arc(o.x, o.y, 0.2 + o.r1 * e, 0, 6.28); ctx.stroke(); ctx.restore(); }
@@ -12462,6 +13372,7 @@ function createCanvasRenderer(host, cb) {
     drawAir();
     for (const a of anims) if (a.can) drawCan2(a.can);
     for (const a of anims) if (a.rod) drawRod2(a.rod);
+    for (const a of anims) if (a.icept) drawIcept2(a.icept);
     for (const pr of projs) drawRocket(pr);
     for (const a of anims) if (a.star) { const o = a.star; if (o.t < 0) continue; const kk = Math.min(o.t / (o.life || 0.42), 1); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(o.x, o.y); ctx.rotate(o.rot + kk * 0.6); ctx.globalAlpha = 1 - kk * kk; ctx.fillStyle = o.col || '#cfefff'; const R0 = (0.3 + kk * 1.8) * o.S; ctx.beginPath(); for (let i = 0; i < 28; i++) { const rr2 = i % 2 ? R0 * 0.25 : R0 * (0.8 + 0.2 * Math.sin(i * 7.3)); ctx.lineTo(Math.cos(i * Math.PI / 14) * rr2, Math.sin(i * Math.PI / 14) * rr2); } ctx.closePath(); ctx.fill(); ctx.restore(); }
     drawParticles(true);
@@ -12479,6 +13390,7 @@ function createCanvasRenderer(host, cb) {
     setGhost(gs) { ghost = Object.assign({}, gs); }, clearGhost() { ghost = null; }, setHover(side, r, c) { hover = { side, r, c }; }, clearHover() { hover = null; },
     escort, heloVisit, setNight, setScene, cam: camApi, update, resize, dispose,
     aim, clearAim, reconMark, sweepMark, sweepPulse, modStrike, judgment, unmark, clearRecon,
+    aegisMark, intercept,
   };
 }
 
