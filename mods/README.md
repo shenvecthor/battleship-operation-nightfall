@@ -26,7 +26,7 @@ package could not be loaded, greys out the toggle, and plays vanilla.
 |---|---|---|---|---|
 | `act-of-god.js` | Act of God — one guess on the opening salvo; a hull under it is destroyed whole, open water is a dud | them | 1 | your turn |
 | `recon-nuke.js` | Recon Nuke — live strike on the centre cell, the eight around it come back marked and unspent | them | 1 | your turn |
-| `rolling-thunder.js` | Rolling Thunder — five cells in a line; one now, the other four one a turn after it | them | 1 | five turns, and nothing off the six |
+| `rolling-thunder.js` | Rolling Thunder — mark five sectors anywhere on the board; the first fires now, the other four one a turn after it | them | 1 | five turns, and nothing off the six |
 | `sonar-sweep.js` | Sonar Sweep — a count of how many cells in one row or column hold hull, never which | them | 2 | your turn |
 | `aegis.js` | Aegis Interceptor — cover one of your hulls until your next turn; the first ordinary round that would hit her dies overhead | you | 1 | nothing |
 | `decoy-buoy.js` | Decoy Buoy — an empty cell of yours that answers a round as a hit, until their next shot tells them | you | 1 | nothing |
@@ -86,13 +86,15 @@ export default {
   name: 'Torpedo Run',
   icon: '➤',
   uses: 1,
-  aim: 'line',               // 'cell' | 'line' (line lets R swing the axis)
+  aim: 'line',               // 'cell' | 'line' (R swings the axis) | 'marks' (several free picks)
+  picks: 0,                  // with aim 'marks': how many cells to collect before it commits
   window: 'any',             // 'any' | 'opening' (opening: only while that water is untouched)
   strikes: false,            // true → the aimed cell resolves as a live shot
   smite: false,              // true → a contact takes the whole hull, not one cell
   report: 'map',             // 'map' which cells hold hull | 'count' how many | 'none' nothing
   budget: true,              // false → outside the six a commander may spend
   queues: 0,                 // n → hold n footprint cells back and fire one a turn
+                             //     (derived as picks - 1 when aim is 'marks')
   flight: 'canister',        // 'canister' straight down | 'rocket' off the rail
   blurb: '…',                // the help modal
   tip: '…',                  // under the pointer while it is armed
@@ -104,7 +106,9 @@ export default {
 ```
 
 `t` is the target — `{r, c}`, plus `axis: 'row' | 'col'` when `aim` is
-`'line'`. `api` is `{SIZE, ROWS, inB, idx, rc, coordName}`.
+`'line'`, or `marks: [cell index, …]` when it is `'marks'` (where `r, c` is
+the first mark, the round that goes immediately). `api` is
+`{SIZE, ROWS, inB, idx, rc, coordName}`.
 
 An **own-side** mod cannot work that way, because a description can ask a
 question but it cannot change anything. So the game offers a short list of
@@ -208,6 +212,18 @@ whatsoever, because on the wire a queued round is indistinguishable from a round
 somebody clicked. The price of that simplicity is that the log cannot restore a
 queue either, so the remaining cells live in `localStorage` beside the
 own-side state, for the same reason: they never crossed the relay.
+
+**Where the queue's cells come from is a separate question.** `aim: 'marks'`
+with `picks: n` collects `n` cells one click at a time, anywhere on the board
+and in any order, and nothing is spent or sent until the nth click — R takes the
+last mark back, and `MX.marks` is cleared when the mod is armed or stood down
+but deliberately *not* at commit, because `soloFire` rebuilds the target with
+`modTarget(r, c)` and `read()` still has to be able to list the plan. The first
+mark is the target the mod commits with, so `queues` works out to `picks - 1`
+and the registry derives it rather than making the file say it twice. On the
+defending end only the first cell is ever known: the rest arrive later as
+ordinary fire missions, so `noteOppMod` says how many are coming and nothing
+about where, because it cannot know.
 
 While a queue has rounds left it **owns the turn** — nothing aimed across the
 water can be armed or clicked, and a click is refused rather than redirected,

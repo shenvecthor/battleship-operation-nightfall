@@ -39,9 +39,21 @@
                'free' — it does not. Only safe for an own-side mod: an
                         enemy-side one has to cross the relay, and the
                         relay is what passes the turn.
-     aim       'cell' — one cell, or
-               'line' — a whole row or column, the commander picks which
-               with R. The target is then {r, c, axis:'row'|'col'}.
+     aim       'cell'  — one cell.
+               'line'  — a whole row or column, the commander picks which
+                         with R. The target is {r, c, axis:'row'|'col'}.
+               'marks' — several cells anywhere on the board, one click
+                         each, in whatever order the commander likes. The
+                         target is {r, c, marks:[cell index, ...]} with
+                         r,c the FIRST mark, because that is the one that
+                         goes now. Needs `picks`, and only ever on an
+                         enemy-side mod that strikes.
+     picks     n → how many cells a 'marks' mod collects before it
+                   commits. Nothing is spent and nothing is sent until
+                   the nth click; R takes the last mark back. Ignored
+                   unless aim is 'marks', where it must be at least 2.
+                   `queues` is derived from it (picks - 1): the first
+                   mark fires now, the rest are the queue.
      window    'any'     — usable whenever it is your turn. The default.
                'opening' — only while nothing at all has been fired into
                            the water it is aimed at. Enforced on both
@@ -67,7 +79,8 @@
                'rocket'   → ordinary ordnance off the rail. Use it when
                             what the mod changes is WHICH cells are
                             fired at rather than how a round arrives.
-     queues    0 → nothing is held back. The default.
+     queues    0 → nothing is held back. The default. Derived, and not
+                   worth declaring, on a 'marks' mod: it is picks - 1.
                n → the footprint's other cells are queued, and the game
                    fires ONE of them per turn, as an ORDINARY round,
                    until the queue is empty. That is the whole of it:

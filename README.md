@@ -145,7 +145,7 @@ Off by default. Turn them on at Command Entry, beside your commander name. The s
 |---|---|---|
 | ✶ **Act of God** | 1 | One guess, only on the opening salvo before anything has been fired into their water. If a ship is under the cell, the **whole ship** is destroyed at once. If not, it's a dud: the cell and your turn are spent. A Sonar Sweep doesn't close the window, so you can sweep a row first and gamble inside it. |
 | ☢ **Recon Nuke** | 1 | A canister straight down onto one cell. The centre is a live strike that can hit, sink and end the match. The eight cells around it come back marked (open water or contact) without being spent. |
-| ☰ **Rolling Thunder** | 1 | Pick five cells in a line (**R** swings it between a row and a column). The first is fired now and the other four fall one per turn over your next four turns, replacing your normal shots. Every round is an ordinary missile that reveals nothing extra. It doesn't count toward your six, but you can't fire anything else across the water until the barrage is finished. |
+| ☰ **Rolling Thunder** | 1 | Mark five squares anywhere on the board, one click each. They don't have to touch, and **R** takes back the last mark. Nothing fires until the fifth is down. Then the first fires straight away and the other four fall one per turn over your next four turns, in the order you marked them, replacing your normal shots. Your opponent is told how many more are coming, but not where. Every round is an ordinary missile that reveals nothing extra. It doesn't count toward your six, but you can't fire anything else across the water until the barrage is finished. |
 | ◉ **Sonar Sweep** | 2 | A towed array down one row or column (**R** swings it). It reports **how many** of those ten cells hold hull, never which ones, and fires nothing. |
 
 **Aimed at your own grid:** these are **free**, so you can use one and still fire on the same turn. You click them onto Friendly Fleet.
@@ -197,7 +197,7 @@ Every doctrine plays fair. It uses only shot results and announced sinkings, nev
 - **Drag** to orbit · **right-drag / Shift-drag** to pan · **wheel / pinch** to zoom.
 - Presets: Overview, Player Fleet, Enemy Waters, Tactical Top-Down, Zoom In/Out, **Fit to Screen** (keeps clear of the HUD) and Reset View.
 - **Esc / Space** reset the view · **R** rotates · **H** opens help · **M** mutes · **N** toggles moonlight.
-- With mods on: **1–9** arm a mod · **R** swings a Sonar Sweep or Rolling Thunder between a row and a column, or turns a ship Scuttle has in hand · **Esc** stands it down.
+- With mods on: **1–9** arm a mod · **R** swings a Sonar Sweep between a row and a column, takes back the last Rolling Thunder mark, or turns a ship Scuttle has in hand · **Esc** stands it down.
 - Click-versus-drag protection: dragging, wiggling back to the start or using two fingers never fires a shot.
 
 ### Settings (⚙ cog)

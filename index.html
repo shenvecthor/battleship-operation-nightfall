@@ -3713,14 +3713,14 @@ const Mods = (() => {
     if (defs.has(def.id)) throw new Error(`duplicate mod id: ${def.id}`);
     const d = Object.assign({
       name: def.id, icon: '◆', uses: 1, aim: 'cell', strikes: false, smite: false, window: 'any', report: 'map', blurb: '', tip: '',
-      side: 'enemy', cost: 'turn', effect: null, budget: true, queues: 0, flight: 'canister',
+      side: 'enemy', cost: 'turn', effect: null, budget: true, queues: 0, picks: 0, flight: 'canister',
     }, def);
     d.uses = Math.max(1, Math.min(9, Math.floor(d.uses) || 1));
     /* Out of the six a commander gets, unless it says otherwise in so many
        words. Opt-in would be the wrong default: a mod that forgot to declare
        itself would quietly be free. */
     d.budget = d.budget !== false;
-    if (d.aim !== 'cell' && d.aim !== 'line') d.aim = 'cell';
+    if (d.aim !== 'cell' && d.aim !== 'line' && d.aim !== 'marks') d.aim = 'cell';
     if (d.flight !== 'rocket') d.flight = 'canister';
     if (d.report !== 'map' && d.report !== 'count' && d.report !== 'none') d.report = 'map';
     if (d.side !== 'own' && d.side !== 'enemy') d.side = 'enemy';
@@ -3731,12 +3731,24 @@ const Mods = (() => {
        asking for it on our own grid is meaningless. */
     d.smite = !!d.smite && d.side === 'enemy';
     if (d.smite) d.strikes = true;
+    /* A mod aimed by MARKS is pointed five times rather than once: the game
+       collects the clicks, draws them as they go down, and commits the set.
+       Its footprint is simply the marks, so there is no shape to describe and
+       nothing for the mod to work out. */
+    d.picks = Math.max(0, Math.min(10, Math.floor(d.picks) || 0));
+    if (d.aim === 'marks' && (d.picks < 2 || d.side !== 'enemy' || !d.strikes)) {
+      throw new Error(`${d.id}: aim 'marks' needs picks >= 2 on an enemy-side mod that strikes`);
+    }
+    if (d.aim !== 'marks') d.picks = 0;
     /* A queue holds back cells of a strike's own footprint and fires them, one
        a turn, as ordinary rounds. So it is meaningless without a strike to
        hold cells back from, and meaningless on our own water, where there is
        nothing to fire at: in both cases the field is simply dropped rather
-       than treated as an error, exactly as `smite` is above. */
-    d.queues = Math.max(0, Math.min(8, Math.floor(d.queues) || 0));
+       than treated as an error, exactly as `smite` is above.
+
+       For a marks mod it is not declared at all but DERIVED: one of the picks
+       goes now and the rest are owed, so the two numbers cannot drift apart. */
+    d.queues = d.picks ? d.picks - 1 : Math.max(0, Math.min(8, Math.floor(d.queues) || 0));
     if (!d.strikes || d.side !== 'enemy') d.queues = 0;
     /* An enemy-side mod describes the cells it covers; an own-side mod names a
        verb the host knows how to perform on our own water, and the targeting
@@ -3789,6 +3801,7 @@ const MX = {
   theirUsed: 0,       // theirs, as far as we are entitled to see them
   armed: null,        // mod id waiting for a target
   axis: 'row',        // which way a line-aimed mod is dragged
+  marks: [],          // cells clicked so far by a marks-aimed mod, in order
   queue: [],          // cells a queueing mod has still to fire, in order
   queueOf: '',        // which mod laid that queue
   aegisHeld: '',      // a restored battery, waiting out the replay — see loadOwn
@@ -3903,6 +3916,7 @@ function renderModsInfo() {
     tag(`${d.uses} per match`);
     // What a count of uses cannot tell you, in the order it bites.
     if (!modCosted(d)) tag(`outside the ${MOD_BUDGET}`, 'free');
+    if (d.picks) tag(`${d.picks} sectors, your pick`);
     if (d.queues) tag(`${d.queues} more turns`, 'shut');
     if (d.window === 'opening') tag('opening salvo only', 'shut');
     if (live) tag(`${MX.mine[d.id] || 0} left`, 'left');
@@ -3912,9 +3926,11 @@ function renderModsInfo() {
       ? (d.effect === 'reposition' ? 'Arm it, click the hull, then click her new bow cell. R swings her round.'
         : d.effect === 'aegis' ? 'Arm it, then click any cell of the hull you want covered. It lapses when your next turn begins, whether or not anything was fired at her.'
           : 'Arm it, then click the cell on Friendly Fleet.')
-      : `Arm it, then click a cell on Enemy Waters.${d.aim === 'line' ? ' R swings between a row and a column.' : ''}`
+      : (d.aim === 'marks'
+        ? `Arm it, then click ${d.picks} sectors on Enemy Waters — anywhere you like, in any order. R takes the last one back. The first you mark is the round that goes this turn.`
+        : `Arm it, then click a cell on Enemy Waters.${d.aim === 'line' ? ' R swings between a row and a column.' : ''}`)
         + (d.window === 'opening' ? ' It has to be your first round of the match: the window shuts the moment anything has been fired into their water.' : '')
-        + (d.queues ? ` Once it is away, the next ${d.queues} turns belong to it: each one fires the next cell of the line for you, and nothing else can be armed or clicked across the water until they have all fallen.` : '');
+        + (d.queues ? ` Once the first is away, the next ${d.queues} turns belong to it: each one fires the next sector you marked, and nothing else can be armed or clicked across the water until they have all fallen.` : '');
     body.append(hd, bl, use);
     row.append(ic, body);
     list.appendChild(row);
@@ -3930,7 +3946,7 @@ function resetMods() {
   MX.mine = {}; MX.theirs = {};
   for (const d of Mods.all) { MX.mine[d.id] = d.uses; MX.theirs[d.id] = d.uses; }
   MX.armed = null; MX.axis = 'row';
-  MX.used = 0; MX.theirUsed = 0; MX.aegisHeld = '';
+  MX.used = 0; MX.theirUsed = 0; MX.aegisHeld = ''; MX.marks.length = 0;
   thunderStop();
   OWN.ship = null; OWN.horiz = true;
   document.body.classList.remove('armed');
@@ -4032,7 +4048,9 @@ function renderModBar() {
   const def = MX.armed ? Mods.get(MX.armed) : null;
   const where = def && def.side === 'own'
     ? (def.effect === 'reposition' && OWN.ship ? 'Click her new bow cell · R to swing.' : 'Click Friendly Fleet.')
-    : 'Click Enemy Waters.';
+    : def && def.picks
+      ? `${def.picks - MX.marks.length} of ${def.picks} sectors still to mark${MX.marks.length ? ' · R undoes the last' : ''}.`
+      : 'Click Enemy Waters.';
   /* The barrage outranks the idle line, because while it is running the idle
      line would be an invitation to do something the game is about to refuse. */
   const tq = held ? Mods.get(MX.queueOf) : null;
@@ -4281,12 +4299,15 @@ function armMod(id) {
   }
   MX.armed = id;
   hideNudge();                                  // offered, taken; it has said its piece
+  MX.marks.length = 0;                          // a fresh set of marks, if it takes any
   OWN.ship = null; OWN.horiz = true;
   Sound.unlock(); Sound.play('modArm');
   const own = def.side === 'own';
   log(`${def.name} armed — ${def.tip}.`, 'p');
   announce(`${def.name} armed`);
-  setStatus(own ? `${def.name} armed — select a cell on our own grid` : `${def.name} armed — select a target`, 'player');
+  setStatus(own ? `${def.name} armed — select a cell on our own grid`
+    : def.picks ? `${def.name} armed — mark ${def.picks} sectors`
+      : `${def.name} armed — select a target`, 'player');
   renderModBar();
   R && R.clearHover && R.clearHover();
 }
@@ -4294,11 +4315,24 @@ function disarmMod(quiet) {
   if (!MX.armed) return false;
   const def = Mods.get(MX.armed);
   MX.armed = null;
+  MX.marks.length = 0;                 // marks that were never committed are not marks
   ownReset();
   if (R && R.clearAim) R.clearAim();
   if (!quiet) { Sound.play('modDisarm'); log(`${def ? def.name : 'Mod'} stood down.`, 'sys'); }
   if (G.phase === 'battle' && G.turn === 'player' && !G.busy) setStatus('Awaiting firing solution', 'player');
   renderModBar();
+  return true;
+}
+/**
+ * Re-draws the marks a marks-aimed mod already has down, and says whether there
+ * were any. Marks are a decision still being made over several clicks, so they
+ * are the one thing on the aim layer that must survive the pointer wandering
+ * off enemy water — everywhere else the layer is pure hover and clears.
+ */
+function showMarks() {
+  const def = modsLive() && MX.armed ? Mods.get(MX.armed) : null;
+  if (!def || def.aim !== 'marks' || !MX.marks.length) return false;
+  if (R && R.aim) R.aim('enemy', MX.marks.slice(), -1);
   return true;
 }
 /**
@@ -4322,6 +4356,19 @@ function swingMod() {
     }
     return true;
   }
+  /* A set of marks has no axis to swing, so R does the thing it is actually
+     wanted for there: it takes the last mark back. Five clicks is the only
+     place in the game where a misclick cannot simply be fired past. */
+  if (def.aim === 'marks') {
+    if (!MX.marks.length) { Sound.play('error'); log(`${def.name} — nothing marked yet.`, 'sys'); return true; }
+    const i = MX.marks.pop();
+    Sound.play('modDisarm');
+    log(`${def.name} — ${coordName(...rc(i))} unmarked. ${def.picks - MX.marks.length} to mark.`, 'sys');
+    setStatus(`${def.name} — ${MX.marks.length} of ${def.picks} sectors marked`, 'player');
+    if (R && R.aim) { if (MX.marks.length) R.aim('enemy', MX.marks.slice(), -1); else R.clearAim(); }
+    renderModBar();
+    return true;
+  }
   if (def.aim !== 'line') return false;
   MX.axis = MX.axis === 'row' ? 'col' : 'row';
   Sound.play('tab');
@@ -4330,7 +4377,13 @@ function swingMod() {
 }
 
 /* ---------- targets ---------- */
-const modTarget = (r, c) => ({ r, c, axis: MX.axis });
+/**
+ * What a mod is handed to describe its own shot. `marks` rides along for the
+ * ones aimed by clicking several cells: a marks mod's footprint IS its marks,
+ * so the list has to travel with the target rather than be fetched out of MX
+ * by the mod — mods are pure description and read nothing of the game's.
+ */
+const modTarget = (r, c) => ({ r, c, axis: MX.axis, marks: MX.marks.slice() });
 /** A mod's own code, behind a net: a thrown footprint must not take the game down. */
 function modCells(def, t, which) {
   try {
@@ -4355,6 +4408,11 @@ function modLegal(def, t) {
   if (!inB(t.r, t.c)) return { ok: false, why: 'Off the board.' };
   if (!modWindowOpen(def)) return { ok: false, why: `${def.name} is an opening-salvo weapon — the window shut the moment a round went into their water.` };
   if (def.strikes && G.enemy.shots[idx(t.r, t.c)]) return { ok: false, why: `${coordName(t.r, t.c)} is already spent — a ${def.name} needs fresh water under it.` };
+  // A marks mod spends one round per mark, so the same sector twice would be a
+  // round fired into water the barrage itself has already taken.
+  if (def.aim === 'marks' && Array.isArray(t.marks) && t.marks.includes(idx(t.r, t.c))) {
+    return { ok: false, why: `${coordName(t.r, t.c)} is already marked — choose another sector.` };
+  }
   if (!modFootprint(def, t).length) return { ok: false, why: 'Nothing in range there.' };
   return { ok: true, why: '' };
 }
@@ -4445,8 +4503,11 @@ function noteOppMod(def, t) {
     log(`${who} has called down ${def.name} on ${coordName(t.r, t.c)} — one guess, before a round had gone into our water.`, 'e');
     announce(`Enemy ${def.name}`);
   } else if (def.queues) {
-    const where = t.axis === 'col' ? `column ${t.c + 1}` : `row ${ROWS[t.r]}`;
-    log(`${who} has laid a ${def.name} down ${where} — ${coordName(t.r, t.c)} is the first of it, and the rest is already assigned. There is nothing to read and nothing to do but take it.`, 'e');
+    /* The barrage's other rounds arrive later as ordinary fire mission, so this
+       end never learns where they are laid — only that they are laid, and how
+       many. Saying any more than that would be inventing it. */
+    const n = def.queues;
+    log(`${who} has opened a ${def.name} on ${coordName(t.r, t.c)} — ${n} more sector${n > 1 ? 's' : ''} of our water ${n > 1 ? 'are' : 'is'} already marked for it, and ${n > 1 ? 'they fall' : 'it falls'} one a turn from here. There is nothing to read and nothing to do but take it.`, 'e');
     announce(`Enemy ${def.name}`);
   } else if (def.report === 'none') {
     log(`${who} fired a ${def.name} at ${coordName(t.r, t.c)}. It reads nothing — the water is the whole of the answer.`, 'e');
@@ -4914,6 +4975,28 @@ function fireMod(r, c) {
   const t = modTarget(r, c);
   const chk = modLegal(def, t);
   if (!chk.ok) { Sound.play('error'); log(chk.why, 'sys'); return false; }
+  /* A marks mod is pointed several times. Each click is only a mark going
+     down — nothing is spent and nothing is sent — until the last one, which
+     commits the set. The target it commits with is the FIRST mark, because
+     that is the round that goes now; the rest are the queue, in the order
+     they were chosen. */
+  if (def.aim === 'marks') {
+    MX.marks.push(idx(r, c));
+    Sound.play('select', { pan: PAN.enemy });
+    const want = def.picks, have = MX.marks.length;
+    if (have < want) {
+      const left = want - have;
+      log(`${def.name} — ${coordName(r, c)} marked${have === 1 ? ' as the round that goes now' : ''}. ${left} more sector${left > 1 ? 's' : ''} to mark; R takes the last one back.`, 'p');
+      setStatus(`${def.name} — ${have} of ${want} sectors marked`, 'player');
+      renderModBar();
+      if (R.aim) R.aim('enemy', MX.marks.slice(), -1);
+      return true;
+    }
+    const [r0, c0] = rc(MX.marks[0]);
+    const full = { r: r0, c: c0, axis: MX.axis, marks: MX.marks.slice() };
+    log(`${def.name} — the barrage is laid on: ${MX.marks.map(i => coordName(...rc(i))).join(' → ')}.`, 'p');
+    return G.mode === 'pvp' ? pvpModFire(def, full) : soloModFire(def, full);
+  }
   return G.mode === 'pvp' ? pvpModFire(def, t) : soloModFire(def, t);
 }
 /** Solo: we hold the enemy board, so we are our own authority. */
@@ -8504,14 +8587,15 @@ const RCB = {
         if (R.aim) R.aim('enemy', modFootprint(def, t), def.strikes ? idx(cell.r, cell.c) : -1);
         if (chk.ok) {
           R.setHover('enemy', cell.r, cell.c);
-          /* For a mod that queues, how much of the run is still worth firing
-             into. The footprint wash cannot say it — a spent cell under the
-             aim looks like any other — and laying a five-round barrage across
-             water already shelled is the one way to waste it outright. */
-          const open = def.queues ? modFootprint(def, t).filter(i => !G.enemy.shots[i]).length : 0;
           const where = def.aim === 'line' ? (MX.axis === 'col' ? `COLUMN ${cell.c + 1}` : `ROW ${ROWS[cell.r]}`) : coordName(cell.r, cell.c);
-          showTip(x, y, `${def.name.toUpperCase()} · ${where} · ${def.tip}`
-            + (def.queues ? ` · ${open} of ${def.queues + 1} still open` : ''), '');
+          /* A marks mod is mid-decision for five clicks, so the tip counts
+             them down rather than repeating the blurb: which mark this one
+             would be, and what it does. The first is the one that goes now,
+             and that is worth saying at the moment it is being chosen. */
+          const extra = def.picks
+            ? ` · mark ${MX.marks.length + 1} of ${def.picks}${MX.marks.length ? '' : ' — fires now'}`
+            : '';
+          showTip(x, y, `${def.name.toUpperCase()} · ${where} · ${def.tip}${extra}`, '');
         }
         else { R.clearHover(); showTip(x, y, `${coordName(cell.r, cell.c)} · ${chk.why}`, 'bad'); }
         return;
@@ -8526,7 +8610,7 @@ const RCB = {
       }
       return;
     }
-    if (R.clearAim) R.clearAim();
+    if (R.clearAim && !showMarks()) R.clearAim();
     R.clearHover(); hideTip();
   },
   onContextLost() { switchToFallback('graphics context lost'); },

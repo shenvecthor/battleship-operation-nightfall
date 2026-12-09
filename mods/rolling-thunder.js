@@ -1,35 +1,41 @@
 /* ---------------------------------------------------------------------
    ROLLING THUNDER — one per commander, per match.
 
-   Five cells in a line, chosen in one decision. The first is attacked
-   immediately; the other four fall one per turn over your next four
-   turns, in order, replacing the shot you would otherwise have chosen.
+   Five sectors anywhere on the board, marked one click at a time. The
+   first one you mark is attacked the moment the fifth is down; the other
+   four fall one per turn over your next four turns, in the order you
+   marked them, replacing the shot you would otherwise have chosen.
+
+   They do not have to touch, and that is the whole weapon. A line of
+   five is a guess about which way one hull lies; five sectors chosen
+   freely is a plan about the whole board — three on a hull you have
+   found and two on water you have been meaning to try, or five spread
+   wide to open the match up. R takes the last mark back.
 
    It is the only mod in the loadout that does not cost you a turn so
-   much as spend five of them for you, and it is the only one that does
-   not come out of the six a commander gets. Both of those are the same
-   fact from different sides: Rolling Thunder is not an advantage you
-   buy with a turn, it is a decision you take once instead of five
-   times. Everything it fires is an ordinary round -- no better odds, no
+   much as spend five of them for you, and the only one that does not
+   come out of the six a commander gets. Both of those are the same fact
+   from different sides: Rolling Thunder is not an advantage you buy with
+   a turn, it is a decision you take once instead of five times.
+   Everything it fires is an ordinary round -- no better odds, no
    reading, no reach -- so what you are really spending is the right to
    change your mind for the next four turns.
 
-   Laid across water you have read it is a hull emptied without further
-   thought. Laid on a hunch it is four turns you cannot take back.
-
-   Note on the line: the run starts at the cell you click and extends
-   right along the row, or down the column, and it is pulled back off
-   the far edge if it would run off the board -- so the cell you clicked
-   is always in it, and is always the one that goes now.
+   Marked across water you have read, it is a hull emptied without
+   further thought. Marked on a hunch, it is four turns you cannot take
+   back.
    --------------------------------------------------------------------- */
-const RUN = 5;
+const PICKS = 5;
 
 export default {
   id: 'rollingThunder',
   name: 'Rolling Thunder',
   icon: '☰',
   uses: 1,
-  aim: 'line',
+  /* Five clicks rather than one. The game collects them, shows them on the
+     board as they go down, and commits the lot when the fifth lands. */
+  aim: 'marks',
+  picks: PICKS,
   strikes: true,
   /* Ordinary ordnance fired to a plan, so it flies like ordinary ordnance:
      a rocket off the rail, not something dropped out of the sky. */
@@ -37,37 +43,33 @@ export default {
   /* Nothing is read. The barrage tells you only what five rounds tell you,
      which is what makes it a commitment rather than a bargain. */
   report: 'none',
-  /* The four that are not fired now. The game holds the queue, fires one per
-     turn as an ordinary round, and persists it across a refresh. */
-  queues: RUN - 1,
-  /* Exempt from the six-mod budget -- see the blurb. */
+  /* Exempt from the six-mod budget -- see the blurb. The game derives the
+     queue length from `picks`, so there is no second number to keep in step. */
   budget: false,
-  blurb: 'Five cells in a line, chosen at once. The first is attacked immediately; the other four '
-       + 'fall one per turn over your next four turns, replacing your normal shots. Every round of '
-       + 'it is ordinary ordnance — it reads nothing and reaches nothing extra. It does NOT count '
-       + 'against your six: what it costs you is the right to change your mind.',
-  tip: 'five in a line · one per turn · R swings the axis',
+  blurb: 'Mark five sectors anywhere on the board, one click each. The first is attacked at once; '
+       + 'the other four fall one per turn over your next four turns, in the order you marked them, '
+       + 'replacing your normal shots. They need not touch. Every round of it is ordinary ordnance — '
+       + 'it reads nothing and reaches nothing extra. It does NOT count against your six: what it '
+       + 'costs you is the right to change your mind.',
+  tip: 'mark five sectors · one a turn · R undoes',
 
-  /** The five cells, kept on the board and always containing the aimed one. */
+  /** Everything the barrage covers: the marks already down, plus the one under
+      the pointer while they are still being chosen. */
   footprint(t, api) {
-    const out = [];
-    if (t.axis === 'col') {
-      const r0 = Math.min(t.r, api.SIZE - RUN);
-      for (let k = 0; k < RUN; k++) out.push(api.idx(r0 + k, t.c));
-    } else {
-      const c0 = Math.min(t.c, api.SIZE - RUN);
-      for (let k = 0; k < RUN; k++) out.push(api.idx(t.r, c0 + k));
-    }
-    return out;
+    const out = Array.isArray(t.marks) ? t.marks.filter(i => Number.isInteger(i)) : [];
+    const i = api.idx(t.r, t.c);
+    return out.includes(i) ? out : out.concat(i);
   },
 
-  /* It reads nothing: every cell of it is a live round in its own turn, and
+  /* It reads nothing: every sector of it is a live round in its own turn, and
      a round reports itself. */
   scan() { return []; },
 
   read(t, info, api) {
-    const line = t.axis === 'col' ? `column ${t.c + 1}` : `row ${api.ROWS[t.r]}`;
-    return `Rolling Thunder laid across ${line} from ${api.coordName(t.r, t.c)} — `
-      + `${RUN - 1} more rounds already assigned, one a turn until they have all fallen.`;
+    const where = (Array.isArray(t.marks) ? t.marks : []).map(i => api.coordName(...api.rc(i)));
+    const rest = where.slice(1);
+    return rest.length
+      ? `Rolling Thunder on ${where[0]} — ${rest.length} more already assigned: ${rest.join(', ')}, one a turn until they have all fallen.`
+      : `Rolling Thunder on ${api.coordName(t.r, t.c)} — the last of the barrage.`;
   },
 };
